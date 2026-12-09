@@ -2214,6 +2214,11 @@ button {
   font-weight: 700;
 }
 
+.settings-section-heading h2 .settings-info-icon {
+  margin-left: 6px;
+  vertical-align: middle;
+}
+
 .settings-checkbox-row {
   display: flex;
   min-height: 47px;
@@ -2221,6 +2226,15 @@ button {
   gap: 10px;
   color: #303744;
   font-size: 13px;
+}
+
+.settings-checkbox-row > label {
+  display: flex;
+  min-width: 0;
+  min-height: inherit;
+  flex: 1;
+  align-items: center;
+  gap: 10px;
 }
 
 .settings-checkbox-row input {
@@ -2234,6 +2248,51 @@ button {
 .settings-info-icon {
   flex: 0 0 auto;
   color: #bdc2c9;
+}
+
+.settings-info-tooltip {
+  position: relative;
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  cursor: help;
+}
+
+.settings-info-tooltip::after {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  z-index: 20;
+  width: max-content;
+  max-width: 250px;
+  border-radius: 5px;
+  background: #252b37;
+  padding: 7px 9px;
+  color: #fff;
+  content: attr(data-tooltip);
+  font-size: 11px;
+  font-weight: 400;
+  line-height: 1.4;
+  white-space: normal;
+  box-shadow: 0 2px 7px rgb(0 0 0 / 18%);
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, 4px);
+  transition: opacity 120ms ease, transform 120ms ease;
+  visibility: hidden;
+}
+
+.settings-info-tooltip:hover::after,
+.settings-info-tooltip:focus-visible::after {
+  opacity: 1;
+  transform: translate(-50%, 0);
+  visibility: visible;
+}
+
+.settings-info-tooltip:focus-visible {
+  border-radius: 50%;
+  outline: 2px solid #1687f5;
+  outline-offset: 2px;
 }
 
 .settings-form-row {

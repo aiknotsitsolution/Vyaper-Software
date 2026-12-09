@@ -26,20 +26,69 @@ const categoryOptions = {
   "Multi Currency": ["Enable Multi Currency", "Show Exchange Rate"],
 };
 
-function SettingCheckbox({ label, checked, onChange, info = false }) {
+const settingDescriptions = {
+  "Enable Item": "Enable or disable items in business transactions.",
+  "What do you sell?": "Choose whether your business sells products, services, or both.",
+  "Barcode Scan": "Allow items to be found by scanning their barcode.",
+  "Stock Maintenance": "Track stock quantities for your items.",
+  Manufacturing: "Enable manufacturing details for items.",
+  "Show Low Stock Dialog": "Show a warning when an item's stock is low.",
+  "Items Unit": "Enable units of measurement for items.",
+  "Default Unit": "Choose a default unit for new items.",
+  "Item Category": "Organize items into categories.",
+  "Party Wise Item Rate": "Set different item rates for different parties.",
+  Description: "Show an item description field in transactions.",
+  "Item wise Tax": "Set tax rates individually for items.",
+  "Item wise Discount": "Apply discounts to individual items.",
+  "Update Sale Price from Transaction": "Update an item's sale price from a transaction.",
+  Quantity: "Set the number of decimal places used for item quantities.",
+  "Wholesale Price": "Enable a separate wholesale price for items.",
+  MRP: "Add a maximum retail price field to items.",
+  "Calculate Tax based on MRP": "Calculate item tax using its MRP.",
+  "Serial No./ IMEI No. etc": "Track unique serial or IMEI numbers for items.",
+  "Batch No.": "Track items by batch number.",
+  "Exp Date": "Record an item's expiry date.",
+  "Mfg Date": "Record an item's manufacturing date.",
+  "Model No.": "Add a model number field to items.",
+  Size: "Add a size field to items.",
+};
+
+function SettingInfo({ label }) {
+  const description = settingDescriptions[label] || `Information about ${label}.`;
+
   return (
-    <label className="settings-checkbox-row">
-      <input type="checkbox" checked={checked} onChange={onChange} />
-      <span>{label}</span>
-      {info && <Info size={13} className="settings-info-icon" />}
-    </label>
+    <span
+      className="settings-info-tooltip"
+      role="img"
+      aria-label={`${label} information`}
+      aria-description={description}
+      data-tooltip={description}
+      tabIndex={0}
+    >
+      <Info size={13} className="settings-info-icon" aria-hidden="true" />
+    </span>
   );
 }
 
-function SectionHeading({ children }) {
+function SettingCheckbox({ label, checked, onChange, info = true }) {
+  return (
+    <div className="settings-checkbox-row">
+      <label>
+        <input type="checkbox" checked={checked} onChange={onChange} />
+        <span>{label}</span>
+      </label>
+      {info && <SettingInfo label={label} />}
+    </div>
+  );
+}
+
+function SectionHeading({ children, info = false }) {
   return (
     <div className="settings-section-heading">
-      <h2>{children}</h2>
+      <h2>
+        {children}
+        {info && <SettingInfo label={`${children}`} />}
+      </h2>
     </div>
   );
 }
@@ -62,7 +111,7 @@ function GeneralSettings({ preferences, togglePreference }) {
         />
         <div className="settings-form-row">
           <label htmlFor="business-currency">Business Currency</label>
-          <Info size={13} className="settings-info-icon" />
+          <SettingInfo label="Business Currency" />
           <select
             id="business-currency"
             className="currency-select"
@@ -80,7 +129,7 @@ function GeneralSettings({ preferences, togglePreference }) {
             Amount
             <small>(upto Decimal Places)</small>
           </label>
-          <Info size={13} className="settings-info-icon" />
+          <SettingInfo label="Amount" />
           <input
             id="decimal-places"
             className="decimal-input"
@@ -144,7 +193,7 @@ function GeneralSettings({ preferences, togglePreference }) {
         />
         <p className="last-backup">
           Last Backup 08/12/2026 | 04:12 PM
-          <Info size={13} className="settings-info-icon" />
+          <SettingInfo label="Last Backup" />
         </p>
         <div className="backup-frequency">
           <label htmlFor="backup-days">Auto Backup every</label>
@@ -156,7 +205,7 @@ function GeneralSettings({ preferences, togglePreference }) {
             onChange={(event) => setBackupDays(event.target.value)}
           />
           <span>days</span>
-          <Info size={13} className="settings-info-icon" />
+          <SettingInfo label="Auto Backup every" />
         </div>
         <SettingCheckbox
           label="Audit Trail"
@@ -267,6 +316,7 @@ function ItemSettings() {
     salePrice: false,
     mrp: false,
     mrpTax: false,
+    wholesalePrice: false,
     serial: false,
     batch: false,
     expiry: false,
@@ -295,7 +345,7 @@ function ItemSettings() {
         {checkbox("Enable Item", "enabled")}
         <div className="item-setting-select-row">
           <label htmlFor="item-type">What do you sell?</label>
-          <Info size={13} className="settings-info-icon" />
+          <SettingInfo label="What do you sell?" />
           <select id="item-type" defaultValue="Product/Service">
             <option>Product/Service</option>
             <option>Product</option>
@@ -316,10 +366,11 @@ function ItemSettings() {
         {checkbox("Update Sale Price from Transaction", "salePrice")}
         <div className="item-setting-quantity">
           <label htmlFor="item-quantity">Quantity</label>
-          <Info size={13} className="settings-info-icon" />
+          <SettingInfo label="Quantity" />
           <input id="item-quantity" type="number" defaultValue="2" min="0" />
           <span>e.g. 0.00</span>
         </div>
+        {checkbox("Wholesale Price", "wholesalePrice")}
       </section>
 
       <section className="settings-group">
@@ -369,7 +420,7 @@ function ItemSettings() {
       </section>
 
       <section className="settings-group">
-        <SectionHeading>Item Custom Fields</SectionHeading>
+        <SectionHeading info>Item Custom Fields</SectionHeading>
         <button
           type="button"
           className="item-custom-fields-button"
