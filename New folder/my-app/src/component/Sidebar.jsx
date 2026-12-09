@@ -57,18 +57,40 @@ const menuItems = [
   {
     name: "Grow Your Business",
     icon: TrendingUp,
-    children: ["Online Store", "Business Tools"],
+    children: [
+      "Google Profile Manager",
+      "Marketing Tools",
+      "Whatsapp Marketing",
+      "Online Store",
+      "Smart Ads",
+    
+    ],
   },
   {
     name: "Cash & Bank",
     icon: Landmark,
-    children: ["Cash Account", "Bank Account"],
+     children: [
+      "Bank Accounts",
+      "Cash in Hand",
+      "Cheques",
+      "Loan Accounts",
+      
+    
+    ],
   },
   { name: "Reports", icon: ChartNoAxesColumnIncreasing },
   {
     name: "Sync, Share & Backup",
     icon: RefreshCcw,
-    children: ["Sync Data", "Backup"],
+ children: [
+      "Sync & Share",
+      "Auto Backup",
+      "Backup To Computer",
+      "Backup To Drive",
+      "Restore Backup",
+      
+    
+    ],
   },
   {
     name: "Utilities",
@@ -154,7 +176,12 @@ export default function Sidebar({ onNavigate }) {
                     >
                       <span className="flex w-full items-center justify-between gap-3">
                         {child}
-                        {(item.name === "Sale" || item.name === "Purchase & Expense") && (
+                        {(
+                          item.name === "Sale" ||
+                          item.name === "Purchase & Expense" ||
+                          item.name === "Grow Your Business" ||
+                          item.name === "Cash & Bank"
+                        ) && (
                           <Plus size={14} className="shrink-0 text-[#8FAEFF]" aria-hidden="true" />
                         )}
                       </span>
