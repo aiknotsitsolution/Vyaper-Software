@@ -31,12 +31,28 @@ const menuItems = [
   {
     name: "Sale",
     icon: Receipt,
-    children: ["Sale Invoice", "Sale Order", "Sale Return"],
+    children: [
+      "Sale Invoice",
+      "Estimate/Quotation",
+      "Proforma Invoice",
+      "Payment-In",
+      "Sale Order",
+      "Delivery Challan",
+      "Sale Return/ Credit Note",
+      "Vyaper POS",
+    ],
   },
   {
     name: "Purchase & Expense",
     icon: ShoppingCart,
-    children: ["Purchase", "Expenses", "Purchase Return"],
+    children: [
+      "Purchase Bills",
+      "Payment-Out",
+      "Expenses",
+      "Purchase Order",
+      "Purchase Order",
+    "Purchase Return/Dr. Note",
+    ],
   },
   {
     name: "Grow Your Business",
@@ -125,18 +141,23 @@ export default function Sidebar({ onNavigate }) {
               {/* Submenu */}
               {item.children && isExpanded && (
                 <div className="bg-[#101020] py-1">
-                  {item.children.map((child) => (
+                  {item.children.map((child, index) => (
                     <div
-                      key={child}
+                      key={`${item.name}-${index}`}
                       onClick={() => {
                         setActive(child);
                         onNavigate(child);
                       }}
-                      className={`pl-[60px] py-3 text-sm cursor-pointer
+                      className={`pl-[60px] pr-5 py-3 text-sm cursor-pointer
                       hover:bg-[#292A4D]
                       ${active === child ? "text-[#FFB547]" : "text-gray-300"}`}
                     >
-                      {child}
+                      <span className="flex w-full items-center justify-between gap-3">
+                        {child}
+                        {(item.name === "Sale" || item.name === "Purchase & Expense") && (
+                          <Plus size={14} className="shrink-0 text-[#8FAEFF]" aria-hidden="true" />
+                        )}
+                      </span>
                     </div>
                   ))}
                 </div>
