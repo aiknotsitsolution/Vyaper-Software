@@ -21,6 +21,7 @@ import {
   CircleArrowDown,
   ArrowRight,
 } from "lucide-react";
+import { getPagePath } from "../routes";
 
 const menuItems = [
   { name: "Home", icon: Home },
@@ -213,8 +214,9 @@ export default function Sidebar({ activePage, onNavigate }) {
       <nav className="flex-1">
         {menuItems.map((item) => {
           const Icon = item.icon;
-          const isActive = active === item.name;
-          const isExpanded = expanded[item.name];
+          const isActive = active === getPagePath(item.name);
+          const isExpanded = expanded[item.name] ||
+            item.children?.some((child) => getPagePath(child) === active);
 
           return (
             <div key={item.name}>
@@ -257,7 +259,7 @@ export default function Sidebar({ activePage, onNavigate }) {
                       }}
                       className={`pl-[60px] pr-5 py-3 text-[12px] cursor-pointer
                       hover:bg-[#292A4D]
-                      ${active === child ? "text-[#FFB547]" : "text-gray-300"}`}
+                      ${active === getPagePath(child) ? "text-[#FFB547]" : "text-gray-300"}`}
                     >
                       <span className="flex w-full items-center justify-between gap-3">
                         {child}

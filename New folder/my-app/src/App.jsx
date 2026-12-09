@@ -1,5 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import {
+  BrowserRouter,
+  Outlet,
+  Route,
+  Routes,
+  useLocation,
+  useNavigate,
+} from "react-router-dom";
+import {
   ArrowDown,
   ArrowUp,
   Check,
@@ -16,6 +24,7 @@ import ItemsPage from "./component/ItemsPage";
 import SettingsPage from "./component/SettingsPage";
 import PartiesPage from "./component/PartiesPage";
 import WhatsAppConnectPage from "./component/WhatsAppConnectPage";
+import { getPagePath } from "./routes";
 import "./App.css";
 
 const reports = ["Sale Report", "All Transactions", "Daybook Report", "Party Statement"];
@@ -215,23 +224,74 @@ function ConnectionCard({ type }) {
   );
 }
 
-function App() {
-  const [activePage, setActivePage] = useState("Home");
-  const [returnPage, setReturnPage] = useState("Home");
+function HomePage() {
   const [salesPeriod, setSalesPeriod] = useState("This Month");
 
-  const navigateToPage = (page) => {
-    if (page === "Settings") setReturnPage(activePage);
-    setActivePage(page);
-  };
+  return (
+    <div className="dashboard-grid">
+      <div className="dashboard-main-column">
+        <div className="summary-row">
+          <SummaryCard title="Total Receivable" direction="down" tone="green" />
+          <SummaryCard title="Total Payable" direction="up" tone="pink" />
+        </div>
 
-  if (activePage === "Settings") {
-    return <SettingsPage onClose={() => setActivePage(returnPage)} />;
-  }
+        <section className="sales-card">
+          <div className="sales-card-heading">
+            <div>
+              <h1 className="card-label">Total Sale</h1>
+              <p className="summary-amount">₹ 0</p>
+            </div>
+            <PeriodSelector period={salesPeriod} onChange={setSalesPeriod} />
+          </div>
+          <div className="chart-container">
+            <SalesChart period={salesPeriod} />
+          </div>
+        </section>
+
+        <section className="reports-card">
+          <div className="reports-heading">
+            <h2>Most Used Reports</h2>
+            <button className="view-all-button">View All</button>
+          </div>
+          <div className="report-links">
+            {reports.map((report) => (
+              <button className="report-link" key={report}>
+                <span>{report}</span>
+                <ChevronRight size={22} />
+              </button>
+            ))}
+          </div>
+        </section>
+      </div>
+
+      <aside className="dashboard-side-column" aria-label="Business services">
+        <div className="connection-list">
+          <ConnectionCard type="whatsapp" />
+          <ConnectionCard type="google" />
+        </div>
+        <button className="add-widget-button">
+          <span>Add Widget of Your Choice</span>
+          <Plus size={25} strokeWidth={1.5} />
+        </button>
+      </aside>
+    </div>
+  );
+}
+
+function DashboardLayout() {
+  const location = useLocation();
+  const navigate = useNavigate();
+
+  const navigateToPage = (page) => {
+    const options = page === "Settings"
+      ? { state: { from: location.pathname } }
+      : undefined;
+    navigate(getPagePath(page), options);
+  };
 
   return (
     <div className="app-layout">
-      <Sidebar activePage={activePage} onNavigate={navigateToPage} />
+      <Sidebar activePage={location.pathname} onNavigate={navigateToPage} />
       <main className="dashboard">
         <header className="topbar">
           <label className="transaction-search">
@@ -256,64 +316,37 @@ function App() {
             </button>
           </div>
         </header>
-
-        {activePage === "Items" ? (
-          <ItemsPage />
-        ) : activePage === "Parties" || activePage.startsWith("Party") ? (
-          <PartiesPage />
-        ) : activePage.toLowerCase() === "whatsapp connect" ? (
-          <WhatsAppConnectPage />
-        ) : (
-          <div className="dashboard-grid">
-            <div className="dashboard-main-column">
-              <div className="summary-row">
-                <SummaryCard title="Total Receivable" direction="down" tone="green" />
-                <SummaryCard title="Total Payable" direction="up" tone="pink" />
-              </div>
-
-              <section className="sales-card">
-                <div className="sales-card-heading">
-                  <div>
-                    <h1 className="card-label">Total Sale</h1>
-                    <p className="summary-amount">₹ 0</p>
-                  </div>
-                  <PeriodSelector period={salesPeriod} onChange={setSalesPeriod} />
-                </div>
-                <div className="chart-container">
-                  <SalesChart period={salesPeriod} />
-                </div>
-              </section>
-
-              <section className="reports-card">
-                <div className="reports-heading">
-                  <h2>Most Used Reports</h2>
-                  <button className="view-all-button">View All</button>
-                </div>
-                <div className="report-links">
-                  {reports.map((report) => (
-                    <button className="report-link" key={report}>
-                      <span>{report}</span>
-                      <ChevronRight size={22} />
-                    </button>
-                  ))}
-                </div>
-              </section>
-            </div>
-
-            <aside className="dashboard-side-column" aria-label="Business services">
-              <div className="connection-list">
-                <ConnectionCard type="whatsapp" />
-                <ConnectionCard type="google" />
-              </div>
-              <button className="add-widget-button">
-                <span>Add Widget of Your Choice</span>
-                <Plus size={25} strokeWidth={1.5} />
-              </button>
-            </aside>
-          </div>
-        )}
+        <Outlet />
       </main>
     </div>
+  );
+}
+
+function SettingsRoute() {
+  const location = useLocation();
+  const navigate = useNavigate();
+
+  return (
+    <SettingsPage
+      onClose={() => navigate(location.state?.from || "/")}
+    />
+  );
+}
+
+function App() {
+  return (
+    <BrowserRouter>
+      <Routes>
+        <Route path="/settings" element={<SettingsRoute />} />
+        <Route path="/" element={<DashboardLayout />}>
+          <Route index element={<HomePage />} />
+          <Route path="items" element={<ItemsPage />} />
+          <Route path="parties" element={<PartiesPage />} />
+          <Route path="whatsapp-connect" element={<WhatsAppConnectPage />} />
+          <Route path="*" element={<HomePage />} />
+        </Route>
+      </Routes>
+    </BrowserRouter>
   );
 }
 
