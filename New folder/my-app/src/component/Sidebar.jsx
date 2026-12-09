@@ -198,12 +198,12 @@ export default function Sidebar({ onNavigate }) {
   };
 
   return (
-    <aside className="w-[290px] h-screen bg-[#141426] text-white flex flex-col font-roboto overflow-y-auto">
+    <aside className="w-[275px] shrink-0 h-screen bg-[#141426] text-white flex flex-col font-roboto overflow-y-auto">
 
       {/* Search */}
       <div className="px-5 pt-5 pb-5">
         <button
-          className="w-full bg-[#292A4D] rounded-full px-4 py-3 text-left text-sm text-[#D6D7E9]"
+          className="w-full bg-[#292A4D] rounded-full px-4 py-3 text-left text-[12px] text-[#D6D7E9]"
           onClick={() => setSearchOpen(true)}
         >
           Open Anything (Ctrl+F)
@@ -235,7 +235,7 @@ export default function Sidebar({ onNavigate }) {
 
                 <Icon size={22} strokeWidth={2.2} />
 
-                <span className="ml-[18px] flex-1 text-[16px] font-medium whitespace-nowrap">
+                <span className="ml-[18px] flex-1 text-[13px] font-medium whitespace-nowrap">
                   {item.name}
                 </span>
 
@@ -258,7 +258,7 @@ export default function Sidebar({ onNavigate }) {
                         setActive(child);
                         onNavigate(child);
                       }}
-                      className={`pl-[60px] pr-5 py-3 text-sm cursor-pointer
+                      className={`pl-[60px] pr-5 py-3 text-[12px] cursor-pointer
                       hover:bg-[#292A4D]
                       ${active === child ? "text-[#FFB547]" : "text-gray-300"}`}
                     >
@@ -361,7 +361,7 @@ export default function Sidebar({ onNavigate }) {
       <div className="mx-[10px] mb-[18px] rounded-[12px] border border-[#FFE1A9] overflow-hidden bg-[#FFF0D3]">
 
         <div className="p-[15px]">
-          <h3 className="text-[16px] font-bold text-[#202448]">
+          <h3 className="text-[13px] font-bold text-[#202448]">
             5 days Free Trial left
           </h3>
 
@@ -376,7 +376,7 @@ export default function Sidebar({ onNavigate }) {
             className="text-[#FFBD35]"
           />
 
-          <span className="flex-1 text-[#FFCE69] font-bold text-[16px] whitespace-nowrap">
+          <span className="flex-1 text-[#FFCE69] font-bold text-[13px] whitespace-nowrap">
             Get Vyapar Premium
           </span>
 
@@ -390,7 +390,7 @@ export default function Sidebar({ onNavigate }) {
           <Plus size={20} className="text-blue-500" />
         </div>
 
-        <span className="flex-1 text-[16px]">
+        <span className="flex-1 text-[13px]">
           Aditya Software
         </span>
 
