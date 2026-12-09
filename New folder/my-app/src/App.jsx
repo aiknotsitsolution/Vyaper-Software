@@ -24,6 +24,7 @@ import ItemsPage from "./component/ItemsPage";
 import SettingsPage from "./component/SettingsPage";
 import PartiesPage from "./component/PartiesPage";
 import WhatsAppConnectPage from "./component/WhatsAppConnectPage";
+import VyaparNetworkPage from "./component/VyaparNetworkPage";
 import { getPagePath } from "./routes";
 import "./App.css";
 
@@ -343,6 +344,7 @@ function App() {
           <Route path="items" element={<ItemsPage />} />
           <Route path="parties" element={<PartiesPage />} />
           <Route path="whatsapp-connect" element={<WhatsAppConnectPage />} />
+          <Route path="vyapar-network" element={<VyaparNetworkPage />} />
           <Route path="*" element={<HomePage />} />
         </Route>
       </Routes>
