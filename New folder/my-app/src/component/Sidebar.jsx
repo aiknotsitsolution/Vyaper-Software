@@ -139,8 +139,8 @@ const searchablePages = [
   ]),
 ];
 
-export default function Sidebar({ onNavigate }) {
-  const [active, setActive] = useState("Home");
+export default function Sidebar({ activePage, onNavigate }) {
+  const active = activePage || "Home";
   const [expanded, setExpanded] = useState({});
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
@@ -189,7 +189,6 @@ export default function Sidebar({ onNavigate }) {
 
   const navigateToPage = (result) => {
     const destination = result.parent || result.page;
-    setActive(destination);
     if (result.parent) {
       setExpanded((previous) => ({ ...previous, [result.parent]: true }));
     }
@@ -221,7 +220,6 @@ export default function Sidebar({ onNavigate }) {
             <div key={item.name}>
               <div
                 onClick={() => {
-                  setActive(item.name);
                   onNavigate(item.name);
                   if (item.children) toggleMenu(item.name);
                 }}
@@ -255,7 +253,6 @@ export default function Sidebar({ onNavigate }) {
                     <div
                       key={`${item.name}-${index}`}
                       onClick={() => {
-                        setActive(child);
                         onNavigate(child);
                       }}
                       className={`pl-[60px] pr-5 py-3 text-[12px] cursor-pointer

@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import Sidebar from "./component/Sidebar";
 import ItemsPage from "./component/ItemsPage";
+import SettingsPage from "./component/SettingsPage";
 import "./App.css";
 
 const reports = ["Sale Report", "All Transactions", "Daybook Report", "Party Statement"];
@@ -214,11 +215,21 @@ function ConnectionCard({ type }) {
 
 function App() {
   const [activePage, setActivePage] = useState("Home");
+  const [returnPage, setReturnPage] = useState("Home");
   const [salesPeriod, setSalesPeriod] = useState("This Month");
+
+  const navigateToPage = (page) => {
+    if (page === "Settings") setReturnPage(activePage);
+    setActivePage(page);
+  };
+
+  if (activePage === "Settings") {
+    return <SettingsPage onClose={() => setActivePage(returnPage)} />;
+  }
 
   return (
     <div className="app-layout">
-      <Sidebar onNavigate={setActivePage} />
+      <Sidebar activePage={activePage} onNavigate={navigateToPage} />
       <main className="dashboard">
         <header className="topbar">
           <label className="transaction-search">
