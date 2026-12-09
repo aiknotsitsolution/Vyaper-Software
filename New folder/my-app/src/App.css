@@ -2004,3 +2004,26 @@ button {
     padding-left: 12px;
   }
 }
+
+.sidebar-scroll-area {
+  scrollbar-color: #4a4e69 #141426;
+  scrollbar-width: thin;
+}
+
+.sidebar-scroll-area::-webkit-scrollbar {
+  width: 7px;
+}
+
+.sidebar-scroll-area::-webkit-scrollbar-track {
+  background: #141426;
+}
+
+.sidebar-scroll-area::-webkit-scrollbar-thumb {
+  border: 2px solid #141426;
+  border-radius: 999px;
+  background: #4a4e69;
+}
+
+.sidebar-scroll-area::-webkit-scrollbar-thumb:hover {
+  background: #737993;
+}

@@ -198,7 +198,7 @@ export default function Sidebar({ onNavigate }) {
   };
 
   return (
-    <aside className="w-[275px] shrink-0 h-screen bg-[#141426] text-white flex flex-col font-roboto overflow-y-auto">
+    <aside className="sidebar-scroll-area w-[275px] shrink-0 h-screen bg-[#141426] text-white flex flex-col font-roboto overflow-y-auto">
 
       {/* Search */}
       <div className="px-5 pt-5 pb-5">
