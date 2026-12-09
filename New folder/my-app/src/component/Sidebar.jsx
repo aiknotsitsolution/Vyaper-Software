@@ -1,5 +1,5 @@
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Home,
   Users,
@@ -16,6 +16,8 @@ import {
   ChevronDown,
   ChevronRight,
   Plus,
+  Search,
+  X,
   CircleArrowDown,
   ArrowRight,
 } from "lucide-react";
@@ -115,9 +117,51 @@ const menuItems = [
   { name: "Plans & Pricing", icon: Award },
 ];
 
+const suggestedPages = [
+  { label: "Sale Invoices", page: "Sale" },
+  { label: "Party Details (Party listing page)", page: "Parties" },
+  { label: "Item Details (Item Listing page)", page: "Items" },
+  { label: "Settings", page: "Settings" },
+  { label: "Sale Report", page: "Reports" },
+  { label: "Home", page: "Home" },
+  { label: "Whatsapp Connect", page: "Grow Your Business" },
+];
+
+const searchablePages = [
+  ...suggestedPages,
+  ...menuItems.flatMap((item) => [
+    { label: item.name, page: item.name },
+    ...(item.children || []).map((child) => ({
+      label: child,
+      page: item.name,
+      parent: item.name,
+    })),
+  ]),
+];
+
 export default function Sidebar({ onNavigate }) {
   const [active, setActive] = useState("Home");
   const [expanded, setExpanded] = useState({});
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [highlightedIndex, setHighlightedIndex] = useState(0);
+  const searchInputRef = useRef(null);
+
+  useEffect(() => {
+    const handleShortcut = (event) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "f") {
+        event.preventDefault();
+        setSearchOpen(true);
+      }
+    };
+
+    document.addEventListener("keydown", handleShortcut);
+    return () => document.removeEventListener("keydown", handleShortcut);
+  }, []);
+
+  useEffect(() => {
+    if (searchOpen) searchInputRef.current?.focus();
+  }, [searchOpen]);
 
   const toggleMenu = (name) => {
     setExpanded((prev) => ({
@@ -126,12 +170,42 @@ export default function Sidebar({ onNavigate }) {
     }));
   };
 
+  const normalizedQuery = searchQuery.trim().toLowerCase();
+  const matchingPages = searchablePages
+    .filter((page, index, pages) =>
+      pages.findIndex((candidate) => candidate.label === page.label) === index,
+    )
+    .filter((page) =>
+      !normalizedQuery ||
+      `${page.label} ${page.page}`.toLowerCase().includes(normalizedQuery),
+    )
+    .slice(0, 20);
+
+  const closeSearch = () => {
+    setSearchOpen(false);
+    setSearchQuery("");
+    setHighlightedIndex(0);
+  };
+
+  const navigateToPage = (result) => {
+    const destination = result.parent || result.page;
+    setActive(destination);
+    if (result.parent) {
+      setExpanded((previous) => ({ ...previous, [result.parent]: true }));
+    }
+    onNavigate(destination);
+    closeSearch();
+  };
+
   return (
     <aside className="w-[290px] h-screen bg-[#141426] text-white flex flex-col font-roboto overflow-y-auto">
 
       {/* Search */}
       <div className="px-5 pt-5 pb-5">
-        <button className="w-full bg-[#292A4D] rounded-full px-4 py-3 text-left text-sm text-[#D6D7E9]">
+        <button
+          className="w-full bg-[#292A4D] rounded-full px-4 py-3 text-left text-sm text-[#D6D7E9]"
+          onClick={() => setSearchOpen(true)}
+        >
           Open Anything (Ctrl+F)
         </button>
       </div>
@@ -207,6 +281,81 @@ export default function Sidebar({ onNavigate }) {
           );
         })}
       </nav>
+
+      {searchOpen && (
+        <div
+          className="anything-backdrop"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) closeSearch();
+          }}
+        >
+          <section
+            className="anything-dialog"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="anything-title"
+          >
+            <div className="anything-search-row">
+              <label className="anything-search-box">
+                <Search size={18} />
+                <input
+                  ref={searchInputRef}
+                  type="search"
+                  placeholder="Open anything like invoices, reports..."
+                  aria-label="Search pages"
+                  value={searchQuery}
+                  onChange={(event) => {
+                    setSearchQuery(event.target.value);
+                    setHighlightedIndex(0);
+                  }}
+                  onKeyDown={(event) => {
+                    if (event.key === "Escape") {
+                      closeSearch();
+                    } else if (event.key === "ArrowDown" && matchingPages.length) {
+                      event.preventDefault();
+                      setHighlightedIndex((index) => (index + 1) % matchingPages.length);
+                    } else if (event.key === "ArrowUp" && matchingPages.length) {
+                      event.preventDefault();
+                      setHighlightedIndex((index) =>
+                        (index - 1 + matchingPages.length) % matchingPages.length,
+                      );
+                    } else if (event.key === "Enter" && matchingPages[highlightedIndex]) {
+                      navigateToPage(matchingPages[highlightedIndex]);
+                    }
+                  }}
+                />
+              </label>
+              <span className="anything-divider" />
+              <button
+                className="anything-close"
+                type="button"
+                aria-label="Close search"
+                onClick={closeSearch}
+              >
+                <X size={21} />
+              </button>
+            </div>
+            <h2 id="anything-title" className="anything-title">Suggested Pages</h2>
+            <div className="anything-results" role="listbox" aria-label="Pages">
+              {matchingPages.map((result, index) => (
+                <button
+                  key={`${result.page}-${result.label}`}
+                  className={`anything-result${highlightedIndex === index ? " highlighted" : ""}`}
+                  role="option"
+                  aria-selected={highlightedIndex === index}
+                  onMouseEnter={() => setHighlightedIndex(index)}
+                  onClick={() => navigateToPage(result)}
+                >
+                  {result.label}
+                </button>
+              ))}
+              {matchingPages.length === 0 && (
+                <p className="anything-empty">No matching pages found.</p>
+              )}
+            </div>
+          </section>
+        </div>
+      )}
 
       {/* Free Trial Card */}
       <div className="mx-[10px] mb-[18px] rounded-[12px] border border-[#FFE1A9] overflow-hidden bg-[#FFF0D3]">

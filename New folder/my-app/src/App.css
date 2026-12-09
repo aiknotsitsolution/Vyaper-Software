@@ -1880,3 +1880,127 @@ button {
     width: 130px;
   }
 }
+
+.anything-backdrop {
+  position: fixed;
+  z-index: 50;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgb(0 0 0 / 58%);
+  padding: 24px 16px 60px;
+}
+
+.anything-dialog {
+  display: flex;
+  width: min(522px, 100%);
+  max-height: min(480px, 72vh);
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid #dfe3e9;
+  border-radius: 9px;
+  background: #fff;
+  box-shadow: 0 10px 32px rgb(0 0 0 / 25%);
+  color: #333e51;
+}
+
+.anything-search-row {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 13px;
+  padding: 18px 14px 0;
+}
+
+.anything-search-box {
+  display: flex;
+  height: 37px;
+  min-width: 0;
+  flex: 1;
+  align-items: center;
+  gap: 11px;
+  border: 1px solid #8bbcff;
+  border-radius: 22px;
+  padding: 0 13px;
+  color: #8794aa;
+  box-shadow: 0 0 0 3px #e4f1ff;
+}
+
+.anything-search-box input {
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  color: #34445c;
+  font-size: 13px;
+}
+
+.anything-search-box input::placeholder {
+  color: #8995a8;
+  opacity: 1;
+}
+
+.anything-divider {
+  width: 1px;
+  height: 26px;
+  background: #e2e6eb;
+}
+
+.anything-close {
+  display: grid;
+  width: 25px;
+  height: 32px;
+  flex: 0 0 25px;
+  place-items: center;
+  border: 0;
+  background: transparent;
+  color: #9aa5b4;
+}
+
+.anything-title {
+  flex: 0 0 auto;
+  margin: 18px 16px 0;
+  border-bottom: 1px solid #e1e5ea;
+  padding-bottom: 8px;
+  color: #79869a;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.anything-results {
+  overflow-y: auto;
+  padding: 3px 6px 9px;
+}
+
+.anything-result {
+  display: block;
+  width: 100%;
+  min-height: 40px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  padding: 0 10px;
+  color: #3e4859;
+  font-size: 13px;
+  text-align: left;
+}
+
+.anything-result:hover,
+.anything-result.highlighted {
+  background: #f2f6fb;
+}
+
+.anything-empty {
+  margin: 0;
+  padding: 15px 10px;
+  color: #8491a4;
+  font-size: 13px;
+}
+
+@media (max-width: 600px) {
+  .anything-backdrop {
+    padding-right: 12px;
+    padding-left: 12px;
+  }
+}
