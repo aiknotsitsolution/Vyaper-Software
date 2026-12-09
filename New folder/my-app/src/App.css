@@ -240,6 +240,49 @@ button {
   box-shadow: 0 2px 4px rgb(34 73 111 / 10%);
 }
 
+.period-picker {
+  position: relative;
+  z-index: 4;
+}
+
+.period-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 5;
+  width: 154px;
+  overflow: hidden;
+  border: 1px solid #e1e6ed;
+  border-radius: 9px;
+  background: #fff;
+  padding: 5px;
+  box-shadow: 0 5px 16px rgb(34 54 74 / 16%);
+}
+
+.period-option {
+  display: flex;
+  width: 100%;
+  height: 36px;
+  align-items: center;
+  justify-content: space-between;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  padding: 0 10px;
+  color: #48566c;
+  font-size: 13px;
+  text-align: left;
+}
+
+.period-option:hover,
+.period-option.selected {
+  background: #e5f2ff;
+}
+
+.period-option svg {
+  color: #0876e8;
+}
+
 .chart-container {
   display: flex;
   min-height: 0;

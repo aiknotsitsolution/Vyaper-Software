@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ArrowDown,
   ArrowUp,
+  Check,
   ChevronDown,
   ChevronRight,
   Lightbulb,
@@ -15,29 +16,88 @@ import ItemsPage from "./component/ItemsPage";
 import "./App.css";
 
 const reports = ["Sale Report", "All Transactions", "Daybook Report", "Party Statement"];
-
-const chartLabels = [
-  "1 Dec",
-  "4 Dec",
-  "7 Dec",
-  "10 Dec",
-  "13 Dec",
-  "16 Dec",
-  "19 Dec",
-  "22 Dec",
-  "25 Dec",
-  "28 Dec",
-  "31 Dec",
+const periodOptions = [
+  "Last Month",
+  "This Week",
+  "This Month",
+  "This Quarter",
+  "Half Year",
+  "This year",
 ];
 
-function SalesChart() {
+function getPeriodRange(period, now = new Date()) {
+  const year = now.getFullYear();
+  const month = now.getMonth();
+
+  if (period === "Last Month") {
+    return {
+      start: new Date(year, month - 1, 1),
+      end: new Date(year, month, 0),
+    };
+  }
+  if (period === "This Week") {
+    const start = new Date(year, month, now.getDate() - ((now.getDay() + 6) % 7));
+    return { start, end: new Date(start.getFullYear(), start.getMonth(), start.getDate() + 6) };
+  }
+  if (period === "This Quarter") {
+    const quarterStart = Math.floor(month / 3) * 3;
+    return {
+      start: new Date(year, quarterStart, 1),
+      end: new Date(year, quarterStart + 3, 0),
+    };
+  }
+  if (period === "Half Year") {
+    const halfYearStart = Math.floor(month / 6) * 6;
+    return {
+      start: new Date(year, halfYearStart, 1),
+      end: new Date(year, halfYearStart + 6, 0),
+    };
+  }
+  if (period === "This year") {
+    return { start: new Date(year, 0, 1), end: new Date(year, 11, 31) };
+  }
+
+  return { start: new Date(year, month, 1), end: new Date(year, month + 1, 0) };
+}
+
+function formatDayLabel(date) {
+  return date.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+}
+
+function getChartLabels(period) {
+  const { start, end } = getPeriodRange(period);
+  if (period === "This Week") {
+    return Array.from({ length: 7 }, (_, index) => {
+      const date = new Date(start.getFullYear(), start.getMonth(), start.getDate() + index);
+      return formatDayLabel(date);
+    });
+  }
+
+  if (period === "This Month" || period === "Last Month") {
+    const daysInMonth = end.getDate();
+    return Array.from({ length: 11 }, (_, index) => {
+      const day = Math.round((index * (daysInMonth - 1)) / 10) + 1;
+      return formatDayLabel(new Date(start.getFullYear(), start.getMonth(), day));
+    });
+  }
+
+  const monthCount = period === "This Quarter" ? 3 : period === "Half Year" ? 6 : 12;
+  return Array.from({ length: monthCount }, (_, index) => {
+    const date = new Date(start.getFullYear(), start.getMonth() + index, 1);
+    return date.toLocaleDateString("en", { month: "short" });
+  });
+}
+
+function SalesChart({ period }) {
+  const chartLabels = getChartLabels(period);
+
   return (
     <svg
       className="sales-chart"
       viewBox="0 0 760 280"
       preserveAspectRatio="none"
       role="img"
-      aria-label="Sales chart for December, currently showing no sales"
+      aria-label={`Sales chart for ${period}; currently showing no sales`}
     >
       {[24, 67, 110, 153, 196, 239].map((y, index) => (
         <g key={y}>
@@ -52,7 +112,7 @@ function SalesChart() {
       {chartLabels.map((label, index) => (
         <text
           key={label}
-          x={30 + index * 72.2}
+          x={30 + (index * 722) / (chartLabels.length - 1)}
           y="261"
           textAnchor={index === 0 ? "start" : index === chartLabels.length - 1 ? "end" : "middle"}
           className="chart-x-label"
@@ -61,6 +121,52 @@ function SalesChart() {
         </text>
       ))}
     </svg>
+  );
+}
+
+function PeriodSelector({ period, onChange }) {
+  const [isOpen, setIsOpen] = useState(false);
+  const selectorRef = useRef(null);
+
+  useEffect(() => {
+    const closeOnOutsideClick = (event) => {
+      if (!selectorRef.current?.contains(event.target)) setIsOpen(false);
+    };
+    document.addEventListener("mousedown", closeOnOutsideClick);
+    return () => document.removeEventListener("mousedown", closeOnOutsideClick);
+  }, []);
+
+  return (
+    <div className="period-picker" ref={selectorRef}>
+      <button
+        className="period-button"
+        aria-haspopup="listbox"
+        aria-expanded={isOpen}
+        onClick={() => setIsOpen((open) => !open)}
+      >
+        {period}
+        <ChevronDown size={16} />
+      </button>
+      {isOpen && (
+        <div className="period-menu" role="listbox" aria-label="Sales period">
+          {periodOptions.map((option) => (
+            <button
+              className={`period-option${period === option ? " selected" : ""}`}
+              key={option}
+              role="option"
+              aria-selected={period === option}
+              onClick={() => {
+                onChange(option);
+                setIsOpen(false);
+              }}
+            >
+              <span>{option}</span>
+              {period === option && <Check size={16} />}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -108,6 +214,7 @@ function ConnectionCard({ type }) {
 
 function App() {
   const [activePage, setActivePage] = useState("Home");
+  const [salesPeriod, setSalesPeriod] = useState("This Month");
 
   return (
     <div className="app-layout">
@@ -153,13 +260,10 @@ function App() {
                     <h1 className="card-label">Total Sale</h1>
                     <p className="summary-amount">₹ 0</p>
                   </div>
-                  <button className="period-button">
-                    This Month
-                    <ChevronDown size={16} />
-                  </button>
+                  <PeriodSelector period={salesPeriod} onChange={setSalesPeriod} />
                 </div>
                 <div className="chart-container">
-                  <SalesChart />
+                  <SalesChart period={salesPeriod} />
                 </div>
               </section>
 
