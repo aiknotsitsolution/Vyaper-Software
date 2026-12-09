@@ -134,7 +134,9 @@ const searchablePages = [
     { label: item.name, page: item.name },
     ...(item.children || []).map((child) => ({
       label: child,
-      page: item.name,
+      page: ["Party details", "Whatsapp connect", "Vyapar network"].includes(child)
+        ? child
+        : item.name,
       parent: item.name,
     })),
   ]),
@@ -174,7 +176,9 @@ export default function Sidebar({ activePage, onNavigate }) {
   const normalizedQuery = searchQuery.trim().toLowerCase();
   const matchingPages = searchablePages
     .filter((page, index, pages) =>
-      pages.findIndex((candidate) => candidate.label === page.label) === index,
+      pages.findIndex((candidate) =>
+        candidate.label.toLowerCase() === page.label.toLowerCase(),
+      ) === index,
     )
     .filter((page) =>
       !normalizedQuery ||

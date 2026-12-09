@@ -2,6 +2,7 @@ const fixedRoutes = {
   Home: "/",
   Items: "/items",
   Parties: "/parties",
+  "Party details": "/parties",
   "Whatsapp connect": "/whatsapp-connect",
   "Whatsapp Connect": "/whatsapp-connect",
   "Vyapar network": "/vyapar-network",

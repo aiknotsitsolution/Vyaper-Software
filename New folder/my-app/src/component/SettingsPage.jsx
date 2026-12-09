@@ -250,8 +250,140 @@ function GeneralSettings({ preferences, togglePreference }) {
   );
 }
 
-export default function SettingsPage({ onClose }) {
-  const [activeCategory, setActiveCategory] = useState("General");
+function ItemSettings() {
+  const [options, setOptions] = useState({
+    enabled: true,
+    barcode: false,
+    stock: true,
+    manufacturing: false,
+    lowStock: true,
+    units: true,
+    defaultUnit: false,
+    category: true,
+    partyRate: false,
+    description: false,
+    itemTax: true,
+    discount: false,
+    salePrice: false,
+    mrp: false,
+    mrpTax: false,
+    serial: false,
+    batch: false,
+    expiry: false,
+    manufacturingDate: false,
+    model: false,
+    size: false,
+  });
+  const [customFieldAdded, setCustomFieldAdded] = useState(false);
+
+  const toggleOption = (key) => {
+    setOptions((previous) => ({ ...previous, [key]: !previous[key] }));
+  };
+  const checkbox = (label, key) => (
+    <SettingCheckbox
+      label={label}
+      checked={options[key]}
+      onChange={() => toggleOption(key)}
+      info
+    />
+  );
+
+  return (
+    <div className="item-settings-layout">
+      <section className="settings-group">
+        <SectionHeading>Item Settings</SectionHeading>
+        {checkbox("Enable Item", "enabled")}
+        <div className="item-setting-select-row">
+          <label htmlFor="item-type">What do you sell?</label>
+          <Info size={13} className="settings-info-icon" />
+          <select id="item-type" defaultValue="Product/Service">
+            <option>Product/Service</option>
+            <option>Product</option>
+            <option>Service</option>
+          </select>
+        </div>
+        {checkbox("Barcode Scan", "barcode")}
+        {checkbox("Stock Maintenance", "stock")}
+        {checkbox("Manufacturing", "manufacturing")}
+        {checkbox("Show Low Stock Dialog", "lowStock")}
+        {checkbox("Items Unit", "units")}
+        {checkbox("Default Unit", "defaultUnit")}
+        {checkbox("Item Category", "category")}
+        {checkbox("Party Wise Item Rate", "partyRate")}
+        {checkbox("Description", "description")}
+        {checkbox("Item wise Tax", "itemTax")}
+        {checkbox("Item wise Discount", "discount")}
+        {checkbox("Update Sale Price from Transaction", "salePrice")}
+        <div className="item-setting-quantity">
+          <label htmlFor="item-quantity">Quantity</label>
+          <Info size={13} className="settings-info-icon" />
+          <input id="item-quantity" type="number" defaultValue="2" min="0" />
+          <span>e.g. 0.00</span>
+        </div>
+      </section>
+
+      <section className="settings-group">
+        <SectionHeading>Additional Item Fields</SectionHeading>
+        <h3 className="item-settings-subheading">MRP/Price</h3>
+        <div className="item-setting-control-row">
+          {checkbox("MRP", "mrp")}
+          <input aria-label="MRP field label" placeholder="MRP" />
+        </div>
+        {checkbox("Calculate Tax based on MRP", "mrpTax")}
+
+        <h3 className="item-settings-subheading">Serial No. Tracking</h3>
+        <div className="item-setting-control-row">
+          {checkbox("Serial No./ IMEI No. etc", "serial")}
+          <input aria-label="Serial number field label" placeholder="Serial No." />
+        </div>
+
+        <h3 className="item-settings-subheading">Batch Tracking</h3>
+        <div className="item-setting-control-row">
+          {checkbox("Batch No.", "batch")}
+          <input aria-label="Batch number field label" placeholder="Batch No." />
+        </div>
+        <div className="item-setting-control-row">
+          {checkbox("Exp Date", "expiry")}
+          <select aria-label="Expiry date format" defaultValue="mm/yy">
+            <option>mm/yy</option>
+            <option>dd/mm/yy</option>
+          </select>
+          <input aria-label="Expiry date field label" placeholder="Exp. Date" />
+        </div>
+        <div className="item-setting-control-row">
+          {checkbox("Mfg Date", "manufacturingDate")}
+          <select aria-label="Manufacturing date format" defaultValue="dd/mm/yy">
+            <option>dd/mm/yy</option>
+            <option>mm/yy</option>
+          </select>
+          <input aria-label="Manufacturing date field label" placeholder="Mfg. Date" />
+        </div>
+        <div className="item-setting-control-row">
+          {checkbox("Model No.", "model")}
+          <input aria-label="Model number field label" placeholder="Model No." />
+        </div>
+        <div className="item-setting-control-row">
+          {checkbox("Size", "size")}
+          <input aria-label="Size field label" placeholder="Size" />
+        </div>
+      </section>
+
+      <section className="settings-group">
+        <SectionHeading>Item Custom Fields</SectionHeading>
+        <button
+          type="button"
+          className="item-custom-fields-button"
+          onClick={() => setCustomFieldAdded(true)}
+        >
+          {customFieldAdded ? "Custom Field Added" : "Add Custom Fields >"}
+        </button>
+      </section>
+    </div>
+  );
+}
+
+export default function SettingsPage({ onClose, initialCategory = "General" }) {
+  const [activeCategory, setActiveCategory] = useState(initialCategory);
   const [searchOpen, setSearchOpen] = useState(false);
   const [categoryQuery, setCategoryQuery] = useState("");
   const [preferences, setPreferences] = useState({
@@ -322,7 +454,9 @@ export default function SettingsPage({ onClose }) {
         <button className="settings-close" type="button" aria-label="Close settings" onClick={onClose}>
           <X size={20} />
         </button>
-        {activeCategory === "General" ? (
+        {activeCategory === "Item" ? (
+          <ItemSettings />
+        ) : activeCategory === "General" ? (
           <GeneralSettings preferences={preferences} togglePreference={togglePreference} />
         ) : (
           <section className="settings-group other-settings-group">

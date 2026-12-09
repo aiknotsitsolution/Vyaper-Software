@@ -25,6 +25,7 @@ import SettingsPage from "./component/SettingsPage";
 import PartiesPage from "./component/PartiesPage";
 import WhatsAppConnectPage from "./component/WhatsAppConnectPage";
 import VyaparNetworkPage from "./component/VyaparNetworkPage";
+import PurchasePage from "./component/PurchasePage";
 import { getPagePath } from "./routes";
 import "./App.css";
 
@@ -304,7 +305,10 @@ function DashboardLayout() {
               <Plus size={16} strokeWidth={3} />
               Add Sale
             </button>
-            <button className="action-button purchase-button">
+            <button
+              className="action-button purchase-button"
+              onClick={() => navigateToPage("Purchase")}
+            >
               <Plus size={16} strokeWidth={3} />
               Add Purchase
             </button>
@@ -330,6 +334,7 @@ function SettingsRoute() {
   return (
     <SettingsPage
       onClose={() => navigate(location.state?.from || "/")}
+      initialCategory={location.state?.category || "General"}
     />
   );
 }
@@ -345,6 +350,7 @@ function App() {
           <Route path="parties" element={<PartiesPage />} />
           <Route path="whatsapp-connect" element={<WhatsAppConnectPage />} />
           <Route path="vyapar-network" element={<VyaparNetworkPage />} />
+          <Route path="purchase" element={<PurchasePage />} />
           <Route path="*" element={<HomePage />} />
         </Route>
       </Routes>
