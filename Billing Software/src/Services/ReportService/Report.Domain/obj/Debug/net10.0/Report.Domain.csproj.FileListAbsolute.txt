@@ -1,0 +1,11 @@
+C:\Users\adity\OneDrive\Desktop\Billing Software\src\Services\ReportService\Report.Domain\bin\Debug\net10.0\Report.Domain.deps.json
+C:\Users\adity\OneDrive\Desktop\Billing Software\src\Services\ReportService\Report.Domain\bin\Debug\net10.0\Report.Domain.dll
+C:\Users\adity\OneDrive\Desktop\Billing Software\src\Services\ReportService\Report.Domain\bin\Debug\net10.0\Report.Domain.pdb
+C:\Users\adity\OneDrive\Desktop\Billing Software\src\Services\ReportService\Report.Domain\obj\Debug\net10.0\Report.Domain.GeneratedMSBuildEditorConfig.editorconfig
+C:\Users\adity\OneDrive\Desktop\Billing Software\src\Services\ReportService\Report.Domain\obj\Debug\net10.0\Report.Domain.AssemblyInfoInputs.cache
+C:\Users\adity\OneDrive\Desktop\Billing Software\src\Services\ReportService\Report.Domain\obj\Debug\net10.0\Report.Domain.AssemblyInfo.cs
+C:\Users\adity\OneDrive\Desktop\Billing Software\src\Services\ReportService\Report.Domain\obj\Debug\net10.0\Report.Domain.csproj.CoreCompileInputs.cache
+C:\Users\adity\OneDrive\Desktop\Billing Software\src\Services\ReportService\Report.Domain\obj\Debug\net10.0\Report.Domain.dll
+C:\Users\adity\OneDrive\Desktop\Billing Software\src\Services\ReportService\Report.Domain\obj\Debug\net10.0\refint\Report.Domain.dll
+C:\Users\adity\OneDrive\Desktop\Billing Software\src\Services\ReportService\Report.Domain\obj\Debug\net10.0\Report.Domain.pdb
+C:\Users\adity\OneDrive\Desktop\Billing Software\src\Services\ReportService\Report.Domain\obj\Debug\net10.0\ref\Report.Domain.dll

@@ -1,0 +1,11 @@
+C:\Users\adity\OneDrive\Desktop\Billing Software\src\Services\BusinessService\Business.Application\bin\Debug\net10.0\Business.Application.deps.json
+C:\Users\adity\OneDrive\Desktop\Billing Software\src\Services\BusinessService\Business.Application\bin\Debug\net10.0\Business.Application.dll
+C:\Users\adity\OneDrive\Desktop\Billing Software\src\Services\BusinessService\Business.Application\bin\Debug\net10.0\Business.Application.pdb
+C:\Users\adity\OneDrive\Desktop\Billing Software\src\Services\BusinessService\Business.Application\obj\Debug\net10.0\Business.Application.GeneratedMSBuildEditorConfig.editorconfig
+C:\Users\adity\OneDrive\Desktop\Billing Software\src\Services\BusinessService\Business.Application\obj\Debug\net10.0\Business.Application.AssemblyInfoInputs.cache
+C:\Users\adity\OneDrive\Desktop\Billing Software\src\Services\BusinessService\Business.Application\obj\Debug\net10.0\Business.Application.AssemblyInfo.cs
+C:\Users\adity\OneDrive\Desktop\Billing Software\src\Services\BusinessService\Business.Application\obj\Debug\net10.0\Business.Application.csproj.CoreCompileInputs.cache
+C:\Users\adity\OneDrive\Desktop\Billing Software\src\Services\BusinessService\Business.Application\obj\Debug\net10.0\Business.Application.dll
+C:\Users\adity\OneDrive\Desktop\Billing Software\src\Services\BusinessService\Business.Application\obj\Debug\net10.0\refint\Business.Application.dll
+C:\Users\adity\OneDrive\Desktop\Billing Software\src\Services\BusinessService\Business.Application\obj\Debug\net10.0\Business.Application.pdb
+C:\Users\adity\OneDrive\Desktop\Billing Software\src\Services\BusinessService\Business.Application\obj\Debug\net10.0\ref\Business.Application.dll

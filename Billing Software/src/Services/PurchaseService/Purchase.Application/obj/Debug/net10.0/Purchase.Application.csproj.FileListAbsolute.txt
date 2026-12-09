@@ -1,0 +1,11 @@
+C:\Users\adity\OneDrive\Desktop\Billing Software\src\Services\PurchaseService\Purchase.Application\bin\Debug\net10.0\Purchase.Application.deps.json
+C:\Users\adity\OneDrive\Desktop\Billing Software\src\Services\PurchaseService\Purchase.Application\bin\Debug\net10.0\Purchase.Application.dll
+C:\Users\adity\OneDrive\Desktop\Billing Software\src\Services\PurchaseService\Purchase.Application\bin\Debug\net10.0\Purchase.Application.pdb
+C:\Users\adity\OneDrive\Desktop\Billing Software\src\Services\PurchaseService\Purchase.Application\obj\Debug\net10.0\Purchase.Application.GeneratedMSBuildEditorConfig.editorconfig
+C:\Users\adity\OneDrive\Desktop\Billing Software\src\Services\PurchaseService\Purchase.Application\obj\Debug\net10.0\Purchase.Application.AssemblyInfoInputs.cache
+C:\Users\adity\OneDrive\Desktop\Billing Software\src\Services\PurchaseService\Purchase.Application\obj\Debug\net10.0\Purchase.Application.AssemblyInfo.cs
+C:\Users\adity\OneDrive\Desktop\Billing Software\src\Services\PurchaseService\Purchase.Application\obj\Debug\net10.0\Purchase.Application.csproj.CoreCompileInputs.cache
+C:\Users\adity\OneDrive\Desktop\Billing Software\src\Services\PurchaseService\Purchase.Application\obj\Debug\net10.0\Purchase.Application.dll
+C:\Users\adity\OneDrive\Desktop\Billing Software\src\Services\PurchaseService\Purchase.Application\obj\Debug\net10.0\refint\Purchase.Application.dll
+C:\Users\adity\OneDrive\Desktop\Billing Software\src\Services\PurchaseService\Purchase.Application\obj\Debug\net10.0\Purchase.Application.pdb
+C:\Users\adity\OneDrive\Desktop\Billing Software\src\Services\PurchaseService\Purchase.Application\obj\Debug\net10.0\ref\Purchase.Application.dll

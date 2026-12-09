@@ -1,0 +1,6 @@
+@Party.API_HostAddress = http://localhost:5016
+
+GET {{Party.API_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

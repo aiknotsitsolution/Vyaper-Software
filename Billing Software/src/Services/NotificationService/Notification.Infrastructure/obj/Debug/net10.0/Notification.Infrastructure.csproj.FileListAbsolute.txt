@@ -1,0 +1,11 @@
+C:\Users\adity\OneDrive\Desktop\Billing Software\src\Services\NotificationService\Notification.Infrastructure\bin\Debug\net10.0\Notification.Infrastructure.deps.json
+C:\Users\adity\OneDrive\Desktop\Billing Software\src\Services\NotificationService\Notification.Infrastructure\bin\Debug\net10.0\Notification.Infrastructure.dll
+C:\Users\adity\OneDrive\Desktop\Billing Software\src\Services\NotificationService\Notification.Infrastructure\bin\Debug\net10.0\Notification.Infrastructure.pdb
+C:\Users\adity\OneDrive\Desktop\Billing Software\src\Services\NotificationService\Notification.Infrastructure\obj\Debug\net10.0\Notification.Infrastructure.GeneratedMSBuildEditorConfig.editorconfig
+C:\Users\adity\OneDrive\Desktop\Billing Software\src\Services\NotificationService\Notification.Infrastructure\obj\Debug\net10.0\Notification.Infrastructure.AssemblyInfoInputs.cache
+C:\Users\adity\OneDrive\Desktop\Billing Software\src\Services\NotificationService\Notification.Infrastructure\obj\Debug\net10.0\Notification.Infrastructure.AssemblyInfo.cs
+C:\Users\adity\OneDrive\Desktop\Billing Software\src\Services\NotificationService\Notification.Infrastructure\obj\Debug\net10.0\Notification.Infrastructure.csproj.CoreCompileInputs.cache
+C:\Users\adity\OneDrive\Desktop\Billing Software\src\Services\NotificationService\Notification.Infrastructure\obj\Debug\net10.0\Notification.Infrastructure.dll
+C:\Users\adity\OneDrive\Desktop\Billing Software\src\Services\NotificationService\Notification.Infrastructure\obj\Debug\net10.0\refint\Notification.Infrastructure.dll
+C:\Users\adity\OneDrive\Desktop\Billing Software\src\Services\NotificationService\Notification.Infrastructure\obj\Debug\net10.0\Notification.Infrastructure.pdb
+C:\Users\adity\OneDrive\Desktop\Billing Software\src\Services\NotificationService\Notification.Infrastructure\obj\Debug\net10.0\ref\Notification.Infrastructure.dll

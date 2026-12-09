@@ -1,0 +1,11 @@
+C:\Users\adity\OneDrive\Desktop\Billing Software\src\Services\AccountingService\Accounting.Infrastructure\bin\Debug\net10.0\Accounting.Infrastructure.deps.json
+C:\Users\adity\OneDrive\Desktop\Billing Software\src\Services\AccountingService\Accounting.Infrastructure\bin\Debug\net10.0\Accounting.Infrastructure.dll
+C:\Users\adity\OneDrive\Desktop\Billing Software\src\Services\AccountingService\Accounting.Infrastructure\bin\Debug\net10.0\Accounting.Infrastructure.pdb
+C:\Users\adity\OneDrive\Desktop\Billing Software\src\Services\AccountingService\Accounting.Infrastructure\obj\Debug\net10.0\Accounting.Infrastructure.GeneratedMSBuildEditorConfig.editorconfig
+C:\Users\adity\OneDrive\Desktop\Billing Software\src\Services\AccountingService\Accounting.Infrastructure\obj\Debug\net10.0\Accounting.Infrastructure.AssemblyInfoInputs.cache
+C:\Users\adity\OneDrive\Desktop\Billing Software\src\Services\AccountingService\Accounting.Infrastructure\obj\Debug\net10.0\Accounting.Infrastructure.AssemblyInfo.cs
+C:\Users\adity\OneDrive\Desktop\Billing Software\src\Services\AccountingService\Accounting.Infrastructure\obj\Debug\net10.0\Accounting.Infrastructure.csproj.CoreCompileInputs.cache
+C:\Users\adity\OneDrive\Desktop\Billing Software\src\Services\AccountingService\Accounting.Infrastructure\obj\Debug\net10.0\Accounting.Infrastructure.dll
+C:\Users\adity\OneDrive\Desktop\Billing Software\src\Services\AccountingService\Accounting.Infrastructure\obj\Debug\net10.0\refint\Accounting.Infrastructure.dll
+C:\Users\adity\OneDrive\Desktop\Billing Software\src\Services\AccountingService\Accounting.Infrastructure\obj\Debug\net10.0\Accounting.Infrastructure.pdb
+C:\Users\adity\OneDrive\Desktop\Billing Software\src\Services\AccountingService\Accounting.Infrastructure\obj\Debug\net10.0\ref\Accounting.Infrastructure.dll

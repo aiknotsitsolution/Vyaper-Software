@@ -1,0 +1,11 @@
+C:\Users\adity\OneDrive\Desktop\Billing Software\src\Services\AuthService\Auth.Application\bin\Debug\net10.0\Auth.Application.deps.json
+C:\Users\adity\OneDrive\Desktop\Billing Software\src\Services\AuthService\Auth.Application\bin\Debug\net10.0\Auth.Application.dll
+C:\Users\adity\OneDrive\Desktop\Billing Software\src\Services\AuthService\Auth.Application\bin\Debug\net10.0\Auth.Application.pdb
+C:\Users\adity\OneDrive\Desktop\Billing Software\src\Services\AuthService\Auth.Application\obj\Debug\net10.0\Auth.Application.GeneratedMSBuildEditorConfig.editorconfig
+C:\Users\adity\OneDrive\Desktop\Billing Software\src\Services\AuthService\Auth.Application\obj\Debug\net10.0\Auth.Application.AssemblyInfoInputs.cache
+C:\Users\adity\OneDrive\Desktop\Billing Software\src\Services\AuthService\Auth.Application\obj\Debug\net10.0\Auth.Application.AssemblyInfo.cs
+C:\Users\adity\OneDrive\Desktop\Billing Software\src\Services\AuthService\Auth.Application\obj\Debug\net10.0\Auth.Application.csproj.CoreCompileInputs.cache
+C:\Users\adity\OneDrive\Desktop\Billing Software\src\Services\AuthService\Auth.Application\obj\Debug\net10.0\Auth.Application.dll
+C:\Users\adity\OneDrive\Desktop\Billing Software\src\Services\AuthService\Auth.Application\obj\Debug\net10.0\refint\Auth.Application.dll
+C:\Users\adity\OneDrive\Desktop\Billing Software\src\Services\AuthService\Auth.Application\obj\Debug\net10.0\Auth.Application.pdb
+C:\Users\adity\OneDrive\Desktop\Billing Software\src\Services\AuthService\Auth.Application\obj\Debug\net10.0\ref\Auth.Application.dll

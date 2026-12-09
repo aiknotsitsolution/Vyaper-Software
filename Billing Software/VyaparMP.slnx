@@ -1,0 +1,95 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/ApiGateway/ApiGateway.csproj" />
+    <Project Path="src/BuildingBlocks/BuildingBlocks.csproj" />
+  </Folder>
+  <Folder Name="/src/Services/" />
+  <Folder Name="/src/Services/AccountingService/">
+    <Project Path="src/Services/AccountingService/Accounting.API/Accounting.API.csproj" />
+    <Project Path="src/Services/AccountingService/Accounting.Application/Accounting.Application.csproj" />
+    <Project Path="src/Services/AccountingService/Accounting.Domain/Accounting.Domain.csproj" />
+    <Project Path="src/Services/AccountingService/Accounting.Infrastructure/Accounting.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/src/Services/AuthService/">
+    <Project Path="src/Services/AuthService/Auth.API/Auth.API.csproj" />
+    <Project Path="src/Services/AuthService/Auth.Application/Auth.Application.csproj" />
+    <Project Path="src/Services/AuthService/Auth.Domain/Auth.Domain.csproj" />
+    <Project Path="src/Services/AuthService/Auth.Infrastructure/Auth.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/src/Services/BillingService/">
+    <Project Path="src/Services/BillingService/Billing.API/Billing.API.csproj" />
+    <Project Path="src/Services/BillingService/Billing.Application/Billing.Application.csproj" />
+    <Project Path="src/Services/BillingService/Billing.Domain/Billing.Domain.csproj" />
+    <Project Path="src/Services/BillingService/Billing.Infrastructure/Billing.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/src/Services/BusinessService/">
+    <Project Path="src/Services/BusinessService/Business.API/Business.API.csproj" />
+    <Project Path="src/Services/BusinessService/Business.Application/Business.Application.csproj" />
+    <Project Path="src/Services/BusinessService/Business.Domain/Business.Domain.csproj" />
+    <Project Path="src/Services/BusinessService/Business.Infrastructure/Business.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/src/Services/ExpenseService/">
+    <Project Path="src/Services/ExpenseService/Expense.API/Expense.API.csproj" />
+    <Project Path="src/Services/ExpenseService/Expense.Application/Expense.Application.csproj" />
+    <Project Path="src/Services/ExpenseService/Expense.Domain/Expense.Domain.csproj" />
+    <Project Path="src/Services/ExpenseService/Expense.Infrastructure/Expense.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/src/Services/InventoryService/">
+    <Project Path="src/Services/InventoryService/Inventory.API/Inventory.API.csproj" />
+    <Project Path="src/Services/InventoryService/Inventory.Application/Inventory.Application.csproj" />
+    <Project Path="src/Services/InventoryService/Inventory.Domain/Inventory.Domain.csproj" />
+    <Project Path="src/Services/InventoryService/Inventory.Infrastructure/Inventory.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/src/Services/NotificationService/">
+    <Project Path="src/Services/NotificationService/Notification.API/Notification.API.csproj" />
+    <Project Path="src/Services/NotificationService/Notification.Application/Notification.Application.csproj" />
+    <Project Path="src/Services/NotificationService/Notification.Domain/Notification.Domain.csproj" />
+    <Project Path="src/Services/NotificationService/Notification.Infrastructure/Notification.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/src/Services/PartyService/">
+    <Project Path="src/Services/PartyService/Party.API/Party.API.csproj" />
+    <Project Path="src/Services/PartyService/Party.Application/Party.Application.csproj" />
+    <Project Path="src/Services/PartyService/Party.Domain/Party.Domain.csproj" />
+    <Project Path="src/Services/PartyService/Party.Infrastructure/Party.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/src/Services/PaymentService/">
+    <Project Path="src/Services/PaymentService/Payment.API/Payment.API.csproj" />
+    <Project Path="src/Services/PaymentService/Payment.Application/Payment.Application.csproj" />
+    <Project Path="src/Services/PaymentService/Payment.Domain/Payment.Domain.csproj" />
+    <Project Path="src/Services/PaymentService/Payment.Infrastructure/Payment.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/src/Services/ProductService/">
+    <Project Path="src/Services/ProductService/Product.API/Product.API.csproj" />
+    <Project Path="src/Services/ProductService/Product.Application/Product.Application.csproj" />
+    <Project Path="src/Services/ProductService/Product.Domain/Product.Domain.csproj" />
+    <Project Path="src/Services/ProductService/Product.Infrastructure/Product.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/src/Services/PurchaseService/">
+    <Project Path="src/Services/PurchaseService/Purchase.API/Purchase.API.csproj" />
+    <Project Path="src/Services/PurchaseService/Purchase.Application/Purchase.Application.csproj" />
+    <Project Path="src/Services/PurchaseService/Purchase.Domain/Purchase.Domain.csproj" />
+    <Project Path="src/Services/PurchaseService/Purchase.Infrastructure/Purchase.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/src/Services/ReportService/">
+    <Project Path="src/Services/ReportService/Report.API/Report.API.csproj" />
+    <Project Path="src/Services/ReportService/Report.Application/Report.Application.csproj" />
+    <Project Path="src/Services/ReportService/Report.Domain/Report.Domain.csproj" />
+    <Project Path="src/Services/ReportService/Report.Infrastructure/Report.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/src/Services/SalesService/">
+    <Project Path="src/Services/SalesService/Sales.API/Sales.API.csproj" />
+    <Project Path="src/Services/SalesService/Sales.Application/Sales.Application.csproj" />
+    <Project Path="src/Services/SalesService/Sales.Domain/Sales.Domain.csproj" />
+    <Project Path="src/Services/SalesService/Sales.Infrastructure/Sales.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/src/Services/UserService/">
+    <Project Path="src/Services/UserService/User.API/User.API.csproj" />
+    <Project Path="src/Services/UserService/User.Application/User.Application.csproj" />
+    <Project Path="src/Services/UserService/User.Domain/User.Domain.csproj" />
+    <Project Path="src/Services/UserService/User.Infrastructure/User.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/" />
+  <Folder Name="/tests/UnitTests/">
+    <Project Path="tests/UnitTests/VyaparMP.UnitTests.csproj" />
+  </Folder>
+</Solution>

@@ -1,0 +1,11 @@
+C:\Users\adity\OneDrive\Desktop\Billing Software\src\Services\PartyService\Party.Application\bin\Debug\net10.0\Party.Application.deps.json
+C:\Users\adity\OneDrive\Desktop\Billing Software\src\Services\PartyService\Party.Application\bin\Debug\net10.0\Party.Application.dll
+C:\Users\adity\OneDrive\Desktop\Billing Software\src\Services\PartyService\Party.Application\bin\Debug\net10.0\Party.Application.pdb
+C:\Users\adity\OneDrive\Desktop\Billing Software\src\Services\PartyService\Party.Application\obj\Debug\net10.0\Party.Application.GeneratedMSBuildEditorConfig.editorconfig
+C:\Users\adity\OneDrive\Desktop\Billing Software\src\Services\PartyService\Party.Application\obj\Debug\net10.0\Party.Application.AssemblyInfoInputs.cache
+C:\Users\adity\OneDrive\Desktop\Billing Software\src\Services\PartyService\Party.Application\obj\Debug\net10.0\Party.Application.AssemblyInfo.cs
+C:\Users\adity\OneDrive\Desktop\Billing Software\src\Services\PartyService\Party.Application\obj\Debug\net10.0\Party.Application.csproj.CoreCompileInputs.cache
+C:\Users\adity\OneDrive\Desktop\Billing Software\src\Services\PartyService\Party.Application\obj\Debug\net10.0\Party.Application.dll
+C:\Users\adity\OneDrive\Desktop\Billing Software\src\Services\PartyService\Party.Application\obj\Debug\net10.0\refint\Party.Application.dll
+C:\Users\adity\OneDrive\Desktop\Billing Software\src\Services\PartyService\Party.Application\obj\Debug\net10.0\Party.Application.pdb
+C:\Users\adity\OneDrive\Desktop\Billing Software\src\Services\PartyService\Party.Application\obj\Debug\net10.0\ref\Party.Application.dll

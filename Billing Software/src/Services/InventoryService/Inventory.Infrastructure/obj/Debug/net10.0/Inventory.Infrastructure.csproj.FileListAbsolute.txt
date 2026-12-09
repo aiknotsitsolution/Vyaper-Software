@@ -1,0 +1,11 @@
+C:\Users\adity\OneDrive\Desktop\Billing Software\src\Services\InventoryService\Inventory.Infrastructure\bin\Debug\net10.0\Inventory.Infrastructure.deps.json
+C:\Users\adity\OneDrive\Desktop\Billing Software\src\Services\InventoryService\Inventory.Infrastructure\bin\Debug\net10.0\Inventory.Infrastructure.dll
+C:\Users\adity\OneDrive\Desktop\Billing Software\src\Services\InventoryService\Inventory.Infrastructure\bin\Debug\net10.0\Inventory.Infrastructure.pdb
+C:\Users\adity\OneDrive\Desktop\Billing Software\src\Services\InventoryService\Inventory.Infrastructure\obj\Debug\net10.0\Inventory.Infrastructure.GeneratedMSBuildEditorConfig.editorconfig
+C:\Users\adity\OneDrive\Desktop\Billing Software\src\Services\InventoryService\Inventory.Infrastructure\obj\Debug\net10.0\Inventory.Infrastructure.AssemblyInfoInputs.cache
+C:\Users\adity\OneDrive\Desktop\Billing Software\src\Services\InventoryService\Inventory.Infrastructure\obj\Debug\net10.0\Inventory.Infrastructure.AssemblyInfo.cs
+C:\Users\adity\OneDrive\Desktop\Billing Software\src\Services\InventoryService\Inventory.Infrastructure\obj\Debug\net10.0\Inventory.Infrastructure.csproj.CoreCompileInputs.cache
+C:\Users\adity\OneDrive\Desktop\Billing Software\src\Services\InventoryService\Inventory.Infrastructure\obj\Debug\net10.0\Inventory.Infrastructure.dll
+C:\Users\adity\OneDrive\Desktop\Billing Software\src\Services\InventoryService\Inventory.Infrastructure\obj\Debug\net10.0\refint\Inventory.Infrastructure.dll
+C:\Users\adity\OneDrive\Desktop\Billing Software\src\Services\InventoryService\Inventory.Infrastructure\obj\Debug\net10.0\Inventory.Infrastructure.pdb
+C:\Users\adity\OneDrive\Desktop\Billing Software\src\Services\InventoryService\Inventory.Infrastructure\obj\Debug\net10.0\ref\Inventory.Infrastructure.dll

@@ -1,0 +1,11 @@
+C:\Users\adity\OneDrive\Desktop\Billing Software\src\Services\ExpenseService\Expense.Application\bin\Debug\net10.0\Expense.Application.deps.json
+C:\Users\adity\OneDrive\Desktop\Billing Software\src\Services\ExpenseService\Expense.Application\bin\Debug\net10.0\Expense.Application.dll
+C:\Users\adity\OneDrive\Desktop\Billing Software\src\Services\ExpenseService\Expense.Application\bin\Debug\net10.0\Expense.Application.pdb
+C:\Users\adity\OneDrive\Desktop\Billing Software\src\Services\ExpenseService\Expense.Application\obj\Debug\net10.0\Expense.Application.GeneratedMSBuildEditorConfig.editorconfig
+C:\Users\adity\OneDrive\Desktop\Billing Software\src\Services\ExpenseService\Expense.Application\obj\Debug\net10.0\Expense.Application.AssemblyInfoInputs.cache
+C:\Users\adity\OneDrive\Desktop\Billing Software\src\Services\ExpenseService\Expense.Application\obj\Debug\net10.0\Expense.Application.AssemblyInfo.cs
+C:\Users\adity\OneDrive\Desktop\Billing Software\src\Services\ExpenseService\Expense.Application\obj\Debug\net10.0\Expense.Application.csproj.CoreCompileInputs.cache
+C:\Users\adity\OneDrive\Desktop\Billing Software\src\Services\ExpenseService\Expense.Application\obj\Debug\net10.0\Expense.Application.dll
+C:\Users\adity\OneDrive\Desktop\Billing Software\src\Services\ExpenseService\Expense.Application\obj\Debug\net10.0\refint\Expense.Application.dll
+C:\Users\adity\OneDrive\Desktop\Billing Software\src\Services\ExpenseService\Expense.Application\obj\Debug\net10.0\Expense.Application.pdb
+C:\Users\adity\OneDrive\Desktop\Billing Software\src\Services\ExpenseService\Expense.Application\obj\Debug\net10.0\ref\Expense.Application.dll

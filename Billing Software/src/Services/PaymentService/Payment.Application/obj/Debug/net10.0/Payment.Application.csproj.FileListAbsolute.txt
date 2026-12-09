@@ -1,0 +1,11 @@
+C:\Users\adity\OneDrive\Desktop\Billing Software\src\Services\PaymentService\Payment.Application\bin\Debug\net10.0\Payment.Application.deps.json
+C:\Users\adity\OneDrive\Desktop\Billing Software\src\Services\PaymentService\Payment.Application\bin\Debug\net10.0\Payment.Application.dll
+C:\Users\adity\OneDrive\Desktop\Billing Software\src\Services\PaymentService\Payment.Application\bin\Debug\net10.0\Payment.Application.pdb
+C:\Users\adity\OneDrive\Desktop\Billing Software\src\Services\PaymentService\Payment.Application\obj\Debug\net10.0\Payment.Application.GeneratedMSBuildEditorConfig.editorconfig
+C:\Users\adity\OneDrive\Desktop\Billing Software\src\Services\PaymentService\Payment.Application\obj\Debug\net10.0\Payment.Application.AssemblyInfoInputs.cache
+C:\Users\adity\OneDrive\Desktop\Billing Software\src\Services\PaymentService\Payment.Application\obj\Debug\net10.0\Payment.Application.AssemblyInfo.cs
+C:\Users\adity\OneDrive\Desktop\Billing Software\src\Services\PaymentService\Payment.Application\obj\Debug\net10.0\Payment.Application.csproj.CoreCompileInputs.cache
+C:\Users\adity\OneDrive\Desktop\Billing Software\src\Services\PaymentService\Payment.Application\obj\Debug\net10.0\Payment.Application.dll
+C:\Users\adity\OneDrive\Desktop\Billing Software\src\Services\PaymentService\Payment.Application\obj\Debug\net10.0\refint\Payment.Application.dll
+C:\Users\adity\OneDrive\Desktop\Billing Software\src\Services\PaymentService\Payment.Application\obj\Debug\net10.0\Payment.Application.pdb
+C:\Users\adity\OneDrive\Desktop\Billing Software\src\Services\PaymentService\Payment.Application\obj\Debug\net10.0\ref\Payment.Application.dll
