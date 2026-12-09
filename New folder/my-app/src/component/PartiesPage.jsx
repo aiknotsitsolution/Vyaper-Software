@@ -1,0 +1,425 @@
+import { useMemo, useRef, useState } from "react";
+import {
+  CalendarDays,
+  ChevronDown,
+  FileSpreadsheet,
+  Filter,
+  Info,
+  MessageCircle,
+  MoreVertical,
+  Pencil,
+  Phone,
+  Plus,
+  Printer,
+  Search,
+  Settings,
+  X,
+} from "lucide-react";
+
+const initialParties = [
+  { id: 1, name: "umar", amount: "0.00", phone: "", transactions: [] },
+  { id: 2, name: "Aditya jain", amount: "0.00", phone: "", transactions: [] },
+];
+
+const emptyParty = {
+  name: "",
+  gstin: "",
+  phone: "",
+  gstType: "Unregistered/Consumer",
+  state: "",
+  email: "",
+  billingAddress: "",
+  shippingAddress: "",
+  creditLimit: "",
+  openingBalance: "",
+  creditPeriod: "",
+};
+
+function PartyModal({ onClose, onSave }) {
+  const [party, setParty] = useState(emptyParty);
+  const [activeTab, setActiveTab] = useState("GST & Address");
+  const [showShippingAddress, setShowShippingAddress] = useState(false);
+  const [showDetailedAddress, setShowDetailedAddress] = useState(false);
+  const formRef = useRef(null);
+
+  const updateParty = (key, value) => {
+    setParty((previous) => ({ ...previous, [key]: value }));
+  };
+
+  const submit = (keepOpen = false) => {
+    if (!formRef.current.reportValidity()) return;
+    onSave(party, keepOpen);
+    if (keepOpen) {
+      setParty(emptyParty);
+      setActiveTab("GST & Address");
+      setShowShippingAddress(false);
+      setShowDetailedAddress(false);
+    }
+  };
+
+  return (
+    <div
+      className="party-modal-backdrop"
+      role="presentation"
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget) onClose();
+      }}
+    >
+      <section
+        className="party-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="party-modal-title"
+      >
+        <header className="party-modal-header">
+          <h2 id="party-modal-title">Add Party</h2>
+          <button type="button" aria-label="Party settings">
+            <Settings size={20} />
+          </button>
+          <button type="button" aria-label="Close dialog" onClick={onClose}>
+            <X size={22} />
+          </button>
+        </header>
+
+        <form
+          ref={formRef}
+          className="party-modal-form"
+          onSubmit={(event) => {
+            event.preventDefault();
+            submit();
+          }}
+        >
+          <div className="party-primary-fields">
+            <input
+              autoFocus
+              required
+              placeholder="Party Name *"
+              aria-label="Party Name"
+              value={party.name}
+              onChange={(event) => updateParty("name", event.target.value)}
+            />
+            <div className="party-input-with-info">
+              <input
+                placeholder="GSTIN"
+                aria-label="GSTIN"
+                value={party.gstin}
+                onChange={(event) => updateParty("gstin", event.target.value)}
+              />
+              <Info size={13} />
+            </div>
+            <input
+              type="tel"
+              placeholder="Phone Number"
+              aria-label="Phone Number"
+              value={party.phone}
+              onChange={(event) => updateParty("phone", event.target.value)}
+            />
+          </div>
+
+          <div className="party-modal-tabs" role="tablist" aria-label="Party information">
+            {["GST & Address", "Credit & Balance", "Additional Fields"].map((tab) => (
+              <button
+                className={activeTab === tab ? "active" : ""}
+                key={tab}
+                role="tab"
+                aria-selected={activeTab === tab}
+                type="button"
+                onClick={() => setActiveTab(tab)}
+              >
+                {tab}
+                {tab === "Credit & Balance" && <span className="party-new-badge">New</span>}
+              </button>
+            ))}
+          </div>
+
+          {activeTab === "GST & Address" && (
+            <div className="party-address-layout">
+              <div className="party-tax-fields">
+                <label className="party-floating-select">
+                  <span>GST Type</span>
+                  <select
+                    value={party.gstType}
+                    onChange={(event) => updateParty("gstType", event.target.value)}
+                  >
+                    <option>Unregistered/Consumer</option>
+                    <option>Registered Business - Regular</option>
+                    <option>Registered Business - Composition</option>
+                    <option>Overseas</option>
+                  </select>
+                </label>
+                <select
+                  aria-label="State"
+                  value={party.state}
+                  onChange={(event) => updateParty("state", event.target.value)}
+                >
+                  <option value="">State</option>
+                  <option>Delhi</option>
+                  <option>Haryana</option>
+                  <option>Rajasthan</option>
+                  <option>Uttar Pradesh</option>
+                </select>
+                <input
+                  type="email"
+                  placeholder="Email ID"
+                  aria-label="Email ID"
+                  value={party.email}
+                  onChange={(event) => updateParty("email", event.target.value)}
+                />
+              </div>
+
+              <div className="party-address-fields">
+                <h3>Billing Address</h3>
+                <textarea
+                  placeholder="Billing Address"
+                  aria-label="Billing Address"
+                  value={party.billingAddress}
+                  onChange={(event) => updateParty("billingAddress", event.target.value)}
+                />
+                <button
+                  className="party-detail-address-toggle"
+                  type="button"
+                  onClick={() => setShowDetailedAddress((show) => !show)}
+                >
+                  <span aria-hidden="true">◉</span>
+                  {showDetailedAddress ? "Hide Detailed Address" : "Show Detailed Address"}
+                </button>
+                {showDetailedAddress && (
+                  <div className="party-detailed-address">
+                    <input placeholder="City" aria-label="City" />
+                    <input placeholder="Pincode" aria-label="Pincode" />
+                  </div>
+                )}
+              </div>
+
+              <div className="party-shipping-fields">
+                <h3>Shipping Address</h3>
+                {!showShippingAddress ? (
+                  <button
+                    type="button"
+                    onClick={() => setShowShippingAddress(true)}
+                  >
+                    + Enable Shipping Address
+                  </button>
+                ) : (
+                  <textarea
+                    placeholder="Shipping Address"
+                    aria-label="Shipping Address"
+                    value={party.shippingAddress}
+                    onChange={(event) => updateParty("shippingAddress", event.target.value)}
+                  />
+                )}
+              </div>
+            </div>
+          )}
+
+          {activeTab === "Credit & Balance" && (
+            <div className="party-extra-fields">
+              <label>
+                Credit Limit
+                <input
+                  type="number"
+                  min="0"
+                  value={party.creditLimit}
+                  onChange={(event) => updateParty("creditLimit", event.target.value)}
+                />
+              </label>
+              <label>
+                Opening Balance
+                <input
+                  type="number"
+                  value={party.openingBalance}
+                  onChange={(event) => updateParty("openingBalance", event.target.value)}
+                />
+              </label>
+              <label>
+                Credit Period (Days)
+                <input
+                  type="number"
+                  min="0"
+                  value={party.creditPeriod}
+                  onChange={(event) => updateParty("creditPeriod", event.target.value)}
+                />
+              </label>
+              <label>
+                Balance as of
+                <span className="party-date-input">
+                  <input type="date" aria-label="Balance as of" />
+                  <CalendarDays size={16} />
+                </span>
+              </label>
+            </div>
+          )}
+
+          {activeTab === "Additional Fields" && (
+            <div className="party-extra-fields">
+              <label>
+                Field Name
+                <input placeholder="Additional field" />
+              </label>
+              <label>
+                Field Value
+                <input placeholder="Enter value" />
+              </label>
+            </div>
+          )}
+
+          {activeTab === "GST & Address" && (
+            <div className="party-inline-actions">
+              <button type="button" onClick={onClose}>Cancel</button>
+              <button type="button" onClick={() => submit()}>Save</button>
+            </div>
+          )}
+        </form>
+
+        <footer className="party-modal-footer">
+          <button className="party-save-new" type="button" onClick={() => submit(true)}>
+            Save &amp; New
+          </button>
+          <button className="party-save" type="button" onClick={() => submit()}>
+            Save
+          </button>
+        </footer>
+      </section>
+    </div>
+  );
+}
+
+function PartiesPage() {
+  const [parties, setParties] = useState(initialParties);
+  const [selectedId, setSelectedId] = useState(initialParties[0].id);
+  const [search, setSearch] = useState("");
+  const [transactionSearch, setTransactionSearch] = useState("");
+  const [isAddPartyOpen, setIsAddPartyOpen] = useState(false);
+
+  const visibleParties = useMemo(
+    () => parties.filter((party) => party.name.toLowerCase().includes(search.toLowerCase())),
+    [parties, search],
+  );
+  const selectedParty = parties.find((party) => party.id === selectedId);
+
+  const saveParty = (party, keepOpen) => {
+    const newParty = {
+      ...party,
+      id: Date.now(),
+      amount: "0.00",
+      transactions: [],
+    };
+    setParties((previous) => [...previous, newParty]);
+    setSelectedId(newParty.id);
+    if (!keepOpen) setIsAddPartyOpen(false);
+  };
+
+  return (
+    <div className="parties-page">
+      <header className="parties-page-header">
+        <button className="parties-page-title">
+          Parties <ChevronDown size={17} />
+        </button>
+        <div className="parties-header-actions">
+          <button className="add-party-button" onClick={() => setIsAddPartyOpen(true)}>
+            <Plus size={17} /> Add Party
+          </button>
+          <button className="party-header-icon" aria-label="Party settings"><Settings size={19} /></button>
+          <button className="party-header-icon" aria-label="More party actions"><MoreVertical size={19} /></button>
+        </div>
+      </header>
+
+      <div className="parties-workspace">
+        <aside className="party-list-panel">
+          <label className="party-list-search">
+            <Search size={17} />
+            <input
+              placeholder="Search Party Name"
+              aria-label="Search Party Name"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+            />
+          </label>
+          <div className="party-list-table-heading">
+            <span>Party Name</span>
+            <button type="button" aria-label="Filter parties"><Filter size={14} /></button>
+            <span>Amount</span>
+          </div>
+          <div className="party-list-rows">
+            {visibleParties.map((party) => (
+              <button
+                className={`party-list-row${selectedId === party.id ? " selected" : ""}`}
+                key={party.id}
+                onClick={() => setSelectedId(party.id)}
+              >
+                <span>{party.name}</span>
+                <span>{party.amount}</span>
+              </button>
+            ))}
+            {visibleParties.length === 0 && <p className="party-empty-list">No parties found.</p>}
+          </div>
+          <div className="party-contacts-card">
+            <span className="party-contacts-icon"><Phone size={19} /></span>
+            <p>Use contacts from your Phone or Gmail to <strong>quickly create parties.</strong></p>
+            <ChevronDown size={16} />
+          </div>
+        </aside>
+
+        <section className="party-details-panel">
+          <header className="party-profile-header">
+            <div className="party-profile-name">
+              <h1>{selectedParty?.name || "Select a party"}</h1>
+              {selectedParty && <button aria-label="Edit party"><Pencil size={16} /></button>}
+            </div>
+            <div className="party-profile-actions">
+              <button className="party-chat-action" aria-label="Send message"><MessageCircle size={16} /></button>
+              <button className="party-whatsapp-action" aria-label="WhatsApp"><MessageCircle size={17} /></button>
+              <button className="party-call-action" aria-label="Call party"><Phone size={17} /></button>
+            </div>
+          </header>
+
+          <section className="party-transactions">
+            <div className="party-transactions-heading">
+              <h2>Transactions</h2>
+              <label className="party-transaction-search">
+                <Search size={18} />
+                <input
+                  aria-label="Search party transactions"
+                  value={transactionSearch}
+                  onChange={(event) => setTransactionSearch(event.target.value)}
+                />
+              </label>
+              <button aria-label="Print transactions"><Printer size={18} /></button>
+              <button aria-label="Export transactions"><FileSpreadsheet size={18} /></button>
+            </div>
+            <div className="party-transactions-table-wrap">
+              <table className="party-transactions-table">
+                <thead>
+                  <tr>
+                    {["Type", "Number", "Date", "Total", "Balance"].map((heading) => (
+                      <th key={heading}>
+                        {heading}
+                        <Filter size={13} />
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+              </table>
+            </div>
+            <div className="party-no-transactions">
+              <div className="party-empty-illustration">
+                <FileSpreadsheet size={37} />
+              </div>
+              <h3>No Transactions to show</h3>
+              <p>You haven’t added any transactions yet.</p>
+            </div>
+          </section>
+        </section>
+      </div>
+
+      {isAddPartyOpen && (
+        <PartyModal
+          onClose={() => setIsAddPartyOpen(false)}
+          onSave={saveParty}
+        />
+      )}
+    </div>
+  );
+}
+
+export default PartiesPage;

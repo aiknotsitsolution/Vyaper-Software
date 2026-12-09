@@ -14,6 +14,8 @@ import {
 import Sidebar from "./component/Sidebar";
 import ItemsPage from "./component/ItemsPage";
 import SettingsPage from "./component/SettingsPage";
+import PartiesPage from "./component/PartiesPage";
+import WhatsAppConnectPage from "./component/WhatsAppConnectPage";
 import "./App.css";
 
 const reports = ["Sale Report", "All Transactions", "Daybook Report", "Party Statement"];
@@ -257,6 +259,10 @@ function App() {
 
         {activePage === "Items" ? (
           <ItemsPage />
+        ) : activePage === "Parties" || activePage.startsWith("Party") ? (
+          <PartiesPage />
+        ) : activePage.toLowerCase() === "whatsapp connect" ? (
+          <WhatsAppConnectPage />
         ) : (
           <div className="dashboard-grid">
             <div className="dashboard-main-column">

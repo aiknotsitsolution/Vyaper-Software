@@ -124,7 +124,7 @@ const suggestedPages = [
   { label: "Settings", page: "Settings" },
   { label: "Sale Report", page: "Reports" },
   { label: "Home", page: "Home" },
-  { label: "Whatsapp Connect", page: "Grow Your Business" },
+  { label: "Whatsapp Connect", page: "Whatsapp connect", parent: "Parties" },
 ];
 
 const searchablePages = [
@@ -188,7 +188,7 @@ export default function Sidebar({ activePage, onNavigate }) {
   };
 
   const navigateToPage = (result) => {
-    const destination = result.parent || result.page;
+    const destination = result.page;
     if (result.parent) {
       setExpanded((previous) => ({ ...previous, [result.parent]: true }));
     }
