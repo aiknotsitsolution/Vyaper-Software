@@ -4,7 +4,7 @@ import { Outlet, useLocation, useNavigate } from "react-router-dom";
 import Sidebar from "./Sidebar";
 import { getPagePath } from "@/app/routes";
 
-export default function DashboardLayout({ hideSidebar = false }) {
+export default function DashboardLayout({ hideSidebar = false, hideTopbar = false }) {
   const location = useLocation();
   const navigate = useNavigate();
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
@@ -40,8 +40,24 @@ export default function DashboardLayout({ hideSidebar = false }) {
         />
       )}
       <main className="dashboard">
-        <header className="topbar">
-          {!hideSidebar && (
+        {hideTopbar ? (
+          <header className="setup-mobile-topbar">
+            {!hideSidebar && (
+              <button
+                className="mobile-nav-toggle"
+                type="button"
+                aria-label="Open navigation menu"
+                aria-controls="app-sidebar"
+                aria-expanded={mobileNavOpen}
+                onClick={() => setMobileNavOpen(true)}
+              >
+                <Menu size={20} />
+              </button>
+            )}
+          </header>
+        ) : (
+          <header className="topbar">
+            {!hideSidebar && (
             <button
               className="mobile-nav-toggle"
               type="button"
@@ -52,35 +68,36 @@ export default function DashboardLayout({ hideSidebar = false }) {
             >
               <Menu size={20} />
             </button>
-          )}
-          <label className="transaction-search">
-            <Search size={19} aria-hidden="true" />
-            <input type="search" placeholder="Search Transactions" aria-label="Search Transactions" />
-          </label>
-          <div className="topbar-actions">
-            <button
-              className="action-button sale-button"
-              onClick={() => navigateToPage("Add Sale")}
-            >
-              <Plus size={16} strokeWidth={3} />
-              Add Sale
-            </button>
-            <button
-              className="action-button purchase-button"
-              onClick={() => navigateToPage("Purchase")}
-            >
-              <Plus size={16} strokeWidth={3} />
-              Add Purchase
-            </button>
-            <button className="quick-add-button" aria-label="More quick actions">
-              <Plus size={19} />
-            </button>
-            <span className="topbar-divider" />
-            <button className="more-button" aria-label="More options">
-              <MoreVertical size={19} />
-            </button>
-          </div>
-        </header>
+            )}
+            <label className="transaction-search">
+              <Search size={19} aria-hidden="true" />
+              <input type="search" placeholder="Search Transactions" aria-label="Search Transactions" />
+            </label>
+            <div className="topbar-actions">
+              <button
+                className="action-button sale-button"
+                onClick={() => navigateToPage("Add Sale")}
+              >
+                <Plus size={16} strokeWidth={3} />
+                Add Sale
+              </button>
+              <button
+                className="action-button purchase-button"
+                onClick={() => navigateToPage("Purchase")}
+              >
+                <Plus size={16} strokeWidth={3} />
+                Add Purchase
+              </button>
+              <button className="quick-add-button" aria-label="More quick actions">
+                <Plus size={19} />
+              </button>
+              <span className="topbar-divider" />
+              <button className="more-button" aria-label="More options">
+                <MoreVertical size={19} />
+              </button>
+            </div>
+          </header>
+        )}
         <Outlet />
       </main>
     </div>

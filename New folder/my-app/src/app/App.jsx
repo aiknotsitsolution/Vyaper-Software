@@ -31,6 +31,7 @@ const ReportsPage = lazy(() => import("@/features/reports/ReportsPage"));
 const SyncSharePage = lazy(() => import("@/features/integrations/SyncSharePage"));
 const ImportItemsPage = lazy(() => import("@/features/items/ImportItemsPage"));
 const BarcodeGeneratorPage = lazy(() => import("@/features/items/BarcodeGeneratorPage"));
+const SetUpMyBusinessPage = lazy(() => import("@/features/settings/SetUpMyBusinessPage"));
 const ToastNotifications = lazy(() => import("@/shared/notifications/ToastNotifications"));
 const GoogleProfileManagerPage = lazy(() => import("@/features/integrations/GoogleProfileManagerPage"));
 
@@ -43,6 +44,9 @@ export default function App() {
         </Suspense>
         <Suspense fallback={null}>
           <Routes>
+            <Route path="set-up-my-business" element={<DashboardLayout hideTopbar />}>
+              <Route index element={<SetUpMyBusinessPage />} />
+            </Route>
             <Route element={<DashboardLayout />}>
               <Route path="settings" element={<SettingsRoute />} />
               <Route path="google-profile-manager" element={<GoogleProfileManagerPage />} />
