@@ -45,6 +45,7 @@ const PurchaseOrderPage = lazy(() => import("./component/PurchaseOrderPage"));
 const PurchaseOrderForm = lazy(() => import("./component/PurchaseOrderPage").then((module) => ({ default: module.PurchaseOrderForm })));
 const BankAccountsPage = lazy(() => import("./component/BankAccountsPage"));
 const BankAccountForm = lazy(() => import("./component/BankAccountsPage").then((module) => ({ default: module.BankAccountForm })));
+const CashInHandPage = lazy(() => import("./component/CashInHandPage"));
 const ToastNotifications = lazy(() => import("./component/ToastNotifications"));
 const GoogleProfileManagerPage = lazy(() => import("./component/GoogleProfileManagerPage"));
 
@@ -454,6 +455,7 @@ function App() {
               <Route path="whatsapp-connect" element={<WhatsAppConnectPage />} />
               <Route path="vyapar-network" element={<VyaparNetworkPage />} />
               <Route path="purchase-bills" element={<PurchaseBillsPage />} />
+              <Route path="cash-in-hand" element={<CashInHandPage />} />
               <Route path="payment-out" element={<PaymentOutPage />} />
               <Route path="expenses" element={<ExpensesPage />} />
               <Route path="purchase" element={<PurchasePage />} />

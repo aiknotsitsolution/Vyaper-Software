@@ -5,6 +5,7 @@ import {
   Check,
   ChevronRight,
   CircleCheck,
+  CircleDollarSign,
   CreditCard,
   Info,
   Landmark,
@@ -77,6 +78,28 @@ function BankFeature({ icon: Icon, title, description }) {
         <p>{description}</p>
       </div>
     </article>
+  );
+}
+
+function PhonePeLogo({ className = "" }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" role="img" aria-label="PhonePe logo">
+      <path
+        fill="#5f259f"
+        d="M10.206 9.941h2.949v4.692c-.402.201-.938.268-1.34.268-1.072 0-1.609-.536-1.609-1.743V9.941zm13.47 4.816c-1.523 6.449-7.985 10.442-14.433 8.919C2.794 22.154-1.199 15.691.324 9.243 1.847 2.794 8.309-1.199 14.757.324c6.449 1.523 10.442 7.985 8.919 14.433zm-6.231-5.888a.887.887 0 0 0-.871-.871h-1.609l-3.686-4.222c-.335-.402-.871-.536-1.407-.402l-1.274.401c-.201.067-.268.335-.134.469l4.021 3.82H6.386c-.201 0-.335.134-.335.335v.67c0 .469.402.871.871.871h.938v3.217c0 2.413 1.273 3.82 3.418 3.82.67 0 1.206-.067 1.877-.335v2.145c0 .603.469 1.072 1.072 1.072h.938a.432.432 0 0 0 .402-.402V9.874h1.542c.201 0 .335-.134.335-.335v-.67z"
+      />
+    </svg>
+  );
+}
+
+function RazorpayLogo({ className = "" }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" role="img" aria-label="Razorpay logo">
+      <path
+        fill="#0c2451"
+        d="M22.436 0l-11.91 7.773-1.174 4.276 6.625-4.297L11.65 24h4.391l6.395-24zM14.26 10.098L3.389 17.166 1.564 24h9.008l3.688-13.902Z"
+      />
+    </svg>
   );
 }
 
@@ -272,7 +295,7 @@ export function BankAccountForm() {
               <small>Scan, pay, auto-reconcile</small>
               <span className="bank-account-service-action">Link PhonePe QR <ChevronRight size={16} /></span>
             </span>
-            <span className="bank-account-qr-art"><QrCode size={45} /><small>PhonePe</small></span>
+            <span className="bank-account-qr-art"><span><PhonePeLogo /> PhonePe</span><QrCode size={39} /></span>
           </button>
           <button type="button" className="bank-account-service-card" onClick={() => setCardMachineOpen(true)}>
             <span>
@@ -288,7 +311,7 @@ export function BankAccountForm() {
               <small>Collect payments online &amp; via links</small>
               <span className="bank-account-service-action">Add Payment Gateway <ChevronRight size={16} /></span>
             </span>
-            <span className="bank-account-gateway-art">R</span>
+            <span className="bank-account-gateway-art"><RazorpayLogo /><small>Razorpay</small></span>
           </button>
         </div>
         <footer className="bank-account-form-footer">
@@ -355,14 +378,14 @@ function PhonePeSetup({ onBack }) {
               <span>ABC <i>•••</i></span>
               <strong>MY QR</strong>
               <QrCode size={76} />
-              <small>Download　 Share</small>
+              <small>Download / Share</small>
             </div>
             <span>PhonePe Business App Screen</span>
           </div>
         </div>
       </div>
       <footer className="bank-phonepe-footer">
-        <CircleCheck size={18} /> You’ll receive a confirmation within the next 3–5 days after your details are verified by PhonePe.
+        <CircleCheck size={18} /> You will receive a confirmation within the next 3-5 days after your details are verified by PhonePe.
       </footer>
     </section>
   );
@@ -381,8 +404,9 @@ function CardMachineDialog({ onClose }) {
       return;
     }
     try {
-      storeIntegration({ type: "card-machine", provider, machine, ...form });
-      notify("Card machine saved", `${form.name} was saved on this device.`);
+      const { securityToken, ...nonSecretForm } = form;
+      storeIntegration({ type: "card-machine", provider, machine, ...nonSecretForm, hasSecurityToken: Boolean(securityToken) });
+      notify("Card machine draft saved", "The setup draft is on this device. Credentials were not sent to a payment provider.");
       onClose();
     } catch {
       setError("Card machine details could not be saved in this browser.");
@@ -401,7 +425,9 @@ function CardMachineDialog({ onClose }) {
           <div className="bank-machine-providers">
             {["PineLabs", "PhonePe", "Razorpay"].map((item) => (
               <button type="button" className={provider === item ? "selected" : ""} key={item} onClick={() => setProvider(item)}>
-                <span className={`bank-provider-mark bank-provider-${item.toLowerCase()}`}>{item === "PineLabs" ? "P" : item === "PhonePe" ? "पे" : "R"}</span>{item}
+                <span className={`bank-provider-mark bank-provider-${item.toLowerCase()}`}>
+                  {item === "PhonePe" ? <PhonePeLogo /> : item === "Razorpay" ? <RazorpayLogo /> : <CircleDollarSign size={20} />}
+                </span>{item}
                 {provider === item && <Check size={14} />}
               </button>
             ))}
