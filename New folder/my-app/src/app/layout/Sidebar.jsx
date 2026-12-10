@@ -14,6 +14,7 @@ import {
   Settings,
   Award,
   ChevronDown,
+  ChevronUp,
   ChevronRight,
   Plus,
   Search,
@@ -142,18 +143,19 @@ const searchablePages = [
   ]),
 ];
 
+function matchesActivePage(active, page) {
+  const path = getPagePath(page);
+  return active === path || active.startsWith(`${path}/`);
+}
+
 export default function Sidebar({ activePage, onNavigate, onClose, mobileNavOpen = false }) {
   const active = activePage || "Home";
-  const [expanded, setExpanded] = useState({});
+  const [expandedMenus, setExpandedMenus] = useState(() => ({ active, groups: {} }));
+  const expanded = expandedMenus.active === active ? expandedMenus.groups : {};
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [highlightedIndex, setHighlightedIndex] = useState(0);
   const searchInputRef = useRef(null);
-  const isCurrentPage = (page) => {
-    const path = getPagePath(page);
-    return active === path || active.startsWith(`${path}/`);
-  };
-
   useEffect(() => {
     const handleShortcut = (event) => {
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "f") {
@@ -171,10 +173,16 @@ export default function Sidebar({ activePage, onNavigate, onClose, mobileNavOpen
   }, [searchOpen]);
 
   const toggleMenu = (name) => {
-    setExpanded((prev) => ({
-      ...prev,
-      [name]: !prev[name],
-    }));
+    const currentGroups = expandedMenus.active === active ? expandedMenus.groups : {};
+    const menuItem = menuItems.find((item) => item.name === name);
+    const defaultExpanded = menuItem?.children?.some((child) => matchesActivePage(active, child));
+    setExpandedMenus({
+      active,
+      groups: {
+        ...currentGroups,
+        [name]: !(currentGroups[name] ?? Boolean(defaultExpanded)),
+      },
+    });
   };
 
   const normalizedQuery = searchQuery.trim().toLowerCase();
@@ -199,7 +207,10 @@ export default function Sidebar({ activePage, onNavigate, onClose, mobileNavOpen
   const navigateToPage = (result) => {
     const destination = result.page;
     if (result.parent) {
-      setExpanded((previous) => ({ ...previous, [result.parent]: true }));
+      setExpandedMenus({
+        active: getPagePath(destination),
+        groups: { [result.parent]: true },
+      });
     }
     onNavigate(destination);
     closeSearch();
@@ -208,7 +219,7 @@ export default function Sidebar({ activePage, onNavigate, onClose, mobileNavOpen
   return (
     <aside
       id="app-sidebar"
-      className={`sidebar-scroll-area w-[275px] shrink-0 h-screen bg-[#141426] text-white flex flex-col font-roboto overflow-y-auto${mobileNavOpen ? " mobile-open" : ""}`}
+      className={`sidebar-scroll-area w-[275px] shrink-0 h-screen bg-[#141426] text-white flex flex-col font-roboto overflow-y-scroll overflow-x-hidden${mobileNavOpen ? " mobile-open" : ""}`}
     >
 
       <div className="mobile-sidebar-header">
@@ -232,16 +243,26 @@ export default function Sidebar({ activePage, onNavigate, onClose, mobileNavOpen
       <nav className="flex-1">
         {menuItems.map((item) => {
           const Icon = item.icon;
-          const isActive = isCurrentPage(item.name);
-          const isExpanded = expanded[item.name] ||
-            item.children?.some((child) => isCurrentPage(child));
+          const isActive = matchesActivePage(active, item.name);
+          const defaultExpanded = item.children?.some((child) => matchesActivePage(active, child));
+          const isExpanded = expanded[item.name] ?? Boolean(defaultExpanded);
 
           return (
             <div key={item.name}>
               <div
+                role="button"
+                tabIndex={0}
+                aria-expanded={item.children ? isExpanded : undefined}
                 onClick={() => {
-                  onNavigate(item.name);
                   if (item.children) toggleMenu(item.name);
+                  else onNavigate(item.name);
+                }}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter" || event.key === " ") {
+                    event.preventDefault();
+                    if (item.children) toggleMenu(item.name);
+                    else onNavigate(item.name);
+                  }
                 }}
                 className={`relative flex items-center h-[51px] px-5 cursor-pointer
                 transition-colors duration-150
@@ -259,7 +280,7 @@ export default function Sidebar({ activePage, onNavigate, onClose, mobileNavOpen
 
                 {item.children && (
                   isExpanded
-                    ? <ChevronDown size={19} />
+                    ? <ChevronUp size={19} />
                     : <ChevronDown size={19} />
                 )}
 
@@ -270,7 +291,7 @@ export default function Sidebar({ activePage, onNavigate, onClose, mobileNavOpen
               {item.children && isExpanded && (
                 <div className="bg-[#101020] py-1">
                   {item.children.map((child, index) => {
-                    const isChildActive = isCurrentPage(child);
+                    const isChildActive = matchesActivePage(active, child);
                     return (
                       <div
                         key={`${item.name}-${index}`}

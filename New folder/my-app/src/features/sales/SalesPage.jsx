@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import SystemCalculatorButton from "./SystemCalculatorButton";
-import { PartyModal } from "./PartiesPage";
-import { initialParties, loadParties, saveParty as savePartyRecord } from "./partyStorage";
+import SystemCalculatorButton from "@/shared/components/SystemCalculatorButton";
+import { PartyModal } from "@/features/parties/PartiesPage";
+import { initialParties, loadParties, saveParty as savePartyRecord } from "@/features/parties/partyStorage";
 import {
   CalendarDays,
   Check,

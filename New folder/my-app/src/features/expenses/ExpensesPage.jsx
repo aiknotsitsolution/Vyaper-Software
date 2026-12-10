@@ -12,9 +12,9 @@ import {
   X,
   Wallet,
 } from "lucide-react";
-import SystemCalculatorButton from "./SystemCalculatorButton";
-import { initialParties, loadParties } from "./partyStorage";
-import { notify } from "./toastQueue";
+import SystemCalculatorButton from "@/shared/components/SystemCalculatorButton";
+import { initialParties, loadParties } from "@/features/parties/partyStorage";
+import { notify } from "@/shared/notifications/toastQueue";
 
 const EXPENSES_KEY = "vyapar-expenses";
 const CATEGORIES_KEY = "vyapar-expense-categories";

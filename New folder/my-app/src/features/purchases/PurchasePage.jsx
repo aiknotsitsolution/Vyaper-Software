@@ -8,7 +8,7 @@ import {
   Settings,
 } from "lucide-react";
 import { getNextPurchaseNumber, loadPurchaseBills, savePurchaseBill } from "./purchaseBillStorage";
-import { notify } from "./toastQueue";
+import { notify } from "@/shared/notifications/toastQueue";
 
 const columnOptions = [
   { key: "category", label: "Item Category", checked: true },

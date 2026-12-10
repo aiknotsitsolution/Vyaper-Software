@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import SystemCalculatorButton from "./SystemCalculatorButton";
+import SystemCalculatorButton from "@/shared/components/SystemCalculatorButton";
 import {
   CalendarDays,
   Check,

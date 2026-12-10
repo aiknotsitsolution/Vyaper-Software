@@ -5,7 +5,7 @@ import {
   SlidersHorizontal,
   X,
 } from "lucide-react";
-import { notify } from "./toastQueue";
+import { notify } from "@/shared/notifications/toastQueue";
 
 const STORAGE_KEY = "vyapar-cash-adjustments";
 

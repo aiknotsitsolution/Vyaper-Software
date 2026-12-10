@@ -10,7 +10,7 @@ import {
   Settings,
   X,
 } from "lucide-react";
-import { loadParties, saveParty } from "./partyStorage";
+import { loadParties, saveParty } from "@/features/parties/partyStorage";
 
 const POS_BILLS_KEY = "vyapar-pos-bills";
 const units = ["PCS", "BOX", "KG", "GM", "LTR", "MTR"];

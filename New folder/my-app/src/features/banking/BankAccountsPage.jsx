@@ -16,7 +16,7 @@ import {
   Smartphone,
   X,
 } from "lucide-react";
-import { notify } from "./toastQueue";
+import { notify } from "@/shared/notifications/toastQueue";
 
 const BANK_ACCOUNTS_KEY = "vyapar-bank-accounts";
 const BANK_INTEGRATIONS_KEY = "vyapar-bank-integrations";

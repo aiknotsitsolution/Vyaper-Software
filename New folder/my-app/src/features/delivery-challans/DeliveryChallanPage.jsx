@@ -1,32 +1,32 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import SystemCalculatorButton from "./SystemCalculatorButton";
+import SystemCalculatorButton from "@/shared/components/SystemCalculatorButton";
 import {
+  BadgeCheck,
   CalendarDays,
   ChevronDown,
-  ClipboardList,
+  ClipboardCheck,
   FileText,
   Image,
-  PackageOpen,
   Plus,
   Settings,
-  Store,
+  Truck,
   X,
 } from "lucide-react";
 
-const STORAGE_KEY = "vyapar-sale-orders";
+const STORAGE_KEY = "vyapar-delivery-challans";
 
-function readOrders() {
+function readChallans() {
   try {
     const stored = window.localStorage.getItem(STORAGE_KEY);
-    if (!stored) return { orders: [], error: "" };
-    const orders = JSON.parse(stored);
-    if (!Array.isArray(orders)) throw new Error("Saved sale order data is invalid.");
-    return { orders, error: "" };
+    if (!stored) return { challans: [], error: "" };
+    const challans = JSON.parse(stored);
+    if (!Array.isArray(challans)) throw new Error("Saved delivery challan data is invalid.");
+    return { challans, error: "" };
   } catch {
     return {
-      orders: [],
-      error: "Sale orders could not be loaded. Please check this browser's storage.",
+      challans: [],
+      error: "Delivery challans could not be loaded. Please check this browser's storage.",
     };
   }
 }
@@ -36,92 +36,13 @@ function dateInputValue(date) {
   return localDate.toISOString().slice(0, 10);
 }
 
-function displayAmount(amount) {
+function formatAmount(amount) {
   return new Intl.NumberFormat("en-IN", {
     style: "currency",
     currency: "INR",
     minimumFractionDigits: 0,
     maximumFractionDigits: 2,
   }).format(Number(amount) || 0);
-}
-
-export default function SaleOrdersPage() {
-  const navigate = useNavigate();
-  const [activeTab, setActiveTab] = useState("sale");
-  const [stored] = useState(readOrders);
-
-  const openNewOrder = () => navigate("/sale-order/add");
-  const openOnlineStore = () => navigate("/online-store");
-
-  return (
-    <section className="sale-orders-page">
-      <nav className="sale-orders-tabs" aria-label="Order views">
-        <button
-          type="button"
-          className={activeTab === "sale" ? "active" : ""}
-          aria-current={activeTab === "sale" ? "page" : undefined}
-          onClick={() => setActiveTab("sale")}
-        >
-          Sale Orders
-        </button>
-        <button
-          type="button"
-          className={activeTab === "online" ? "active" : ""}
-          aria-current={activeTab === "online" ? "page" : undefined}
-          onClick={() => setActiveTab("online")}
-        >
-          Online Orders
-        </button>
-      </nav>
-      <section className="sale-orders-panel">
-        {stored.error && <p className="sales-storage-error" role="alert">{stored.error}</p>}
-        {activeTab === "sale" ? (
-          stored.orders.length === 0 ? (
-            <div className="sale-orders-empty">
-              <span className="sale-order-empty-art" aria-hidden="true">
-                <ClipboardList size={91} strokeWidth={1.6} />
-                <span>%</span>
-              </span>
-              <p>Make &amp; share sale orders &amp; convert them to sale invoice instantly.</p>
-              <button type="button" className="sale-order-first-button" onClick={openNewOrder}>
-                Add Your First Sale Order
-              </button>
-            </div>
-          ) : (
-            <div className="sale-orders-list">
-              <div className="sale-orders-list-heading">
-                <h1>Sale Orders</h1>
-                <button type="button" className="sale-order-first-button" onClick={openNewOrder}>
-                  <Plus size={16} /> Add Sale Order
-                </button>
-              </div>
-              {stored.orders.map((order) => (
-                <article className="sale-order-row" key={order.id}>
-                  <div>
-                    <strong>Sale Order #{order.number}</strong>
-                    <span>{order.party} · {order.orderDate} · Due {order.dueDate}</span>
-                  </div>
-                  <span>{displayAmount(order.total)}</span>
-                </article>
-              ))}
-            </div>
-          )
-        ) : (
-          <div className="online-orders-empty">
-            <span className="online-order-empty-art" aria-hidden="true">
-              <PackageOpen size={116} strokeWidth={1.15} />
-              <Store size={32} strokeWidth={1.4} />
-            </span>
-            <h1>No Online Orders</h1>
-            <p>Create your online store to get orders online</p>
-            <button type="button" className="online-store-create-button" onClick={openOnlineStore}>
-              <Store size={18} /> Create Store
-            </button>
-          </div>
-        )}
-      </section>
-    </section>
-  );
 }
 
 function createRows() {
@@ -131,27 +52,69 @@ function createRows() {
   ];
 }
 
-export function SaleOrderForm() {
+export default function DeliveryChallanPage() {
+  const navigate = useNavigate();
+  const [stored] = useState(readChallans);
+  const openNewChallan = () => navigate("/delivery-challan/add");
+
+  return (
+    <section className="delivery-challan-page">
+      <header className="delivery-challan-heading">DELIVERY CHALLAN</header>
+      <section className="delivery-challan-panel">
+        {stored.error && <p className="sales-storage-error" role="alert">{stored.error}</p>}
+        {stored.challans.length === 0 ? (
+          <div className="delivery-challan-empty">
+            <span className="delivery-challan-illustration" aria-hidden="true">
+              <span className="delivery-challan-paper"><ClipboardCheck size={56} /></span>
+              <span className="delivery-challan-truck"><Truck size={66} /></span>
+              <BadgeCheck className="delivery-challan-check" size={32} />
+            </span>
+            <p>Make &amp; share delivery challan with your customers &amp; convert it to sale whenever you want.</p>
+            <button type="button" className="delivery-challan-first-button" onClick={openNewChallan}>
+              Add Your First Delivery Challan
+            </button>
+          </div>
+        ) : (
+          <div className="delivery-challan-list">
+            <div className="delivery-challan-list-heading">
+              <h1>Delivery Challans</h1>
+              <button type="button" className="delivery-challan-first-button" onClick={openNewChallan}>
+                <Plus size={16} /> Add Delivery Challan
+              </button>
+            </div>
+            {stored.challans.map((challan) => (
+              <article className="delivery-challan-row" key={challan.id}>
+                <div>
+                  <strong>Delivery Challan #{challan.number}</strong>
+                  <span>{challan.party} · {challan.invoiceDate} · Due {challan.dueDate}</span>
+                </div>
+                <strong>{formatAmount(challan.total)}</strong>
+              </article>
+            ))}
+          </div>
+        )}
+      </section>
+    </section>
+  );
+}
+
+export function DeliveryChallanForm() {
   const navigate = useNavigate();
   const [party, setParty] = useState("");
-  const [phone, setPhone] = useState("");
-  const [orderDate, setOrderDate] = useState(dateInputValue(new Date()));
+  const [invoiceDate, setInvoiceDate] = useState(dateInputValue(new Date()));
   const [dueDate, setDueDate] = useState(dateInputValue(new Date()));
   const [stateOfSupply, setStateOfSupply] = useState("");
-  const [paymentType, setPaymentType] = useState("Cash");
-  const [paymentTypes, setPaymentTypes] = useState(["Cash", "Bank Transfer", "UPI"]);
-  const [newPaymentType, setNewPaymentType] = useState("");
-  const [addTypeOpen, setAddTypeOpen] = useState(false);
   const [rows, setRows] = useState(createRows);
   const [roundOff, setRoundOff] = useState(true);
   const [roundOffValue, setRoundOffValue] = useState("");
-  const [description, setDescription] = useState("");
   const [terms, setTerms] = useState("");
   const [termsOpen, setTermsOpen] = useState(false);
+  const [description, setDescription] = useState("");
+  const [shareOpen, setShareOpen] = useState(false);
   const [error, setError] = useState("");
-  const stored = readOrders();
-  const orderNumber = stored.orders.reduce(
-    (largest, order) => Math.max(largest, Number(order.number) || 0),
+  const stored = readChallans();
+  const challanNumber = stored.challans.reduce(
+    (largest, challan) => Math.max(largest, Number(challan.number) || 0),
     0,
   ) + 1;
   const rowAmounts = rows.map((row) => {
@@ -167,24 +130,13 @@ export function SaleOrderForm() {
     ));
   };
 
-  const addPaymentType = () => {
-    const value = newPaymentType.trim();
-    if (!value) return;
-    if (!paymentTypes.some((type) => type.toLowerCase() === value.toLowerCase())) {
-      setPaymentTypes((current) => [...current, value]);
-    }
-    setPaymentType(value);
-    setNewPaymentType("");
-    setAddTypeOpen(false);
-  };
-
-  const saveOrder = () => {
+  const saveChallan = () => {
     if (stored.error) {
       setError(stored.error);
       return;
     }
     if (!party.trim()) {
-      setError("Enter a party name before saving the sale order.");
+      setError("Enter a customer name before saving the delivery challan.");
       return;
     }
     const items = rows.filter((row) => row.item.trim() && Number(row.qty) > 0);
@@ -193,63 +145,60 @@ export function SaleOrderForm() {
       return;
     }
 
-    const order = {
-      id: `sale-order-${orderNumber}`,
-      number: orderNumber,
+    const challan = {
+      id: `delivery-challan-${challanNumber}`,
+      number: challanNumber,
       party: party.trim(),
-      phone: phone.trim(),
-      orderDate,
+      invoiceDate,
       dueDate,
       stateOfSupply,
-      paymentType,
       description: description.trim(),
       terms: terms.trim(),
       total,
       items: items.map((row) => ({ ...row })),
     };
     try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify([order, ...stored.orders]));
-      navigate("/sale-order");
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify([challan, ...stored.challans]));
+      navigate("/delivery-challan");
     } catch {
-      setError("The sale order could not be saved to this browser. Check available storage and try again.");
+      setError("The delivery challan could not be saved to this browser. Check available storage and try again.");
     }
   };
 
   return (
     <main className="sale-entry-page">
       <header className="sale-entry-tabs">
-        <button type="button" className="sale-entry-tab" onClick={() => navigate("/sale-order")}>
-          Sale Order #{orderNumber} <X size={15} />
+        <button type="button" className="sale-entry-tab" onClick={() => navigate("/delivery-challan")}>
+          Delivery Challan #{challanNumber} <X size={15} />
         </button>
         <span className="sale-entry-new-tab" aria-hidden="true"><Plus size={16} /></span>
         <div className="sale-entry-tools">
           <SystemCalculatorButton label="Open calculator" />
-          <button type="button" aria-label="Order settings" title="Order settings"><Settings size={18} /></button>
-          <button type="button" aria-label="Close sale order" title="Close sale order" onClick={() => navigate("/sale-order")}><X size={19} /></button>
+          <button type="button" aria-label="Challan settings" title="Challan settings"><Settings size={18} /></button>
+          <button type="button" aria-label="Close delivery challan" title="Close delivery challan" onClick={() => navigate("/delivery-challan")}><X size={19} /></button>
         </div>
       </header>
 
       <header className="sale-entry-heading">
-        <h1>Sale Order</h1>
+        <h1>Delivery Challan</h1>
       </header>
 
-      <div className="sale-entry-details sale-order-details">
+      <div className="sale-entry-details delivery-challan-details">
         <div className="sale-entry-customer">
           <label className="sale-customer-name">
-            <span className="visually-hidden">Party</span>
-            <input value={party} onChange={(event) => setParty(event.target.value)} placeholder="Party *" aria-label="Party" />
+            <span className="visually-hidden">Search by name or phone</span>
+            <input value={party} onChange={(event) => setParty(event.target.value)} placeholder="Search by Name/Phone *" aria-label="Customer name or phone" />
             <ChevronDown size={17} />
           </label>
-          <input type="tel" value={phone} onChange={(event) => setPhone(event.target.value)} placeholder="Phone No." aria-label="Phone number" />
         </div>
         <div className="sale-entry-bill-fields">
           <label>
-            <span>Order No.</span>
-            <input value={orderNumber} aria-label="Order number" readOnly />
+            <span>Challan No.</span>
+            <input value={challanNumber} aria-label="Challan number" readOnly />
           </label>
           <label>
-            <span>Order Date</span>
-            <input type="date" value={orderDate} onChange={(event) => setOrderDate(event.target.value)} aria-label="Order date" />
+            <span>Invoice Date</span>
+            <input type="date" value={invoiceDate} onChange={(event) => setInvoiceDate(event.target.value)} aria-label="Invoice date" />
             <CalendarDays size={15} />
           </label>
           <label>
@@ -313,7 +262,7 @@ export function SaleOrderForm() {
                     <option value="0">Select</option><option value="5">5%</option><option value="12">12%</option><option value="18">18%</option><option value="28">28%</option>
                   </select>
                 </td>
-                <td>{displayAmount(rowAmounts[index])}</td>
+                <td>{formatAmount(rowAmounts[index])}</td>
                 <td>
                   {rows.length > 1 && (
                     <button type="button" className="sale-remove-row" aria-label={`Remove row ${index + 1}`} onClick={() => setRows((current) => current.filter((_, rowIndex) => rowIndex !== index))}>
@@ -327,37 +276,22 @@ export function SaleOrderForm() {
               <td colSpan="5"><button type="button" onClick={() => setRows((current) => [...current, createRows()[0]])}>ADD ROW</button></td>
               <td>{rows.reduce((count, row) => count + (Number(row.qty) || 0), 0)}</td>
               <td colSpan="3">TOTAL</td>
-              <td>{displayAmount(subtotal)}</td>
+              <td>{formatAmount(subtotal)}</td>
               <td />
             </tr>
           </tbody>
         </table>
       </div>
 
-      <div className="sale-entry-summary sale-order-summary">
+      <div className="sale-entry-summary delivery-challan-summary">
         <div className="sale-entry-extra-actions">
           <button type="button" className="sale-extra-button" onClick={() => setTermsOpen((open) => !open)}>
             <FileText size={17} /> {termsOpen ? "HIDE TERMS & CONDITIONS" : "ADD TERMS & CONDITIONS"}
           </button>
           {termsOpen && <textarea value={terms} onChange={(event) => setTerms(event.target.value)} placeholder="Enter terms and conditions" aria-label="Terms and conditions" />}
         </div>
-        <div className="sale-entry-attachments sale-order-payment">
-          <label className="sale-order-payment-type">
-            <span>Payment Type</span>
-            <select value={paymentType} onChange={(event) => setPaymentType(event.target.value)} aria-label="Payment type">
-              {paymentTypes.map((type) => <option key={type}>{type}</option>)}
-            </select>
-          </label>
-          <button type="button" className="sale-order-add-type" onClick={() => setAddTypeOpen((open) => !open)}>
-            <Plus size={15} /> Add Payment type
-          </button>
-          {addTypeOpen && (
-            <div className="sale-order-new-type">
-              <input value={newPaymentType} onChange={(event) => setNewPaymentType(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") addPaymentType(); }} aria-label="New payment type" />
-              <button type="button" onClick={addPaymentType}>Add</button>
-            </div>
-          )}
-          <label className="sale-extra-button sale-order-description">
+        <div className="sale-entry-attachments delivery-challan-attachments">
+          <label className="sale-extra-button delivery-challan-description">
             <FileText size={16} /> ADD DESCRIPTION
             <input type="text" value={description} onChange={(event) => setDescription(event.target.value)} aria-label="Description" />
           </label>
@@ -365,12 +299,16 @@ export function SaleOrderForm() {
             <Image size={16} /> ADD IMAGE
             <input type="file" accept="image/*" aria-label="Add image" />
           </label>
+          <label className="sale-extra-button sale-file-button">
+            <FileText size={16} /> ADD DOCUMENT
+            <input type="file" aria-label="Add document" />
+          </label>
         </div>
         <div className="sale-entry-grand-total">
           <label><input type="checkbox" checked={roundOff} onChange={(event) => setRoundOff(event.target.checked)} /> Round Off</label>
           <input type="number" value={roundOffValue} onChange={(event) => setRoundOffValue(event.target.value)} aria-label="Round off adjustment" />
           <strong>Total</strong>
-          <output>{displayAmount(total)}</output>
+          <output>{formatAmount(total)}</output>
         </div>
       </div>
 
@@ -378,8 +316,18 @@ export function SaleOrderForm() {
       <footer className="sale-entry-footer">
         <span />
         <div className="sale-entry-footer-actions">
-          <button type="button" className="sale-share-button">Share <ChevronDown size={15} /></button>
-          <button type="button" className="sale-save-button" onClick={saveOrder}>Save</button>
+          <div className="sale-share-wrap">
+            <button type="button" className="sale-share-button" aria-expanded={shareOpen} onClick={() => setShareOpen((open) => !open)}>
+              Share <ChevronDown size={15} />
+            </button>
+            {shareOpen && (
+              <div className="sale-share-menu">
+                <button type="button" onClick={() => setShareOpen(false)}>Share by WhatsApp</button>
+                <button type="button" onClick={() => setShareOpen(false)}>Share by email</button>
+              </div>
+            )}
+          </div>
+          <button type="button" className="sale-save-button" onClick={saveChallan}>Save</button>
         </div>
       </footer>
     </main>

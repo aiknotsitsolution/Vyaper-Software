@@ -13,9 +13,9 @@ import {
   Trash2,
   X,
 } from "lucide-react";
-import SystemCalculatorButton from "./SystemCalculatorButton";
-import { PartyModal } from "./PartiesPage";
-import { loadParties, saveParty } from "./partyStorage";
+import SystemCalculatorButton from "@/shared/components/SystemCalculatorButton";
+import { PartyModal } from "@/features/parties/PartiesPage";
+import { loadParties, saveParty } from "@/features/parties/partyStorage";
 
 const STORAGE_KEY = "vyapar-credit-notes";
 const DEBIT_NOTE_STORAGE_KEY = "vyapar-debit-notes";

@@ -13,8 +13,8 @@ import {
   Share2,
   X,
 } from "lucide-react";
-import SystemCalculatorButton from "./SystemCalculatorButton";
-import { notify } from "./toastQueue";
+import SystemCalculatorButton from "@/shared/components/SystemCalculatorButton";
+import { notify } from "@/shared/notifications/toastQueue";
 import {
   getNextPurchaseNumber,
   initialPurchaseBills,

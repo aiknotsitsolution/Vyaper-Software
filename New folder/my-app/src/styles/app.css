@@ -2074,20 +2074,23 @@ button {
 }
 
 .sidebar-scroll-area {
-  scrollbar-color: #4a4e69 #141426;
-  scrollbar-width: thin;
+  overflow-y: scroll;
+  overflow-x: hidden;
+  scrollbar-color: #737993 #1c1c32;
+  scrollbar-width: auto;
+  scrollbar-gutter: stable;
 }
 
 .sidebar-scroll-area::-webkit-scrollbar {
-  width: 7px;
+  width: 9px;
 }
 
 .sidebar-scroll-area::-webkit-scrollbar-track {
-  background: #141426;
+  background: #1c1c32;
 }
 
 .sidebar-scroll-area::-webkit-scrollbar-thumb {
-  border: 2px solid #141426;
+  border: 2px solid #1c1c32;
   border-radius: 999px;
   background: #4a4e69;
 }

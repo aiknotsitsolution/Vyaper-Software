@@ -13,10 +13,10 @@ import {
   ShoppingCart,
   X,
 } from "lucide-react";
-import SystemCalculatorButton from "./SystemCalculatorButton";
-import { PartyModal } from "./PartiesPage";
-import { initialParties, loadParties, saveParty as savePartyRecord } from "./partyStorage";
-import { notify } from "./toastQueue";
+import SystemCalculatorButton from "@/shared/components/SystemCalculatorButton";
+import { PartyModal } from "@/features/parties/PartiesPage";
+import { initialParties, loadParties, saveParty as savePartyRecord } from "@/features/parties/partyStorage";
+import { notify } from "@/shared/notifications/toastQueue";
 
 const STORAGE_KEY = "vyapar-purchase-orders";
 const taxRates = ["0", "0.25", "3", "5", "12", "18", "28", "40"];
