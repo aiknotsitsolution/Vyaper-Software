@@ -39,6 +39,8 @@ import "./App.css";
 const PurchasePage = lazy(() => import("./component/PurchasePage"));
 const PurchaseBillsPage = lazy(() => import("./component/PurchaseBillsPage"));
 const PaymentOutPage = lazy(() => import("./component/PaymentOutPage"));
+const ExpensesPage = lazy(() => import("./component/ExpensesPage"));
+const ExpenseForm = lazy(() => import("./component/ExpensesPage").then((module) => ({ default: module.ExpenseForm })));
 const ToastNotifications = lazy(() => import("./component/ToastNotifications"));
 
 const reports = ["Sale Report", "All Transactions", "Daybook Report", "Party Statement"];
@@ -399,6 +401,7 @@ function App() {
             <Route path="/sale-order/add" element={<SaleOrderForm />} />
             <Route path="/delivery-challan/add" element={<DeliveryChallanForm />} />
             <Route path="/credit-note/add" element={<CreditNoteForm />} />
+            <Route path="/expenses/add" element={<ExpenseForm />} />
             <Route path="/vyaper-pos" element={<VyaperPOSPage />} />
             <Route path="/delivery-challan" element={<DashboardLayout />}>
               <Route index element={<DeliveryChallanPage />} />
@@ -426,6 +429,7 @@ function App() {
               <Route path="vyapar-network" element={<VyaparNetworkPage />} />
               <Route path="purchase-bills" element={<PurchaseBillsPage />} />
               <Route path="payment-out" element={<PaymentOutPage />} />
+              <Route path="expenses" element={<ExpensesPage />} />
               <Route path="purchase" element={<PurchasePage />} />
               <Route path="sale-invoice" element={<SalesPage />} />
               <Route path="payment-in" element={<PaymentInPage />} />

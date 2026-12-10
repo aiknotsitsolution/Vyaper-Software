@@ -1,0 +1,575 @@
+import { useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import {
+  CalendarDays,
+  ChevronDown,
+  FileText,
+  IndianRupee,
+  Image,
+  PencilLine,
+  Plus,
+  Settings,
+  X,
+  Wallet,
+} from "lucide-react";
+import SystemCalculatorButton from "./SystemCalculatorButton";
+import { initialParties, loadParties } from "./partyStorage";
+import { notify } from "./toastQueue";
+
+const EXPENSES_KEY = "vyapar-expenses";
+const CATEGORIES_KEY = "vyapar-expense-categories";
+const defaultCategories = ["Petrol", "Rent", "Salary", "Tea", "Transport"];
+const expenseTaxOptions = [
+  "NONE",
+  "IGST@0%",
+  "GST@0%",
+  "IGST@0.25%",
+  "GST@0.25%",
+  "IGST@3%",
+  "GST@3%",
+  "IGST@5%",
+  "GST@5%",
+  "IGST@12%",
+  "GST@12%",
+  "IGST@18%",
+  "GST@18%",
+  "IGST@28%",
+  "GST@28%",
+  "IGST@40%",
+  "GST@40%",
+  "Exempt",
+];
+
+function readExpenses() {
+  try {
+    const stored = window.localStorage.getItem(EXPENSES_KEY);
+    if (!stored) return { expenses: [], error: "" };
+    const expenses = JSON.parse(stored);
+    if (!Array.isArray(expenses)) throw new Error("Saved expense data is invalid.");
+    return { expenses, error: "" };
+  } catch {
+    return { expenses: [], error: "Expenses could not be loaded from this browser." };
+  }
+}
+
+function readCategories() {
+  try {
+    const stored = window.localStorage.getItem(CATEGORIES_KEY);
+    const defaults = defaultCategories.map((name) => ({ name, type: "Indirect Expense" }));
+    if (!stored) return { categories: defaults, error: "" };
+    const savedCategories = JSON.parse(stored);
+    if (!Array.isArray(savedCategories)) {
+      throw new Error("Saved expense categories are invalid.");
+    }
+    const categories = savedCategories.map((category) => {
+      if (typeof category === "string") return { name: category, type: "Indirect Expense" };
+      if (
+        category
+        && typeof category.name === "string"
+        && ["Direct Expense", "Indirect Expense"].includes(category.type)
+      ) {
+        return category;
+      }
+      throw new Error("Saved expense categories are invalid.");
+    });
+    const merged = [...defaults];
+    categories.forEach((category) => {
+      if (!merged.some((existing) => existing.name.toLowerCase() === category.name.toLowerCase())) {
+        merged.push(category);
+      }
+    });
+    return { categories: merged, error: "" };
+  } catch {
+    return {
+      categories: defaultCategories.map((name) => ({ name, type: "Indirect Expense" })),
+      error: "Expense categories could not be loaded from this browser.",
+    };
+  }
+}
+
+function localDateValue(date = new Date()) {
+  return new Date(date.getTime() - date.getTimezoneOffset() * 60000)
+    .toISOString()
+    .slice(0, 10);
+}
+
+function formatAmount(value) {
+  return new Intl.NumberFormat("en-IN", {
+    style: "currency",
+    currency: "INR",
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 2,
+  }).format(Number(value) || 0);
+}
+
+function formatDisplayAmount(value) {
+  return String(Number((Number(value) || 0).toFixed(2)));
+}
+
+function makeExpenseRow() {
+  return { item: "", hsn: "", qty: "", unit: "NONE", price: "", tax: "" };
+}
+
+function calculateExpenseItem(row, gstEnabled) {
+  const subtotal = (Number(row.qty) || 0) * (Number(row.price) || 0);
+  const rate = Number(row.tax.match(/@([\d.]+)%/)?.[1]) || 0;
+  const tax = gstEnabled ? subtotal * (rate / 100) : 0;
+  return { subtotal, tax, total: subtotal + tax };
+}
+
+function nextExpenseNumber(expenses) {
+  return String(expenses.reduce(
+    (largest, expense) => Math.max(largest, Number(expense.number) || 0),
+    0,
+  ) + 1);
+}
+
+export default function ExpensesPage() {
+  const navigate = useNavigate();
+  const [stored] = useState(readExpenses);
+  const expenses = stored.expenses;
+
+  return (
+    <section className="expenses-page">
+      {stored.error && <p className="expenses-error" role="alert">{stored.error}</p>}
+      {expenses.length === 0 ? (
+        <div className="expenses-empty-state">
+          <span className="expenses-empty-icon" aria-hidden="true">
+            <Wallet size={68} strokeWidth={1.35} />
+            <span><IndianRupee size={21} strokeWidth={1.6} /></span>
+            <PencilLine size={24} strokeWidth={1.5} />
+          </span>
+          <h1>Add your 1st Expense</h1>
+          <p>Record your business expenses &amp; know your real profits.</p>
+          <button type="button" className="expenses-primary-button" onClick={() => navigate("/expenses/add")}>
+            <Plus size={17} fill="currentColor" /> Add Expenses
+          </button>
+        </div>
+      ) : (
+        <div className="expenses-list">
+          <header>
+            <h1>Expenses</h1>
+            <button type="button" className="expenses-primary-button" onClick={() => navigate("/expenses/add")}>
+              <Plus size={17} /> Add Expenses
+            </button>
+          </header>
+          <div className="expenses-list-body">
+            {expenses.map((expense) => (
+              <article className="expense-list-row" key={expense.id}>
+                <div>
+                  <strong>{expense.category}</strong>
+                  <span>{expense.date} · Expense #{expense.number}{expense.party ? ` · ${expense.party}` : ""}</span>
+                </div>
+                <strong>{formatAmount(expense.total)}</strong>
+              </article>
+            ))}
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}
+
+export function ExpenseForm() {
+  const navigate = useNavigate();
+  const stored = useMemo(() => readExpenses(), []);
+  const [gstEnabled, setGstEnabled] = useState(false);
+  const [category, setCategory] = useState("");
+  const [categoryOpen, setCategoryOpen] = useState(false);
+  const [addCategoryOpen, setAddCategoryOpen] = useState(false);
+  const [newCategory, setNewCategory] = useState("");
+  const [newCategoryType, setNewCategoryType] = useState("Indirect Expense");
+  const [categoryState, setCategoryState] = useState(readCategories);
+  const categories = categoryState.categories;
+  const [categoryError, setCategoryError] = useState("");
+  const [party, setParty] = useState("");
+  const [partyState] = useState(() => {
+    try {
+      return { parties: loadParties(), error: "" };
+    } catch {
+      return { parties: initialParties, error: "Party details could not be loaded from this browser." };
+    }
+  });
+  const parties = partyState.parties;
+  const [stateOfSupply, setStateOfSupply] = useState("");
+  const [date, setDate] = useState(localDateValue());
+  const [rows, setRows] = useState([makeExpenseRow(), makeExpenseRow()]);
+  const [paymentType, setPaymentType] = useState("Cash");
+  const [paymentTypes, setPaymentTypes] = useState(["Cash", "Bank Transfer", "UPI", "Cheque"]);
+  const [newPaymentType, setNewPaymentType] = useState("");
+  const [addPaymentTypeOpen, setAddPaymentTypeOpen] = useState(false);
+  const [description, setDescription] = useState("");
+  const [descriptionOpen, setDescriptionOpen] = useState(false);
+  const [roundOffEnabled, setRoundOffEnabled] = useState(true);
+  const [roundOff, setRoundOff] = useState("");
+  const [error, setError] = useState("");
+  const expenseNumber = nextExpenseNumber(stored.expenses);
+  const subtotal = rows.reduce((sum, row) => sum + calculateExpenseItem(row, gstEnabled).subtotal, 0);
+  const taxTotal = rows.reduce((sum, row) => sum + calculateExpenseItem(row, gstEnabled).tax, 0);
+  const total = Math.max(0, subtotal + taxTotal + (roundOffEnabled ? Number(roundOff) || 0 : 0));
+
+  const updateRow = (index, key, value) => {
+    setRows((current) => current.map((row, rowIndex) => (
+      rowIndex === index ? { ...row, [key]: value } : row
+    )));
+  };
+
+  const addCategory = () => {
+    const value = newCategory.trim();
+    if (!value) {
+      setCategoryError("Enter an expense category name.");
+      return;
+    }
+    if (categories.some((existing) => existing.name.toLowerCase() === value.toLowerCase())) {
+      setCategoryError("This expense category already exists.");
+      return;
+    }
+    const updatedCategories = [...categories, { name: value, type: newCategoryType }];
+    try {
+      window.localStorage.setItem(CATEGORIES_KEY, JSON.stringify(updatedCategories));
+      setCategoryState({ categories: updatedCategories, error: "" });
+      setCategory(value);
+      setCategoryError("");
+      setNewCategory("");
+      setNewCategoryType("Indirect Expense");
+      setAddCategoryOpen(false);
+      setCategoryOpen(false);
+    } catch {
+      setCategoryError("The expense category could not be saved to this browser.");
+    }
+  };
+
+  const addPaymentType = () => {
+    const value = newPaymentType.trim();
+    if (!value) return;
+    if (!paymentTypes.some((type) => type.toLowerCase() === value.toLowerCase())) {
+      setPaymentTypes((current) => [...current, value]);
+    }
+    setPaymentType(value);
+    setNewPaymentType("");
+    setAddPaymentTypeOpen(false);
+  };
+
+  const save = () => {
+    if (!category) {
+      setError("Select an expense category before saving.");
+      return;
+    }
+    if (gstEnabled && !party.trim()) {
+      setError("Select a party when GST is enabled.");
+      return;
+    }
+    if (gstEnabled && partyState.error) {
+      setError(partyState.error);
+      return;
+    }
+    if (!(total > 0)) {
+      setError("Enter an item and amount greater than zero.");
+      return;
+    }
+    if (stored.error) {
+      setError(stored.error);
+      return;
+    }
+
+    const expense = {
+      id: `expense-${date.replaceAll("-", "")}-${expenseNumber}`,
+      number: expenseNumber,
+      date,
+      category,
+      categoryType: categories.find((option) => option.name === category)?.type || "Indirect Expense",
+      party: gstEnabled ? party.trim() : "",
+      stateOfSupply: gstEnabled ? stateOfSupply : "",
+      gstEnabled,
+      items: rows.filter((row) => row.item.trim()),
+      paymentType,
+      description: description.trim(),
+      total,
+      subtotal,
+      tax: taxTotal,
+      firm: "My Firm",
+    };
+    try {
+      window.localStorage.setItem(EXPENSES_KEY, JSON.stringify([expense, ...stored.expenses]));
+      notify("Expense saved", `Expense #${expenseNumber} was saved successfully.`);
+      navigate("/expenses");
+    } catch {
+      setError("The expense could not be saved to this browser. Check available storage and try again.");
+    }
+  };
+
+  return (
+    <section className="expense-form-page">
+      <header className="expense-form-tabbar">
+        <div className="expense-form-tab">
+          <span>Expense #{expenseNumber}</span>
+          <button type="button" aria-label="Close expense form" onClick={() => navigate("/expenses")}><X size={15} /></button>
+        </div>
+        <button type="button" className="expense-add-tab" aria-label="Add another expense"><Plus size={17} /></button>
+        <div className="expense-form-window-tools">
+          <SystemCalculatorButton label="Open calculator" />
+          <button type="button" aria-label="Expense settings"><Settings size={19} /></button>
+          <button type="button" aria-label="Close expense form" onClick={() => navigate("/expenses")}><X size={20} /></button>
+        </div>
+      </header>
+
+      <header className="expense-form-heading">
+        <h1>Expense</h1>
+        <label className="expense-gst-toggle">
+          <span>GST</span>
+          <input
+            type="checkbox"
+            checked={gstEnabled}
+            onChange={(event) => {
+              setGstEnabled(event.target.checked);
+              setError("");
+            }}
+            aria-label="GST"
+          />
+          <span className="expense-gst-switch" aria-hidden="true"><i /></span>
+        </label>
+      </header>
+
+      <div className={`expense-form-details${gstEnabled ? " with-gst" : ""}`}>
+        <div className="expense-form-selects">
+          {gstEnabled && (
+            <label className="expense-party-select">
+              <span className="visually-hidden">Party</span>
+              <input
+                list="expense-party-options"
+                placeholder="Search by Name/Phone *"
+                value={party}
+                onChange={(event) => setParty(event.target.value)}
+                aria-label="Party"
+              />
+              <datalist id="expense-party-options">
+                {parties.map((savedParty) => <option key={savedParty.id} value={savedParty.name} />)}
+              </datalist>
+              <ChevronDown size={16} aria-hidden="true" />
+            </label>
+          )}
+          {gstEnabled && partyState.error && <p className="expense-party-error" role="alert">{partyState.error}</p>}
+          <div className="expense-category-wrap">
+            <label className="expense-category-label">
+              <span>Expense Category <b>*</b></span>
+              <button
+                type="button"
+                aria-expanded={categoryOpen}
+                onClick={() => {
+                  setCategoryOpen((open) => !open);
+                  setAddCategoryOpen(false);
+                }}
+              >
+                {category || <span className="visually-hidden">Choose expense category</span>}
+                <ChevronDown size={16} />
+              </button>
+            </label>
+            {categoryOpen && (
+              <div className="expense-category-menu" role="listbox" aria-label="Expense categories">
+                <button
+                  type="button"
+                  className="expense-category-add"
+                  onClick={() => {
+                    setCategoryOpen(false);
+                    setCategoryError("");
+                    setAddCategoryOpen(true);
+                  }}
+                >
+                  <Plus size={15} /> Add Expense Category
+                </button>
+                {categories.map((option) => (
+                  <button
+                    type="button"
+                    role="option"
+                    aria-selected={category === option.name}
+                    key={option.name}
+                    onClick={() => {
+                      setCategory(option.name);
+                      setCategoryError("");
+                      setCategoryOpen(false);
+                    }}
+                  >
+                    {option.name}
+                  </button>
+                ))}
+              </div>
+            )}
+            {categoryError && <p role="alert">{categoryError}</p>}
+            {categoryState.error && <p role="alert">{categoryState.error}</p>}
+          </div>
+          {addCategoryOpen && (
+            <div className="expense-category-modal-backdrop">
+              <section className="expense-category-dialog" role="dialog" aria-modal="true" aria-labelledby="expense-category-title">
+                <header>
+                  <h2 id="expense-category-title">Add Expense Category</h2>
+                  <button type="button" aria-label="Close dialog" onClick={() => setAddCategoryOpen(false)}><X size={18} /></button>
+                </header>
+                <input
+                  value={newCategory}
+                  onChange={(event) => setNewCategory(event.target.value)}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter") addCategory();
+                  }}
+                  aria-label="Expense Category"
+                  placeholder="Expense Category"
+                  autoFocus
+                />
+                <label>
+                  <span>Expense Type</span>
+                  <select value={newCategoryType} onChange={(event) => setNewCategoryType(event.target.value)}>
+                    <option>Direct Expense</option>
+                    <option>Indirect Expense</option>
+                  </select>
+                </label>
+                {categoryError && <p role="alert">{categoryError}</p>}
+                <footer>
+                  <button type="button" onClick={() => setAddCategoryOpen(false)}>Cancel</button>
+                  <button type="button" className="expense-category-dialog-save" onClick={addCategory}>Save</button>
+                </footer>
+              </section>
+            </div>
+          )}
+        </div>
+        <div className="expense-form-bill-fields">
+          <label>
+            <span>Expense No</span>
+            <input value={expenseNumber} aria-label="Expense number" readOnly />
+          </label>
+          <label>
+            <span>{gstEnabled ? "Bill Date" : "Date"}</span>
+            <input type="date" value={date} onChange={(event) => setDate(event.target.value)} aria-label="Expense date" />
+            <CalendarDays size={15} />
+          </label>
+          {gstEnabled && (
+            <label>
+              <span>State of supply</span>
+              <select value={stateOfSupply} onChange={(event) => setStateOfSupply(event.target.value)} aria-label="State of supply">
+                <option value="">Select</option>
+                <option>Madhya Pradesh</option>
+                <option>Delhi</option>
+                <option>Haryana</option>
+                <option>Maharashtra</option>
+                <option>Rajasthan</option>
+                <option>Uttar Pradesh</option>
+              </select>
+              <ChevronDown size={15} />
+            </label>
+          )}
+        </div>
+      </div>
+
+      <div className="expense-table-scroll">
+        <table className={`expense-table${gstEnabled ? " expense-table-gst" : ""}`}>
+          <thead>
+            <tr>
+              <th className="expense-row-number">#</th>
+              <th>Item</th>
+              {gstEnabled && <th>HSN Code</th>}
+              <th>Qty</th>
+              {!gstEnabled && <th>Unit</th>}
+              <th className="expense-price-heading">Price/Unit {!gstEnabled && <small>Without Tax</small>}</th>
+              {gstEnabled && <th>Tax <small>%</small></th>}
+              {gstEnabled && <th>Tax Amount</th>}
+              <th>Amount</th>
+              <th className="expense-row-options">
+                <button type="button" aria-label="Add item row" onClick={() => setRows((current) => [...current, makeExpenseRow()])}><Plus size={18} /></button>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((row, index) => {
+              const calculated = calculateExpenseItem(row, gstEnabled);
+              return (
+                <tr key={index}>
+                  <td>{index + 1}</td>
+                  <td><input aria-label={`Item ${index + 1}`} value={row.item} onChange={(event) => updateRow(index, "item", event.target.value)} /></td>
+                  {gstEnabled && <td><input aria-label={`HSN code ${index + 1}`} value={row.hsn} onChange={(event) => updateRow(index, "hsn", event.target.value)} /></td>}
+                  <td><input type="number" aria-label={`Quantity ${index + 1}`} value={row.qty} onChange={(event) => updateRow(index, "qty", event.target.value)} /></td>
+                  {!gstEnabled && (
+                    <td><select aria-label={`Unit ${index + 1}`} value={row.unit} onChange={(event) => updateRow(index, "unit", event.target.value)}><option>NONE</option><option>Nos</option><option>Kg</option><option>Ltr</option></select></td>
+                  )}
+                  <td><input type="number" aria-label={`Price per unit ${index + 1}`} value={row.price} onChange={(event) => updateRow(index, "price", event.target.value)} /></td>
+                  {gstEnabled && (
+                    <td>
+                      <select aria-label={`Tax rate ${index + 1}`} value={row.tax} onChange={(event) => updateRow(index, "tax", event.target.value)}>
+                        <option value="">Select</option>
+                        {expenseTaxOptions.map((option) => <option key={option}>{option}</option>)}
+                      </select>
+                    </td>
+                  )}
+                  {gstEnabled && <td><input aria-label={`Tax amount ${index + 1}`} value={formatDisplayAmount(calculated.tax)} readOnly /></td>}
+                  <td><input aria-label={`Amount ${index + 1}`} value={formatDisplayAmount(calculated.total)} readOnly /></td>
+                  <td />
+                </tr>
+              );
+            })}
+            <tr className="expense-total-row">
+              <td colSpan={gstEnabled ? 3 : 2}>
+                <button type="button" onClick={() => setRows((current) => [...current, makeExpenseRow()])}>ADD ROW</button>
+                <strong>TOTAL</strong>
+              </td>
+              <td>{rows.reduce((sum, row) => sum + (Number(row.qty) || 0), 0)}</td>
+              {!gstEnabled && <td />}
+              <td />
+              {gstEnabled && <td />}
+              {gstEnabled && <td>{formatDisplayAmount(taxTotal)}</td>}
+              <td>{formatDisplayAmount(total)}</td>
+              <td />
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div className="expense-form-summary">
+        <div className="expense-payment-controls">
+          <label>
+            Payment Type
+            <select value={paymentType} onChange={(event) => setPaymentType(event.target.value)}>
+              {paymentTypes.map((type) => <option key={type}>{type}</option>)}
+            </select>
+          </label>
+          <button type="button" className="expense-add-payment-type" onClick={() => setAddPaymentTypeOpen((open) => !open)}>
+            <Plus size={15} /> Add Payment type
+          </button>
+          {addPaymentTypeOpen && (
+            <div className="expense-new-payment-type">
+              <input
+                value={newPaymentType}
+                onChange={(event) => setNewPaymentType(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter") addPaymentType();
+                }}
+                aria-label="New payment type"
+                placeholder="Payment type"
+              />
+              <button type="button" onClick={addPaymentType}>Add</button>
+            </div>
+          )}
+          <button type="button" className="expense-extra-button" onClick={() => setDescriptionOpen((open) => !open)}>
+            <FileText size={15} /> ADD DESCRIPTION
+          </button>
+          {descriptionOpen && <textarea value={description} onChange={(event) => setDescription(event.target.value)} aria-label="Expense description" placeholder="Add a description" />}
+          <label className="expense-image-button">
+            <Image size={18} /> ADD IMAGE
+            <input type="file" accept="image/*" aria-label="Add expense image" />
+          </label>
+        </div>
+        <div className="expense-total-controls">
+          <label><input type="checkbox" checked={roundOffEnabled} onChange={(event) => setRoundOffEnabled(event.target.checked)} /> Round Off</label>
+          <input aria-label="Round off" type="number" value={roundOff} onChange={(event) => setRoundOff(event.target.value)} disabled={!roundOffEnabled} />
+          <strong>Total</strong>
+          <output>{formatDisplayAmount(total)}</output>
+        </div>
+      </div>
+
+      {error && <p className="expense-form-error" role="alert">{error}</p>}
+      <footer className="expense-form-footer">
+        <div />
+        <div>
+          <button type="button" className="expense-share-button">Share <ChevronDown size={15} /></button>
+          <button type="button" className="expense-save-button" onClick={save}>Save</button>
+        </div>
+      </footer>
+    </section>
+  );
+}
