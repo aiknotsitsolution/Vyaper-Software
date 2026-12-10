@@ -10609,3 +10609,223 @@ button {
     width: calc(100vw - 24px);
   }
 }
+
+.payment-out-page .payment-total-card p {
+  margin: 12px 0 0;
+  color: #8290a4;
+  font-size: 12px;
+}
+
+.payment-out-page .payment-total-card p b {
+  color: #34445c;
+}
+
+.payment-out-party-picker {
+  position: absolute;
+  z-index: 5;
+  top: 16px;
+  left: 25px;
+  width: 230px;
+}
+
+.payment-out-party-picker .payment-party-field {
+  position: relative;
+  inset: auto;
+  width: 100%;
+}
+
+.payment-out-party-picker .payment-party-field input {
+  padding-right: 4px;
+  cursor: pointer;
+}
+
+.payment-out-party-menu {
+  position: absolute;
+  z-index: 10;
+  top: calc(100% + 2px);
+  left: 0;
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  border: 1px solid #dfe3e8;
+  border-radius: 4px;
+  background: #fff;
+  padding: 3px 0;
+  box-shadow: 0 4px 10px rgb(34 49 69 / 20%);
+}
+
+.payment-out-party-menu button {
+  display: flex;
+  min-height: 31px;
+  align-items: center;
+  gap: 6px;
+  border: 0;
+  background: #fff;
+  padding: 0 12px;
+  color: #46546b;
+  font: inherit;
+  font-size: 11px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.payment-out-party-menu button:first-child {
+  color: #0876e8;
+}
+
+.payment-out-party-menu button:hover,
+.payment-out-party-menu button[aria-selected="true"] {
+  background: #eef4fa;
+}
+
+@media (max-width: 700px) {
+  .payment-out-party-picker {
+    position: relative;
+    inset: auto;
+    width: 100%;
+  }
+}
+
+.party-credit-balance-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding-top: 24px;
+}
+
+.party-credit-balance-row {
+  display: grid;
+  width: min(100%, 735px);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 40px;
+}
+
+.party-credit-balance-row label {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  color: #8c97a6;
+  font-size: 11px;
+}
+
+.party-credit-balance-row input,
+.party-credit-limit-control > input {
+  width: 100%;
+  height: 38px;
+  border: 1px solid #d6dbe1;
+  border-radius: 4px;
+  background: #fff;
+  padding: 0 10px;
+  color: #34445c;
+  font: inherit;
+  font-size: 13px;
+}
+
+.party-credit-limit-control {
+  display: flex;
+  width: min(100%, 350px);
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.party-credit-limit-control > strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: #3e4651;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.party-credit-limit-control > strong svg {
+  color: #aab2bd;
+}
+
+.party-credit-limit-options {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: #8b95a5;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.party-credit-limit-options .selected {
+  color: #0876e8;
+}
+
+.party-credit-limit-options button {
+  display: flex;
+  width: 48px;
+  height: 25px;
+  align-items: center;
+  border: 0;
+  border-radius: 20px;
+  background: #d7e9fc;
+  padding: 3px;
+  cursor: pointer;
+}
+
+.party-credit-limit-options button > span {
+  width: 19px;
+  height: 19px;
+  border-radius: 50%;
+  background: #4a83ff;
+  transition: transform 120ms ease;
+}
+
+.party-credit-limit-options button[aria-checked="true"] > span {
+  transform: translateX(23px);
+}
+
+.party-additional-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  padding: 24px 0;
+}
+
+.party-additional-field-row {
+  display: grid;
+  width: min(100%, 410px);
+  grid-template-columns: 20px minmax(0, 1fr) 100px;
+  align-items: center;
+  gap: 12px;
+}
+
+.party-additional-field-row input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  accent-color: #1687f5;
+}
+
+.party-additional-field-row input:not([type="checkbox"]),
+.party-additional-field-row select {
+  width: 100%;
+  height: 36px;
+  border: 1px solid #d6dbe1;
+  border-radius: 4px;
+  background: #fff;
+  padding: 0 10px;
+  color: #34445c;
+  font: inherit;
+  font-size: 13px;
+}
+
+.party-additional-field-row input::placeholder {
+  color: #9ca8b6;
+}
+
+@media (max-width: 700px) {
+  .party-credit-balance-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+
+  .party-additional-field-row {
+    width: 100%;
+    grid-template-columns: 20px minmax(0, 1fr) 80px;
+    gap: 8px;
+  }
+}

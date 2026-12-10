@@ -37,8 +37,16 @@ const emptyParty = {
   shippingAddressState: "",
   shippingAddressPincode: "",
   creditLimit: "",
+  creditLimitUnlimited: true,
   openingBalance: "",
+  balanceAsOf: "",
   creditPeriod: "",
+  additionalFields: [
+    { enabled: false, name: "", type: "Text" },
+    { enabled: false, name: "", type: "Text" },
+    { enabled: false, name: "", type: "Text" },
+    { enabled: false, name: "", type: "Date" },
+  ],
 };
 
 export function PartyModal({ onClose, onSave, error = "" }) {
@@ -245,53 +253,101 @@ export function PartyModal({ onClose, onSave, error = "" }) {
           )}
 
           {activeTab === "Credit & Balance" && (
-            <div className="party-extra-fields">
-              <label>
-                Credit Limit
-                <input
-                  type="number"
-                  min="0"
-                  value={party.creditLimit}
-                  onChange={(event) => updateParty("creditLimit", event.target.value)}
-                />
-              </label>
-              <label>
-                Opening Balance
-                <input
-                  type="number"
-                  value={party.openingBalance}
-                  onChange={(event) => updateParty("openingBalance", event.target.value)}
-                />
-              </label>
-              <label>
-                Credit Period (Days)
-                <input
-                  type="number"
-                  min="0"
-                  value={party.creditPeriod}
-                  onChange={(event) => updateParty("creditPeriod", event.target.value)}
-                />
-              </label>
-              <label>
-                Balance as of
-                <span className="party-date-input">
-                  <input type="date" aria-label="Balance as of" />
-                  <CalendarDays size={16} />
-                </span>
-              </label>
+            <div className="party-credit-balance-fields">
+              <div className="party-credit-balance-row">
+                <label>
+                  Opening Balance
+                  <input
+                    type="number"
+                    value={party.openingBalance}
+                    onChange={(event) => updateParty("openingBalance", event.target.value)}
+                  />
+                </label>
+                <label>
+                  As Of Date
+                  <span className="party-date-input">
+                    <input
+                      type="date"
+                      aria-label="Balance as of"
+                      value={party.balanceAsOf}
+                      onChange={(event) => updateParty("balanceAsOf", event.target.value)}
+                    />
+                    <CalendarDays size={16} />
+                  </span>
+                </label>
+              </div>
+              <div className="party-credit-limit-control">
+                <strong>Credit Limit <Info size={14} /></strong>
+                <div className="party-credit-limit-options">
+                  <span className={party.creditLimitUnlimited ? "selected" : ""}>No Limit</span>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-label="Credit limit"
+                    aria-checked={!party.creditLimitUnlimited}
+                    onClick={() => updateParty("creditLimitUnlimited", !party.creditLimitUnlimited)}
+                  >
+                    <span />
+                  </button>
+                  <span className={!party.creditLimitUnlimited ? "selected" : ""}>Custom Limit</span>
+                </div>
+                {!party.creditLimitUnlimited && (
+                  <input
+                    type="number"
+                    min="0"
+                    aria-label="Credit Limit"
+                    placeholder="Credit Limit"
+                    value={party.creditLimit}
+                    onChange={(event) => updateParty("creditLimit", event.target.value)}
+                  />
+                )}
+              </div>
             </div>
           )}
 
           {activeTab === "Additional Fields" && (
-            <div className="party-extra-fields">
-              <label>
-                Field Name
-                <input placeholder="Additional field" />
-              </label>
-              <label>
-                Field Value
-                <input placeholder="Enter value" />
-              </label>
+            <div className="party-additional-fields">
+              {party.additionalFields.map((field, index) => (
+                <div className="party-additional-field-row" key={`additional-field-${index + 1}`}>
+                  <input
+                    type="checkbox"
+                    aria-label={`Enable additional field ${index + 1}`}
+                    checked={field.enabled}
+                    onChange={(event) => {
+                      const additionalFields = party.additionalFields.map((current, currentIndex) => (
+                        currentIndex === index ? { ...current, enabled: event.target.checked } : current
+                      ));
+                      updateParty("additionalFields", additionalFields);
+                    }}
+                  />
+                  <input
+                    aria-label={`Additional Field ${index + 1} Name`}
+                    placeholder={`Additional Field ${index + 1} Name`}
+                    value={field.name}
+                    onChange={(event) => {
+                      const additionalFields = party.additionalFields.map((current, currentIndex) => (
+                        currentIndex === index ? { ...current, name: event.target.value } : current
+                      ));
+                      updateParty("additionalFields", additionalFields);
+                    }}
+                  />
+                  {index === 3 && (
+                    <select
+                      aria-label="Additional Field 4 Type"
+                      value={field.type}
+                      onChange={(event) => {
+                        const additionalFields = party.additionalFields.map((current, currentIndex) => (
+                          currentIndex === index ? { ...current, type: event.target.value } : current
+                        ));
+                        updateParty("additionalFields", additionalFields);
+                      }}
+                    >
+                      <option value="Date">dd/mm/yy</option>
+                      <option value="Text">Text</option>
+                    </select>
+                  )}
+                </div>
+              ))}
             </div>
           )}
 

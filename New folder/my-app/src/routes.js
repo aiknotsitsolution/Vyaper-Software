@@ -11,6 +11,7 @@ const fixedRoutes = {
   "Estimate/Quotation": "/estimate-quotation",
   "Add Estimate": "/estimate/add",
   "Payment-In": "/payment-in",
+  "Payment-Out": "/payment-out",
   "Sale Order": "/sale-order",
   "Add Sale Order": "/sale-order/add",
   "Purchase Bills": "/purchase-bills",

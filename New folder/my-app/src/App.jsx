@@ -38,6 +38,7 @@ import "./App.css";
 
 const PurchasePage = lazy(() => import("./component/PurchasePage"));
 const PurchaseBillsPage = lazy(() => import("./component/PurchaseBillsPage"));
+const PaymentOutPage = lazy(() => import("./component/PaymentOutPage"));
 const ToastNotifications = lazy(() => import("./component/ToastNotifications"));
 
 const reports = ["Sale Report", "All Transactions", "Daybook Report", "Party Statement"];
@@ -424,6 +425,7 @@ function App() {
               <Route path="whatsapp-connect" element={<WhatsAppConnectPage />} />
               <Route path="vyapar-network" element={<VyaparNetworkPage />} />
               <Route path="purchase-bills" element={<PurchaseBillsPage />} />
+              <Route path="payment-out" element={<PaymentOutPage />} />
               <Route path="purchase" element={<PurchasePage />} />
               <Route path="sale-invoice" element={<SalesPage />} />
               <Route path="payment-in" element={<PaymentInPage />} />
