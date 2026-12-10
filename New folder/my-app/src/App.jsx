@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import {
   BrowserRouter,
   Outlet,
@@ -26,8 +26,6 @@ import SettingsPage from "./component/SettingsPage";
 import PartiesPage from "./component/PartiesPage";
 import WhatsAppConnectPage from "./component/WhatsAppConnectPage";
 import VyaparNetworkPage from "./component/VyaparNetworkPage";
-import PurchasePage from "./component/PurchasePage";
-import PurchaseBillsPage from "./component/PurchaseBillsPage";
 import SalesPage, { AddSalePage } from "./component/SalesPage";
 import PaymentInPage from "./component/PaymentInPage";
 import SaleOrdersPage, { SaleOrderForm } from "./component/SaleOrdersPage";
@@ -37,6 +35,10 @@ import CreditNotePage, { CreditNoteForm } from "./component/CreditNotePage";
 import VyaperPOSPage from "./component/VyaperPOSPage";
 import { getPagePath } from "./routes";
 import "./App.css";
+
+const PurchasePage = lazy(() => import("./component/PurchasePage"));
+const PurchaseBillsPage = lazy(() => import("./component/PurchaseBillsPage"));
+const ToastNotifications = lazy(() => import("./component/ToastNotifications"));
 
 const reports = ["Sale Report", "All Transactions", "Daybook Report", "Party Statement"];
 const periodOptions = [
@@ -383,46 +385,53 @@ function SettingsRoute() {
 function App() {
   return (
     <BrowserRouter>
-      <Routes>
-        <Route path="/settings" element={<SettingsRoute />} />
-        <Route path="/sale/add" element={<AddSalePage />} />
-        <Route path="/proforma/add" element={<AddSalePage kind="proforma" />} />
-        <Route path="/estimate/add" element={<AddSalePage kind="estimate" />} />
-        <Route path="/sale-order/add" element={<SaleOrderForm />} />
-        <Route path="/delivery-challan/add" element={<DeliveryChallanForm />} />
-        <Route path="/credit-note/add" element={<CreditNoteForm />} />
-        <Route path="/vyaper-pos" element={<VyaperPOSPage />} />
-        <Route path="/delivery-challan" element={<DashboardLayout />}>
-          <Route index element={<DeliveryChallanPage />} />
-        </Route>
-        <Route path="/credit-note" element={<DashboardLayout />}>
-          <Route index element={<CreditNotePage />} />
-        </Route>
-        <Route path="/sale-order" element={<DashboardLayout />}>
-          <Route index element={<SaleOrdersPage />} />
-        </Route>
-        <Route path="/online-store" element={<DashboardLayout />}>
-          <Route index element={<OnlineStorePage />} />
-        </Route>
-        <Route path="/proforma-invoice" element={<DashboardLayout />}>
-          <Route index element={<SalesPage kind="proforma" />} />
-        </Route>
-        <Route path="/estimate-quotation" element={<DashboardLayout />}>
-          <Route index element={<SalesPage kind="estimate" />} />
-        </Route>
-        <Route path="/" element={<DashboardLayout />}>
-          <Route index element={<HomePage />} />
-          <Route path="items" element={<ItemsPage />} />
-          <Route path="parties" element={<PartiesPage />} />
-          <Route path="whatsapp-connect" element={<WhatsAppConnectPage />} />
-          <Route path="vyapar-network" element={<VyaparNetworkPage />} />
-          <Route path="purchase-bills" element={<PurchaseBillsPage />} />
-          <Route path="purchase" element={<PurchasePage />} />
-          <Route path="sale-invoice" element={<SalesPage />} />
-          <Route path="payment-in" element={<PaymentInPage />} />
-          <Route path="*" element={<HomePage />} />
-        </Route>
-      </Routes>
+      <>
+        <Suspense fallback={null}>
+          <ToastNotifications />
+        </Suspense>
+        <Suspense fallback={null}>
+          <Routes>
+            <Route path="/settings" element={<SettingsRoute />} />
+            <Route path="/sale/add" element={<AddSalePage />} />
+            <Route path="/proforma/add" element={<AddSalePage kind="proforma" />} />
+            <Route path="/estimate/add" element={<AddSalePage kind="estimate" />} />
+            <Route path="/sale-order/add" element={<SaleOrderForm />} />
+            <Route path="/delivery-challan/add" element={<DeliveryChallanForm />} />
+            <Route path="/credit-note/add" element={<CreditNoteForm />} />
+            <Route path="/vyaper-pos" element={<VyaperPOSPage />} />
+            <Route path="/delivery-challan" element={<DashboardLayout />}>
+              <Route index element={<DeliveryChallanPage />} />
+            </Route>
+            <Route path="/credit-note" element={<DashboardLayout />}>
+              <Route index element={<CreditNotePage />} />
+            </Route>
+            <Route path="/sale-order" element={<DashboardLayout />}>
+              <Route index element={<SaleOrdersPage />} />
+            </Route>
+            <Route path="/online-store" element={<DashboardLayout />}>
+              <Route index element={<OnlineStorePage />} />
+            </Route>
+            <Route path="/proforma-invoice" element={<DashboardLayout />}>
+              <Route index element={<SalesPage kind="proforma" />} />
+            </Route>
+            <Route path="/estimate-quotation" element={<DashboardLayout />}>
+              <Route index element={<SalesPage kind="estimate" />} />
+            </Route>
+            <Route path="/" element={<DashboardLayout />}>
+              <Route index element={<HomePage />} />
+              <Route path="items" element={<ItemsPage />} />
+              <Route path="parties" element={<PartiesPage />} />
+              <Route path="whatsapp-connect" element={<WhatsAppConnectPage />} />
+              <Route path="vyapar-network" element={<VyaparNetworkPage />} />
+              <Route path="purchase-bills" element={<PurchaseBillsPage />} />
+              <Route path="purchase" element={<PurchasePage />} />
+              <Route path="sale-invoice" element={<SalesPage />} />
+              <Route path="payment-in" element={<PaymentInPage />} />
+              <Route path="*" element={<HomePage />} />
+            </Route>
+          </Routes>
+        </Suspense>
+      </>
     </BrowserRouter>
   );
 }

@@ -8,6 +8,7 @@ import {
   Settings,
 } from "lucide-react";
 import { getNextPurchaseNumber, loadPurchaseBills, savePurchaseBill } from "./purchaseBillStorage";
+import { notify } from "./toastQueue";
 
 const columnOptions = [
   { key: "category", label: "Item Category", checked: true },
@@ -115,6 +116,10 @@ export default function PurchasePage() {
         ],
       };
       savePurchaseBill(updatedBill);
+      notify(
+        bill ? "Purchase bill updated" : "Purchase saved",
+        `Purchase bill #${billNumber} was saved successfully.`,
+      );
       navigate("/purchase-bills");
     } catch (saveError) {
       setError(saveError.message);

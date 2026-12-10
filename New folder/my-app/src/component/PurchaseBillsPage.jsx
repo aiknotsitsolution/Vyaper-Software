@@ -14,6 +14,7 @@ import {
   X,
 } from "lucide-react";
 import SystemCalculatorButton from "./SystemCalculatorButton";
+import { notify } from "./toastQueue";
 import {
   getNextPurchaseNumber,
   initialPurchaseBills,
@@ -337,7 +338,6 @@ export default function PurchaseBillsPage() {
   const [paymentBill, setPaymentBill] = useState(null);
   const [previewBill, setPreviewBill] = useState(null);
   const [historyBill, setHistoryBill] = useState(null);
-  const [notice, setNotice] = useState("");
 
   const firms = useMemo(
     () => [...new Set(["ALL FIRMS", ...billState.bills.map((bill) => bill.firm).filter(Boolean)])],
@@ -398,11 +398,13 @@ export default function PurchaseBillsPage() {
         balance: Number(bill.total) || 0,
         history: [{ action: "Purchase bill duplicated", date: localDateValue() }],
       };
-      persistBills(duplicate);
+      if (persistBills(duplicate)) {
+        notify("Purchase bill duplicated", `A copy was created as bill #${number}.`);
+      }
     } else if (action === "Print") {
       setPreviewBill(bill);
     } else if (action === "Convert To Return") {
-      setNotice(`Purchase return for bill #${bill.number} is not available yet.`);
+      notify("Purchase return unavailable", `Return creation for bill #${bill.number} is not available yet.`);
     }
   };
 
@@ -419,7 +421,7 @@ export default function PurchaseBillsPage() {
     };
     if (persistBills(updatedBill)) {
       setPaymentBill(null);
-      setNotice(`Payment saved for bill #${paymentBill.number}.`);
+      notify("Payment saved", `Payment for bill #${paymentBill.number} was recorded.`);
     }
   };
 
@@ -448,7 +450,7 @@ export default function PurchaseBillsPage() {
       <header className="purchase-bills-heading">
         <h1>Purchase Bills</h1>
         <div>
-          <button type="button" className="purchase-upload-bills" onClick={() => setNotice("Upload Purchase Bills is ready for file import.")}>
+          <button type="button" className="purchase-upload-bills" onClick={() => notify("Upload Purchase Bills", "File import is not available yet.")}>
             <FileUp size={16} /> Upload Purchase Bills <ChevronDown size={15} />
           </button>
           <button type="button" className="purchase-add-bill" onClick={() => navigate("/purchase")}>
@@ -526,7 +528,7 @@ export default function PurchaseBillsPage() {
                   <td>{bill.paymentType}</td><td>{Number(bill.total) || 0}</td><td>{Number(bill.balance) || 0}</td>
                   <td>
                     <button type="button" aria-label={`Print bill ${bill.number}`} onClick={() => handleAction("Print", bill)}><Printer size={17} /></button>
-                    <button type="button" aria-label={`Share bill ${bill.number}`} onClick={() => setNotice(`Purchase bill #${bill.number} is ready to share.`)}><Share2 size={17} /></button>
+                    <button type="button" aria-label={`Share bill ${bill.number}`} onClick={() => notify("Purchase bill ready to share", `Bill #${bill.number} is ready to share.`)}><Share2 size={17} /></button>
                   </td>
                   <td className="purchase-bills-menu-cell">
                     <button type="button" aria-label={`More actions for bill ${bill.number}`} aria-expanded={menuBillId === bill.id} onClick={() => setMenuBillId((current) => current === bill.id ? "" : bill.id)}>
@@ -545,7 +547,6 @@ export default function PurchaseBillsPage() {
             </tbody>
           </table>
           {billState.error && <p className="purchase-bills-error" role="alert">{billState.error}</p>}
-          {notice && <p className="purchase-bills-notice" role="status">{notice}<button type="button" onClick={() => setNotice("")}>Dismiss</button></p>}
           {visibleBills.length === 0 && <p className="purchase-bills-empty">No purchase bills found.</p>}
         </div>
       </section>
