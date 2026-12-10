@@ -15,6 +15,7 @@ const fixedRoutes = {
   "Sale Order": "/sale-order",
   "Add Sale Order": "/sale-order/add",
   "Purchase Bills": "/purchase-bills",
+  "Bank Accounts": "/bank-accounts",
   "Purchase Order": "/purchase-order",
   Expenses: "/expenses",
   Purchase: "/purchase",

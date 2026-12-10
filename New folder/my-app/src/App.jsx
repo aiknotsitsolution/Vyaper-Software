@@ -43,6 +43,8 @@ const ExpensesPage = lazy(() => import("./component/ExpensesPage"));
 const ExpenseForm = lazy(() => import("./component/ExpensesPage").then((module) => ({ default: module.ExpenseForm })));
 const PurchaseOrderPage = lazy(() => import("./component/PurchaseOrderPage"));
 const PurchaseOrderForm = lazy(() => import("./component/PurchaseOrderPage").then((module) => ({ default: module.PurchaseOrderForm })));
+const BankAccountsPage = lazy(() => import("./component/BankAccountsPage"));
+const BankAccountForm = lazy(() => import("./component/BankAccountsPage").then((module) => ({ default: module.BankAccountForm })));
 const ToastNotifications = lazy(() => import("./component/ToastNotifications"));
 const GoogleProfileManagerPage = lazy(() => import("./component/GoogleProfileManagerPage"));
 
@@ -414,6 +416,12 @@ function App() {
             <Route path="/purchase-return-dr-note/add" element={<CreditNoteForm kind="debit" />} />
             <Route path="/expenses/add" element={<ExpenseForm />} />
             <Route path="/purchase-order/add" element={<PurchaseOrderForm />} />
+            <Route path="/bank-accounts/add" element={<DashboardLayout hideSidebar />}>
+              <Route index element={<BankAccountForm />} />
+            </Route>
+            <Route path="/bank-accounts" element={<DashboardLayout />}>
+              <Route index element={<BankAccountsPage />} />
+            </Route>
             <Route path="/vyaper-pos" element={<VyaperPOSPage />} />
             <Route path="/delivery-challan" element={<DashboardLayout />}>
               <Route index element={<DeliveryChallanPage />} />
