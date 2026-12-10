@@ -41,6 +41,8 @@ const PurchaseBillsPage = lazy(() => import("./component/PurchaseBillsPage"));
 const PaymentOutPage = lazy(() => import("./component/PaymentOutPage"));
 const ExpensesPage = lazy(() => import("./component/ExpensesPage"));
 const ExpenseForm = lazy(() => import("./component/ExpensesPage").then((module) => ({ default: module.ExpenseForm })));
+const PurchaseOrderPage = lazy(() => import("./component/PurchaseOrderPage"));
+const PurchaseOrderForm = lazy(() => import("./component/PurchaseOrderPage").then((module) => ({ default: module.PurchaseOrderForm })));
 const ToastNotifications = lazy(() => import("./component/ToastNotifications"));
 
 const reports = ["Sale Report", "All Transactions", "Daybook Report", "Party Statement"];
@@ -401,7 +403,9 @@ function App() {
             <Route path="/sale-order/add" element={<SaleOrderForm />} />
             <Route path="/delivery-challan/add" element={<DeliveryChallanForm />} />
             <Route path="/credit-note/add" element={<CreditNoteForm />} />
+            <Route path="/purchase-return-dr-note/add" element={<CreditNoteForm kind="debit" />} />
             <Route path="/expenses/add" element={<ExpenseForm />} />
+            <Route path="/purchase-order/add" element={<PurchaseOrderForm />} />
             <Route path="/vyaper-pos" element={<VyaperPOSPage />} />
             <Route path="/delivery-challan" element={<DashboardLayout />}>
               <Route index element={<DeliveryChallanPage />} />
@@ -409,11 +413,17 @@ function App() {
             <Route path="/credit-note" element={<DashboardLayout />}>
               <Route index element={<CreditNotePage />} />
             </Route>
+            <Route path="/purchase-return-dr-note" element={<DashboardLayout />}>
+              <Route index element={<CreditNotePage kind="debit" />} />
+            </Route>
             <Route path="/sale-order" element={<DashboardLayout />}>
               <Route index element={<SaleOrdersPage />} />
             </Route>
             <Route path="/online-store" element={<DashboardLayout />}>
               <Route index element={<OnlineStorePage />} />
+            </Route>
+            <Route path="/purchase-order" element={<DashboardLayout />}>
+              <Route index element={<PurchaseOrderPage />} />
             </Route>
             <Route path="/proforma-invoice" element={<DashboardLayout />}>
               <Route index element={<SalesPage kind="proforma" />} />

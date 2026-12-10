@@ -203,6 +203,7 @@ export function ExpenseForm() {
   const [roundOffEnabled, setRoundOffEnabled] = useState(true);
   const [roundOff, setRoundOff] = useState("");
   const [error, setError] = useState("");
+  const [showCloseConfirmation, setShowCloseConfirmation] = useState(false);
   const expenseNumber = nextExpenseNumber(stored.expenses);
   const subtotal = rows.reduce((sum, row) => sum + calculateExpenseItem(row, gstEnabled).subtotal, 0);
   const taxTotal = rows.reduce((sum, row) => sum + calculateExpenseItem(row, gstEnabled).tax, 0);
@@ -213,6 +214,8 @@ export function ExpenseForm() {
       rowIndex === index ? { ...row, [key]: value } : row
     )));
   };
+
+  const requestClose = () => setShowCloseConfirmation(true);
 
   const addCategory = () => {
     const value = newCategory.trim();
@@ -303,13 +306,13 @@ export function ExpenseForm() {
       <header className="expense-form-tabbar">
         <div className="expense-form-tab">
           <span>Expense #{expenseNumber}</span>
-          <button type="button" aria-label="Close expense form" onClick={() => navigate("/expenses")}><X size={15} /></button>
+          <button type="button" aria-label="Close expense form" onClick={requestClose}><X size={15} /></button>
         </div>
         <button type="button" className="expense-add-tab" aria-label="Add another expense"><Plus size={17} /></button>
         <div className="expense-form-window-tools">
           <SystemCalculatorButton label="Open calculator" />
           <button type="button" aria-label="Expense settings"><Settings size={19} /></button>
-          <button type="button" aria-label="Close expense form" onClick={() => navigate("/expenses")}><X size={20} /></button>
+          <button type="button" aria-label="Close expense form" onClick={requestClose}><X size={20} /></button>
         </div>
       </header>
 
@@ -570,6 +573,29 @@ export function ExpenseForm() {
           <button type="button" className="expense-save-button" onClick={save}>Save</button>
         </div>
       </footer>
+      {showCloseConfirmation && (
+        <div
+          className="expense-close-modal-backdrop"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) setShowCloseConfirmation(false);
+          }}
+          onKeyDown={(event) => {
+            if (event.key === "Escape") setShowCloseConfirmation(false);
+          }}
+        >
+          <section className="expense-close-dialog" role="dialog" aria-modal="true" aria-labelledby="expense-close-title">
+            <header>
+              <h2 id="expense-close-title">Close Expense</h2>
+              <button type="button" aria-label="Dismiss confirmation" onClick={() => setShowCloseConfirmation(false)}><X size={19} /></button>
+            </header>
+            <p>Current changes will be discarded. Do you wish to continue?</p>
+            <footer>
+              <button type="button" onClick={() => setShowCloseConfirmation(false)}>Cancel</button>
+              <button type="button" className="expense-close-confirm" onClick={() => navigate("/expenses")}>OK</button>
+            </footer>
+          </section>
+        </div>
+      )}
     </section>
   );
 }

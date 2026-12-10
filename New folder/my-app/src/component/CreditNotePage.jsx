@@ -10,11 +10,15 @@ import {
   Printer,
   Search,
   Settings,
+  Trash2,
   X,
 } from "lucide-react";
 import SystemCalculatorButton from "./SystemCalculatorButton";
+import { PartyModal } from "./PartiesPage";
+import { loadParties, saveParty } from "./partyStorage";
 
 const STORAGE_KEY = "vyapar-credit-notes";
+const DEBIT_NOTE_STORAGE_KEY = "vyapar-debit-notes";
 const transactionTypes = [
   "All Transaction",
   "Sale",
@@ -38,17 +42,17 @@ const transactionTypes = [
   "Journal Entry",
 ];
 
-function readCreditNotes() {
+function readCreditNotes(storageKey = STORAGE_KEY, noteType = "Credit Note") {
   try {
-    const stored = window.localStorage.getItem(STORAGE_KEY);
+    const stored = window.localStorage.getItem(storageKey);
     if (!stored) return { notes: [], error: "" };
     const notes = JSON.parse(stored);
-    if (!Array.isArray(notes)) throw new Error("Saved credit note data is invalid.");
+    if (!Array.isArray(notes)) throw new Error(`Saved ${noteType.toLowerCase()} data is invalid.`);
     return { notes, error: "" };
   } catch {
     return {
       notes: [],
-      error: "Credit notes could not be loaded. Please check this browser's storage.",
+      error: `${noteType}s could not be loaded. Please check this browser's storage.`,
     };
   }
 }
@@ -102,12 +106,17 @@ function createRows() {
   ];
 }
 
-export default function CreditNotePage() {
+export default function CreditNotePage({ kind = "credit" }) {
+  const isDebitNote = kind === "debit";
+  const noteType = isDebitNote ? "Debit Note" : "Credit Note";
+  const storageKey = isDebitNote ? DEBIT_NOTE_STORAGE_KEY : STORAGE_KEY;
+  const listRoute = isDebitNote ? "/purchase-return-dr-note" : "/credit-note";
+  const formRoute = `${listRoute}/add`;
   const navigate = useNavigate();
-  const [stored] = useState(readCreditNotes);
+  const [stored] = useState(() => readCreditNotes(storageKey, noteType));
   const [period, setPeriod] = useState("This Month");
   const [firm, setFirm] = useState("ALL FIRMS");
-  const [type, setType] = useState("Credit Note");
+  const [type, setType] = useState(noteType);
   const [search, setSearch] = useState("");
   const [customStart, setCustomStart] = useState(dateInputValue(getDateRange("This Month").start));
   const [customEnd, setCustomEnd] = useState(dateInputValue(getDateRange("This Month").end));
@@ -132,16 +141,16 @@ export default function CreditNotePage() {
         .includes(search.trim().toLowerCase());
       return (
         (firm === "ALL FIRMS" || note.firm === firm) &&
-        (type === "Credit Note" || type === "All Transaction") &&
+        (type === noteType || type === "All Transaction") &&
         (!start || (date && date >= start)) &&
         (!end || (date && date <= end)) &&
         matchesSearch
       );
     });
-  }, [customEnd, customStart, firm, period, search, stored.notes, type]);
+  }, [customEnd, customStart, firm, noteType, period, search, stored.notes, type]);
   const totalAmount = filteredNotes.reduce((sum, note) => sum + (Number(note.total) || 0), 0);
   const balance = filteredNotes.reduce((sum, note) => sum + (Number(note.balance) || 0), 0);
-  const openNewNote = () => navigate("/credit-note/add");
+  const openNewNote = () => navigate(formRoute);
 
   const periodRangeText = () => {
     const range = period === "Custom"
@@ -159,7 +168,7 @@ export default function CreditNotePage() {
       note.number,
       note.party,
       note.category || "",
-      "Credit Note",
+      noteType,
       note.total,
       note.received || 0,
       note.balance || 0,
@@ -169,7 +178,7 @@ export default function CreditNotePage() {
     const link = document.createElement("a");
     const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
     link.href = url;
-    link.download = "credit-notes.csv";
+    link.download = isDebitNote ? "debit-notes.csv" : "credit-notes.csv";
     link.click();
     URL.revokeObjectURL(url);
   };
@@ -231,10 +240,10 @@ export default function CreditNotePage() {
         <div className="credit-note-toolbar">
           <label className="credit-search">
             <Search size={16} />
-            <input value={search} onChange={(event) => setSearch(event.target.value)} aria-label="Search credit notes" />
+            <input value={search} onChange={(event) => setSearch(event.target.value)} aria-label={`Search ${noteType.toLowerCase()}s`} />
           </label>
           <button type="button" className="credit-add-button" onClick={openNewNote}>
-            <Plus size={16} /> Add Credit Note
+            <Plus size={16} /> Add {noteType}
           </button>
         </div>
         <div className="credit-note-table-scroll">
@@ -253,7 +262,7 @@ export default function CreditNotePage() {
                 {filteredNotes.map((note, index) => (
                   <tr key={note.id}>
                     <td>{index + 1}</td><td>{note.date}</td><td>{note.number}</td>
-                    <td>{note.party}</td><td>{note.category || "ALL"}</td><td>Credit Note</td>
+                    <td>{note.party}</td><td>{note.category || "ALL"}</td><td>{noteType}</td>
                     <td>{formatCurrency(note.total)}</td><td>{formatCurrency(note.received)}</td>
                     <td>{formatCurrency(note.balance)}</td><td><button type="button" onClick={() => window.print()}><Printer size={15} /></button></td>
                   </tr>
@@ -278,16 +287,34 @@ export default function CreditNotePage() {
   );
 }
 
-export function CreditNoteForm() {
+export function CreditNoteForm({ kind = "credit" }) {
+  const isDebitNote = kind === "debit";
+  const noteType = isDebitNote ? "Debit Note" : "Credit Note";
+  const storageKey = isDebitNote ? DEBIT_NOTE_STORAGE_KEY : STORAGE_KEY;
+  const listRoute = isDebitNote ? "/purchase-return-dr-note" : "/credit-note";
   const navigate = useNavigate();
   const [party, setParty] = useState("");
   const [phone, setPhone] = useState("");
+  const [partyData, setPartyData] = useState(() => {
+    try {
+      return { parties: loadParties(), error: "" };
+    } catch (loadError) {
+      return { parties: [], error: loadError.message };
+    }
+  });
+  const parties = partyData.parties;
+  const [partyQuery, setPartyQuery] = useState("");
+  const [partyDropdownOpen, setPartyDropdownOpen] = useState(false);
+  const [partyModalOpen, setPartyModalOpen] = useState(false);
+  const [partyModalError, setPartyModalError] = useState("");
   const [invoiceNumber, setInvoiceNumber] = useState("");
   const [invoiceDate, setInvoiceDate] = useState("");
   const [date, setDate] = useState(dateInputValue(new Date()));
   const [stateOfSupply, setStateOfSupply] = useState("");
   const [paymentType, setPaymentType] = useState("Cash");
   const [paymentTypes, setPaymentTypes] = useState(["Cash", "Bank Transfer", "UPI"]);
+  const [debitPayments, setDebitPayments] = useState([{ type: "Cash", amount: "" }, { type: "", amount: "" }]);
+  const [referenceNumber, setReferenceNumber] = useState("");
   const [newPaymentType, setNewPaymentType] = useState("");
   const [addTypeOpen, setAddTypeOpen] = useState(false);
   const [rows, setRows] = useState(createRows);
@@ -298,7 +325,7 @@ export function CreditNoteForm() {
   const [termsOpen, setTermsOpen] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
   const [error, setError] = useState("");
-  const stored = readCreditNotes();
+  const stored = readCreditNotes(storageKey, noteType);
   const returnNumber = stored.notes.reduce(
     (largest, note) => Math.max(largest, Number(note.number) || 0),
     0,
@@ -309,6 +336,7 @@ export function CreditNoteForm() {
   });
   const subtotal = rowAmounts.reduce((total, amount) => total + amount, 0);
   const total = roundOff ? Math.round(subtotal + (Number(roundOffValue) || 0)) : subtotal;
+  const paymentTotal = debitPayments.reduce((sum, payment) => sum + (Number(payment.amount) || 0), 0);
 
   const updateRow = (rowIndex, field, value) => {
     setRows((current) => current.map((row, index) =>
@@ -327,13 +355,40 @@ export function CreditNoteForm() {
     setAddTypeOpen(false);
   };
 
+  const addParty = (partyDetails) => {
+    try {
+      const result = saveParty(partyDetails);
+      setPartyData({ parties: result.parties, error: "" });
+      setParty(result.newParty.name);
+      setPartyQuery("");
+      setPhone(result.newParty.phone || "");
+      setPartyModalOpen(false);
+      setPartyModalError("");
+      return true;
+    } catch (saveError) {
+      setPartyModalError(saveError.message);
+      return false;
+    }
+  };
+
+  const selectParty = (selectedParty) => {
+    setParty(selectedParty.name);
+    setPartyQuery("");
+    setPhone(selectedParty.phone || "");
+    setPartyDropdownOpen(false);
+  };
+
   const saveCreditNote = () => {
     if (stored.error) {
       setError(stored.error);
       return;
     }
     if (!party.trim()) {
-      setError("Enter a party name before saving the credit note.");
+      setError(`Enter a party name before saving the ${noteType.toLowerCase()}.`);
+      return;
+    }
+    if (isDebitNote && paymentTotal > total) {
+      setError("Total payment cannot be greater than the debit note total.");
       return;
     }
     const items = rows.filter((row) => row.item.trim() && Number(row.qty) > 0);
@@ -343,58 +398,107 @@ export function CreditNoteForm() {
     }
 
     const note = {
-      id: `credit-note-${returnNumber}`,
+      id: `${isDebitNote ? "debit" : "credit"}-note-${returnNumber}`,
       number: returnNumber,
       party: party.trim(),
       phone: phone.trim(),
-      invoiceNumber: invoiceNumber.trim(),
-      invoiceDate,
+      ...(isDebitNote
+        ? { billNumber: invoiceNumber.trim(), billDate: invoiceDate }
+        : { invoiceNumber: invoiceNumber.trim(), invoiceDate }),
       date,
       stateOfSupply,
-      paymentType,
+      paymentType: isDebitNote
+        ? debitPayments.map((payment) => payment.type).filter(Boolean).join(", ")
+        : paymentType,
+      payments: isDebitNote ? debitPayments.filter((payment) => payment.type || payment.amount) : undefined,
+      referenceNumber: isDebitNote ? referenceNumber.trim() : undefined,
       description: description.trim(),
       terms: terms.trim(),
       total,
-      received: 0,
-      balance: total,
+      received: isDebitNote ? paymentTotal : 0,
+      balance: Math.max(0, total - (isDebitNote ? paymentTotal : 0)),
       category: items[0].category,
       items: items.map((row) => ({ ...row })),
       firm: "My Firm",
     };
     try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify([note, ...stored.notes]));
-      navigate("/credit-note");
+      window.localStorage.setItem(storageKey, JSON.stringify([note, ...stored.notes]));
+      navigate(listRoute);
     } catch {
-      setError("The credit note could not be saved to this browser. Check available storage and try again.");
+      setError(`The ${noteType.toLowerCase()} could not be saved to this browser. Check available storage and try again.`);
     }
   };
 
   return (
     <main className="sale-entry-page">
       <header className="sale-entry-tabs">
-        <button type="button" className="sale-entry-tab" onClick={() => navigate("/credit-note")}>
-          Credit Note #{returnNumber} <X size={15} />
+        <button type="button" className="sale-entry-tab" onClick={() => navigate(listRoute)}>
+          {noteType} #{returnNumber} <X size={15} />
         </button>
         <span className="sale-entry-new-tab" aria-hidden="true"><Plus size={16} /></span>
         <div className="sale-entry-tools">
           <SystemCalculatorButton label="Open calculator" />
-          <button type="button" aria-label="Credit note settings" title="Credit note settings"><Settings size={18} /></button>
-          <button type="button" aria-label="Close credit note" title="Close credit note" onClick={() => navigate("/credit-note")}><X size={19} /></button>
+          <button type="button" aria-label={`${noteType} settings`} title={`${noteType} settings`}><Settings size={18} /></button>
+          <button type="button" aria-label={`Close ${noteType.toLowerCase()}`} title={`Close ${noteType.toLowerCase()}`} onClick={() => navigate(listRoute)}><X size={19} /></button>
         </div>
       </header>
 
       <header className="sale-entry-heading">
-        <h1>Credit Note</h1>
+        <h1>{noteType}</h1>
       </header>
 
       <div className="sale-entry-details credit-note-details">
         <div className="sale-entry-customer">
-          <label className="sale-customer-name">
-            <span className="visually-hidden">Party</span>
-            <input value={party} onChange={(event) => setParty(event.target.value)} placeholder="Party *" aria-label="Party" />
-            <ChevronDown size={17} />
-          </label>
+          <div className="credit-note-party-picker">
+            <label className="sale-customer-name">
+              <span className="visually-hidden">Party</span>
+              <input
+                value={partyQuery || party}
+                onChange={(event) => {
+                  setPartyQuery(event.target.value);
+                  setPartyDropdownOpen(true);
+                  if (party && event.target.value !== party) setParty("");
+                }}
+                onFocus={() => setPartyDropdownOpen(true)}
+                placeholder="Party *"
+                aria-label="Party"
+                aria-expanded={partyDropdownOpen}
+              />
+              <button type="button" aria-label="Show parties" onClick={() => setPartyDropdownOpen((open) => !open)}>
+                <ChevronDown size={17} />
+              </button>
+            </label>
+            {partyDropdownOpen && (
+              <div className="credit-note-party-menu" role="listbox" aria-label="Parties">
+                <button
+                  type="button"
+                  className="credit-note-add-party"
+                  onClick={() => {
+                    setPartyDropdownOpen(false);
+                    setPartyModalError("");
+                    setPartyModalOpen(true);
+                  }}
+                >
+                  <Plus size={15} /> Add Party
+                </button>
+                {parties
+                  .filter((partyOption) => `${partyOption.name} ${partyOption.phone || ""}`.toLowerCase().includes(partyQuery.toLowerCase()))
+                  .map((partyOption) => (
+                    <button
+                      type="button"
+                      role="option"
+                      aria-selected={party === partyOption.name}
+                      key={partyOption.id}
+                      onClick={() => selectParty(partyOption)}
+                    >
+                      <span>{partyOption.name}</span><small>{partyOption.phone || "No phone"}</small>
+                    </button>
+                  ))}
+              </div>
+            )}
+          </div>
           <input type="tel" value={phone} onChange={(event) => setPhone(event.target.value)} placeholder="Phone No." aria-label="Phone number" />
+          {partyData.error && <p className="sale-entry-error" role="alert">{partyData.error}</p>}
         </div>
         <div className="sale-entry-bill-fields">
           <label>
@@ -402,17 +506,17 @@ export function CreditNoteForm() {
             <input value={returnNumber} aria-label="Return number" readOnly />
           </label>
           <label>
-            <span>Invoice Number</span>
-            <input value={invoiceNumber} onChange={(event) => setInvoiceNumber(event.target.value)} aria-label="Invoice number" />
+            <span>{isDebitNote ? "Bill Number" : "Invoice Number"}</span>
+            <input value={invoiceNumber} onChange={(event) => setInvoiceNumber(event.target.value)} aria-label={isDebitNote ? "Bill number" : "Invoice number"} />
           </label>
           <label>
-            <span>Invoice Date</span>
-            <input type="date" value={invoiceDate} onChange={(event) => setInvoiceDate(event.target.value)} aria-label="Invoice date" />
+            <span>{isDebitNote ? "Bill Date" : "Invoice Date"}</span>
+            <input type="date" value={invoiceDate} onChange={(event) => setInvoiceDate(event.target.value)} aria-label={isDebitNote ? "Bill date" : "Invoice date"} />
             <CalendarDays size={15} />
           </label>
           <label>
             <span>Date</span>
-            <input type="date" value={date} onChange={(event) => setDate(event.target.value)} aria-label="Credit note date" />
+            <input type="date" value={date} onChange={(event) => setDate(event.target.value)} aria-label={`${noteType} date`} />
             <CalendarDays size={15} />
           </label>
           <label>
@@ -492,28 +596,87 @@ export function CreditNoteForm() {
         </table>
       </div>
 
-      <div className="sale-entry-summary credit-note-summary">
+      <div className={`sale-entry-summary credit-note-summary${isDebitNote ? " debit-note-summary" : ""}`}>
         <div className="sale-entry-extra-actions">
           <button type="button" className="sale-extra-button" onClick={() => setTermsOpen((open) => !open)}>
             <FileText size={17} /> {termsOpen ? "HIDE TERMS & CONDITIONS" : "ADD TERMS & CONDITIONS"}
           </button>
           {termsOpen && <textarea value={terms} onChange={(event) => setTerms(event.target.value)} placeholder="Enter terms and conditions" aria-label="Terms and conditions" />}
         </div>
-        <div className="sale-entry-attachments credit-note-payment">
-          <label className="credit-note-payment-type">
-            <span>Payment Type</span>
-            <select value={paymentType} onChange={(event) => setPaymentType(event.target.value)} aria-label="Payment type">
-              {paymentTypes.map((typeName) => <option key={typeName}>{typeName}</option>)}
-            </select>
-          </label>
-          <button type="button" className="credit-note-add-type" onClick={() => setAddTypeOpen((open) => !open)}>
-            <Plus size={15} /> Add Payment type
-          </button>
-          {addTypeOpen && (
-            <div className="credit-note-new-type">
-              <input value={newPaymentType} onChange={(event) => setNewPaymentType(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") addPaymentType(); }} aria-label="New payment type" />
-              <button type="button" onClick={addPaymentType}>Add</button>
-            </div>
+        <div className={`sale-entry-attachments credit-note-payment${isDebitNote ? " debit-note-payment" : ""}`}>
+          {isDebitNote ? (
+            <section className="debit-note-payment-card" aria-label="Payment details">
+              <h2>Payment Type</h2>
+              {debitPayments.map((payment, index) => (
+                <div className="debit-note-payment-row" key={index}>
+                  <label>
+                    <span className="visually-hidden">Payment type {index + 1}</span>
+                    <select
+                      value={payment.type}
+                      onChange={(event) => setDebitPayments((current) => current.map((entry, paymentIndex) =>
+                        paymentIndex === index ? { ...entry, type: event.target.value } : entry,
+                      ))}
+                      aria-label={`Payment type ${index + 1}`}
+                    >
+                      <option value="">Select Type</option>
+                      {paymentTypes.map((typeName) => <option key={typeName}>{typeName}</option>)}
+                    </select>
+                  </label>
+                  <label>
+                    <span className="visually-hidden">Amount for payment {index + 1}</span>
+                    <input
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      value={payment.amount}
+                      onChange={(event) => setDebitPayments((current) => current.map((entry, paymentIndex) =>
+                        paymentIndex === index ? { ...entry, amount: event.target.value } : entry,
+                      ))}
+                      placeholder="Amount"
+                      aria-label={`Amount for payment ${index + 1}`}
+                    />
+                  </label>
+                  {debitPayments.length > 1 && (
+                    <button
+                      type="button"
+                      className="debit-note-remove-payment"
+                      aria-label={`Remove payment ${index + 1}`}
+                      onClick={() => setDebitPayments((current) => current.filter((_, paymentIndex) => paymentIndex !== index))}
+                    >
+                      <Trash2 size={15} />
+                    </button>
+                  )}
+                </div>
+              ))}
+              <label className="debit-note-reference">
+                <span>Reference No.</span>
+                <input value={referenceNumber} onChange={(event) => setReferenceNumber(event.target.value)} aria-label="Reference number" />
+              </label>
+              <div className="debit-note-payment-footer">
+                <button type="button" className="credit-note-add-type" onClick={() => setDebitPayments((current) => [...current, { type: "", amount: "" }])}>
+                  <Plus size={15} /> Add Payment type
+                </button>
+                <span>Total Payment <strong>{formatCurrency(paymentTotal)}</strong></span>
+              </div>
+            </section>
+          ) : (
+            <>
+              <label className="credit-note-payment-type">
+                <span>Payment Type</span>
+                <select value={paymentType} onChange={(event) => setPaymentType(event.target.value)} aria-label="Payment type">
+                  {paymentTypes.map((typeName) => <option key={typeName}>{typeName}</option>)}
+                </select>
+              </label>
+              <button type="button" className="credit-note-add-type" onClick={() => setAddTypeOpen((open) => !open)}>
+                <Plus size={15} /> Add Payment type
+              </button>
+              {addTypeOpen && (
+                <div className="credit-note-new-type">
+                  <input value={newPaymentType} onChange={(event) => setNewPaymentType(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") addPaymentType(); }} aria-label="New payment type" />
+                  <button type="button" onClick={addPaymentType}>Add</button>
+                </div>
+              )}
+            </>
           )}
           <label className="sale-extra-button credit-note-description">
             <FileText size={16} /> ADD DESCRIPTION
@@ -550,6 +713,13 @@ export function CreditNoteForm() {
           <button type="button" className="sale-save-button" onClick={saveCreditNote}>Save</button>
         </div>
       </footer>
+      {partyModalOpen && (
+        <PartyModal
+          onClose={() => setPartyModalOpen(false)}
+          onSave={addParty}
+          error={partyModalError}
+        />
+      )}
     </main>
   );
 }
