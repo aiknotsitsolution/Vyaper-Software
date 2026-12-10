@@ -14,6 +14,8 @@ const fixedRoutes = {
   "Sale Order": "/sale-order",
   "Add Sale Order": "/sale-order/add",
   "Online Store": "/online-store",
+  "Delivery Challan": "/delivery-challan",
+  "Add Delivery Challan": "/delivery-challan/add",
   "Party details": "/parties",
   "Whatsapp connect": "/whatsapp-connect",
   "Whatsapp Connect": "/whatsapp-connect",

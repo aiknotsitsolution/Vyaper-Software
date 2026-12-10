@@ -30,6 +30,7 @@ import SalesPage, { AddSalePage } from "./component/SalesPage";
 import PaymentInPage from "./component/PaymentInPage";
 import SaleOrdersPage, { SaleOrderForm } from "./component/SaleOrdersPage";
 import OnlineStorePage from "./component/OnlineStorePage";
+import DeliveryChallanPage, { DeliveryChallanForm } from "./component/DeliveryChallanPage";
 import { getPagePath } from "./routes";
 import "./App.css";
 
@@ -355,6 +356,10 @@ function App() {
         <Route path="/proforma/add" element={<AddSalePage kind="proforma" />} />
         <Route path="/estimate/add" element={<AddSalePage kind="estimate" />} />
         <Route path="/sale-order/add" element={<SaleOrderForm />} />
+        <Route path="/delivery-challan/add" element={<DeliveryChallanForm />} />
+        <Route path="/delivery-challan" element={<DashboardLayout />}>
+          <Route index element={<DeliveryChallanPage />} />
+        </Route>
         <Route path="/sale-order" element={<DashboardLayout />}>
           <Route index element={<SaleOrdersPage />} />
         </Route>
