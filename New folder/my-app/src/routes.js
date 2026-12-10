@@ -10,6 +10,7 @@ const fixedRoutes = {
   "Add Proforma": "/proforma/add",
   "Estimate/Quotation": "/estimate-quotation",
   "Add Estimate": "/estimate/add",
+  "Payment-In": "/payment-in",
   "Party details": "/parties",
   "Whatsapp connect": "/whatsapp-connect",
   "Whatsapp Connect": "/whatsapp-connect",

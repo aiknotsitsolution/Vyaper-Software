@@ -27,6 +27,7 @@ import WhatsAppConnectPage from "./component/WhatsAppConnectPage";
 import VyaparNetworkPage from "./component/VyaparNetworkPage";
 import PurchasePage from "./component/PurchasePage";
 import SalesPage, { AddSalePage } from "./component/SalesPage";
+import PaymentInPage from "./component/PaymentInPage";
 import { getPagePath } from "./routes";
 import "./App.css";
 
@@ -365,6 +366,7 @@ function App() {
           <Route path="vyapar-network" element={<VyaparNetworkPage />} />
           <Route path="purchase" element={<PurchasePage />} />
           <Route path="sale-invoice" element={<SalesPage />} />
+          <Route path="payment-in" element={<PaymentInPage />} />
           <Route path="*" element={<HomePage />} />
         </Route>
       </Routes>
