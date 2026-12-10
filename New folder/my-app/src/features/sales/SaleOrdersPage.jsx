@@ -216,7 +216,7 @@ export function SaleOrderForm() {
   };
 
   return (
-    <main className="sale-entry-page">
+    <section className="sale-entry-page">
       <header className="sale-entry-tabs">
         <button type="button" className="sale-entry-tab" onClick={() => navigate("/sale-order")}>
           Sale Order #{orderNumber} <X size={15} />
@@ -382,6 +382,6 @@ export function SaleOrderForm() {
           <button type="button" className="sale-save-button" onClick={saveOrder}>Save</button>
         </div>
       </footer>
-    </main>
+    </section>
   );
 }

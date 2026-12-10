@@ -25,6 +25,9 @@ const PurchaseOrderForm = lazy(() => import("@/features/purchases/PurchaseOrderP
 const BankAccountsPage = lazy(() => import("@/features/banking/BankAccountsPage"));
 const BankAccountForm = lazy(() => import("@/features/banking/BankAccountsPage").then((module) => ({ default: module.BankAccountForm })));
 const CashInHandPage = lazy(() => import("@/features/banking/CashInHandPage"));
+const ChequesPage = lazy(() => import("@/features/banking/ChequesPage"));
+const LoanAccountsPage = lazy(() => import("@/features/banking/LoanAccountsPage"));
+const ReportsPage = lazy(() => import("@/features/reports/ReportsPage"));
 const ToastNotifications = lazy(() => import("@/shared/notifications/ToastNotifications"));
 const GoogleProfileManagerPage = lazy(() => import("@/features/integrations/GoogleProfileManagerPage"));
 
@@ -37,51 +40,32 @@ export default function App() {
         </Suspense>
         <Suspense fallback={null}>
           <Routes>
-            <Route path="/settings" element={<SettingsRoute />} />
-            <Route path="/google-profile-manager" element={<DashboardLayout />}>
-              <Route index element={<GoogleProfileManagerPage />} />
-            </Route>
-            <Route path="/sale/add" element={<AddSalePage />} />
-            <Route path="/proforma/add" element={<AddSalePage kind="proforma" />} />
-            <Route path="/estimate/add" element={<AddSalePage kind="estimate" />} />
-            <Route path="/sale-order/add" element={<SaleOrderForm />} />
-            <Route path="/delivery-challan/add" element={<DeliveryChallanForm />} />
-            <Route path="/credit-note/add" element={<CreditNoteForm />} />
-            <Route path="/purchase-return-dr-note/add" element={<CreditNoteForm kind="debit" />} />
-            <Route path="/expenses/add" element={<ExpenseForm />} />
-            <Route path="/purchase-order/add" element={<PurchaseOrderForm />} />
-            <Route path="/bank-accounts/add" element={<DashboardLayout />}>
-              <Route index element={<BankAccountForm />} />
-            </Route>
-            <Route path="/bank-accounts" element={<DashboardLayout />}>
-              <Route index element={<BankAccountsPage />} />
-            </Route>
-            <Route path="/vyaper-pos" element={<VyaperPOSPage />} />
-            <Route path="/delivery-challan" element={<DashboardLayout />}>
-              <Route index element={<DeliveryChallanPage />} />
-            </Route>
-            <Route path="/credit-note" element={<DashboardLayout />}>
-              <Route index element={<CreditNotePage />} />
-            </Route>
-            <Route path="/purchase-return-dr-note" element={<DashboardLayout />}>
-              <Route index element={<CreditNotePage kind="debit" />} />
-            </Route>
-            <Route path="/sale-order" element={<DashboardLayout />}>
-              <Route index element={<SaleOrdersPage />} />
-            </Route>
-            <Route path="/online-store" element={<DashboardLayout />}>
-              <Route index element={<OnlineStorePage />} />
-            </Route>
-            <Route path="/purchase-order" element={<DashboardLayout />}>
-              <Route index element={<PurchaseOrderPage />} />
-            </Route>
-            <Route path="/proforma-invoice" element={<DashboardLayout />}>
-              <Route index element={<SalesPage kind="proforma" />} />
-            </Route>
-            <Route path="/estimate-quotation" element={<DashboardLayout />}>
-              <Route index element={<SalesPage kind="estimate" />} />
-            </Route>
-            <Route path="/" element={<DashboardLayout />}>
+            <Route element={<DashboardLayout />}>
+              <Route path="settings" element={<SettingsRoute />} />
+              <Route path="google-profile-manager" element={<GoogleProfileManagerPage />} />
+              <Route path="sale/add" element={<AddSalePage />} />
+              <Route path="proforma/add" element={<AddSalePage kind="proforma" />} />
+              <Route path="estimate/add" element={<AddSalePage kind="estimate" />} />
+              <Route path="sale-order/add" element={<SaleOrderForm />} />
+              <Route path="delivery-challan/add" element={<DeliveryChallanForm />} />
+              <Route path="credit-note/add" element={<CreditNoteForm />} />
+              <Route path="purchase-return-dr-note/add" element={<CreditNoteForm kind="debit" />} />
+              <Route path="expenses/add" element={<ExpenseForm />} />
+              <Route path="purchase-order/add" element={<PurchaseOrderForm />} />
+              <Route path="bank-accounts/add" element={<BankAccountForm />} />
+              <Route path="bank-accounts" element={<BankAccountsPage />} />
+              <Route path="cheques" element={<ChequesPage />} />
+              <Route path="loan-accounts" element={<LoanAccountsPage />} />
+              <Route path="reports" element={<ReportsPage />} />
+              <Route path="vyaper-pos" element={<VyaperPOSPage />} />
+              <Route path="delivery-challan" element={<DeliveryChallanPage />} />
+              <Route path="credit-note" element={<CreditNotePage />} />
+              <Route path="purchase-return-dr-note" element={<CreditNotePage kind="debit" />} />
+              <Route path="sale-order" element={<SaleOrdersPage />} />
+              <Route path="online-store" element={<OnlineStorePage />} />
+              <Route path="purchase-order" element={<PurchaseOrderPage />} />
+              <Route path="proforma-invoice" element={<SalesPage kind="proforma" />} />
+              <Route path="estimate-quotation" element={<SalesPage kind="estimate" />} />
               <Route index element={<HomePage />} />
               <Route path="items" element={<ItemsPage />} />
               <Route path="parties" element={<PartiesPage />} />

@@ -463,7 +463,7 @@ export default function SettingsPage({ onClose, initialCategory = "General" }) {
   );
 
   return (
-    <main className="settings-screen">
+    <section className="settings-screen">
       <aside className="settings-sidebar">
         <header className="settings-sidebar-header">
           {searchOpen ? (
@@ -527,6 +527,6 @@ export default function SettingsPage({ onClose, initialCategory = "General" }) {
           </section>
         )}
       </section>
-    </main>
+    </section>
   );
 }

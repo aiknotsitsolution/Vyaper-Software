@@ -439,7 +439,7 @@ export function CreditNoteForm({ kind = "credit" }) {
   };
 
   return (
-    <main className="sale-entry-page">
+    <section className="sale-entry-page">
       <header className="sale-entry-tabs">
         <button type="button" className="sale-entry-tab" onClick={() => navigate(listRoute)}>
           {noteType} #{returnNumber} <X size={15} />
@@ -766,6 +766,6 @@ export function CreditNoteForm({ kind = "credit" }) {
           error={partyModalError}
         />
       )}
-    </main>
+    </section>
   );
 }

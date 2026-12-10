@@ -54,8 +54,7 @@ const menuItems = [
       "Payment-Out",
       "Expenses",
       "Purchase Order",
-      "Purchase Order",
-    "Purchase Return/Dr. Note",
+      "Purchase Return/Dr. Note",
     ],
   },
   {
@@ -148,6 +147,13 @@ function matchesActivePage(active, page) {
   return active === path || active.startsWith(`${path}/`);
 }
 
+function isMenuDefaultExpanded(item, active) {
+  const activeChild = item.children?.some((child) => matchesActivePage(active, child));
+  const expandedOnHome = active === "/" &&
+    ["Purchase & Expense", "Grow Your Business"].includes(item.name);
+  return Boolean(activeChild || expandedOnHome);
+}
+
 export default function Sidebar({ activePage, onNavigate, onClose, mobileNavOpen = false }) {
   const active = activePage || "Home";
   const [expandedMenus, setExpandedMenus] = useState(() => ({ active, groups: {} }));
@@ -175,13 +181,10 @@ export default function Sidebar({ activePage, onNavigate, onClose, mobileNavOpen
   const toggleMenu = (name) => {
     const currentGroups = expandedMenus.active === active ? expandedMenus.groups : {};
     const menuItem = menuItems.find((item) => item.name === name);
-    const defaultExpanded = menuItem?.children?.some((child) => matchesActivePage(active, child));
+    const defaultExpanded = menuItem ? isMenuDefaultExpanded(menuItem, active) : false;
     setExpandedMenus({
       active,
-      groups: {
-        ...currentGroups,
-        [name]: !(currentGroups[name] ?? Boolean(defaultExpanded)),
-      },
+      groups: { ...currentGroups, [name]: !(currentGroups[name] ?? defaultExpanded) },
     });
   };
 
@@ -244,8 +247,8 @@ export default function Sidebar({ activePage, onNavigate, onClose, mobileNavOpen
         {menuItems.map((item) => {
           const Icon = item.icon;
           const isActive = matchesActivePage(active, item.name);
-          const defaultExpanded = item.children?.some((child) => matchesActivePage(active, child));
-          const isExpanded = expanded[item.name] ?? Boolean(defaultExpanded);
+          const defaultExpanded = isMenuDefaultExpanded(item, active);
+          const isExpanded = expanded[item.name] ?? defaultExpanded;
 
           return (
             <div key={item.name}>

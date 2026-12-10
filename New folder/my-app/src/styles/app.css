@@ -651,6 +651,16 @@ button {
   flex: 1;
 }
 
+.dashboard > .settings-screen,
+.dashboard > .sale-entry-page,
+.dashboard > .expense-form-page,
+.dashboard > .purchase-order-entry-page,
+.dashboard > .pos-page {
+  min-height: 0;
+  height: auto;
+  flex: 1 1 0;
+}
+
 .sidebar {
   z-index: 1;
   display: flex;
@@ -15165,5 +15175,831 @@ button {
 
   .cash-adjust-dialog {
     width: min(350px, 100%);
+  }
+}
+
+.cheques-page {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  background: #d3dfe9;
+}
+
+.cheques-heading {
+  display: flex;
+  min-height: 47px;
+  flex: 0 0 47px;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 3px solid #d5e0e9;
+  background: #fff;
+  padding: 0 16px;
+}
+
+.cheques-heading h1 {
+  margin: 0;
+  color: #34445c;
+  font-size: 17px;
+}
+
+.cheques-heading > svg {
+  color: #69758b;
+}
+
+.cheques-panel {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  overflow: auto;
+  margin: 3px 4px 4px;
+  border: 1px solid #d5e0e9;
+  border-radius: 5px;
+  background: #fff;
+}
+
+.cheques-empty {
+  display: flex;
+  min-height: 420px;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 18px;
+  text-align: center;
+}
+
+.cheques-empty-illustration {
+  width: 116px;
+  height: 116px;
+  margin-bottom: 16px;
+}
+
+.cheques-empty h2 {
+  margin: 0 0 5px;
+  color: #394b65;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.cheques-empty p {
+  max-width: 240px;
+  margin: 0;
+  color: #8795aa;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+@media (max-width: 480px) {
+  .cheques-heading {
+    padding: 0 12px;
+  }
+
+  .cheques-empty {
+    min-height: 360px;
+  }
+}
+
+.loan-accounts-page {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  background: #d3dfe9;
+}
+
+.loan-accounts-panel {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  overflow: auto;
+  margin: 3px 4px 4px;
+  border: 1px solid #d5e0e9;
+  border-radius: 5px;
+  background: #fff;
+}
+
+.loan-accounts-empty {
+  display: flex;
+  min-height: 650px;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: 30px 24px;
+  text-align: center;
+}
+
+.loan-accounts-empty > header h1,
+.loan-account-list h1 {
+  margin: 0;
+  color: #394b65;
+  font-size: 19px;
+  font-weight: 600;
+}
+
+.loan-accounts-empty > header p,
+.loan-account-list > header p {
+  margin: 6px 0 0;
+  color: #79869a;
+  font-size: 13px;
+}
+
+.loan-bank-illustration {
+  width: min(360px, 100%);
+  height: 280px;
+  flex: 0 0 280px;
+}
+
+.loan-account-features {
+  display: grid;
+  width: min(100%, 1035px);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 23px;
+}
+
+.loan-account-feature {
+  display: flex;
+  min-width: 0;
+  min-height: 82px;
+  align-items: flex-start;
+  gap: 11px;
+  border: 1px solid #dfe5eb;
+  border-radius: 8px;
+  padding: 12px 15px;
+  text-align: left;
+}
+
+.loan-account-feature-icon {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  flex: 0 0 40px;
+  place-items: center;
+  border-radius: 50%;
+  background: #cde8ff;
+  color: #1687f5;
+}
+
+.loan-account-feature h3 {
+  margin: 0 0 4px;
+  color: #3c4d67;
+  font-size: 13px;
+}
+
+.loan-account-feature p {
+  margin: 0;
+  color: #7c899b;
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+.loan-account-add-button {
+  display: inline-flex;
+  min-height: 40px;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  border: 0;
+  border-radius: 24px;
+  background: #f21443;
+  padding: 0 18px;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.loan-account-add-button:hover {
+  background: #d90d38;
+}
+
+.loan-account-error {
+  margin: 10px 0 0;
+  color: #b42335;
+  font-size: 12px;
+}
+
+.loan-account-list {
+  padding: 0 22px;
+}
+
+.loan-account-list > header {
+  display: flex;
+  min-height: 82px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  border-bottom: 1px solid #e4e9ef;
+}
+
+.loan-account-row {
+  display: flex;
+  min-height: 72px;
+  align-items: center;
+  gap: 12px;
+  border-bottom: 1px solid #e7ebf0;
+  color: #3e4f68;
+  font-size: 13px;
+}
+
+.loan-account-row-icon {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  flex: 0 0 40px;
+  place-items: center;
+  border-radius: 50%;
+  background: #e8f4ff;
+  color: #1687f5;
+}
+
+.loan-account-row > div {
+  display: grid;
+  flex: 1;
+  gap: 5px;
+}
+
+.loan-account-row > div span {
+  color: #8793a4;
+  font-size: 11px;
+}
+
+.loan-account-backdrop {
+  position: fixed;
+  z-index: 80;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgb(0 0 0 / 48%);
+  padding: 16px;
+}
+
+.loan-account-dialog {
+  width: min(560px, 100%);
+  max-height: calc(100vh - 32px);
+  max-height: calc(100dvh - 32px);
+  overflow: auto;
+  border-radius: 4px;
+  background: #fff;
+  box-shadow: 0 8px 30px rgb(0 0 0 / 22%);
+}
+
+.loan-account-dialog > header {
+  display: flex;
+  min-height: 57px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 20px;
+}
+
+.loan-account-dialog > header h2 {
+  margin: 0;
+  color: #394b65;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.loan-account-dialog > header button {
+  display: grid;
+  width: 30px;
+  height: 30px;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: #c8c8c8;
+  color: #fff;
+}
+
+.loan-account-dialog form {
+  padding: 15px 28px 20px;
+}
+
+.loan-account-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-areas:
+    "account-name lender-bank"
+    "account-number description"
+    "current-balance balance-as-of"
+    "received-in ."
+    "interest-rate term-duration"
+    "processing-fee fee-paid-from";
+  gap: 24px 8px;
+}
+
+.loan-account-name-field {
+  grid-area: account-name;
+}
+
+.loan-account-lender-field {
+  grid-area: lender-bank;
+}
+
+.loan-account-number-field {
+  grid-area: account-number;
+}
+
+.loan-account-description-field {
+  grid-area: description;
+}
+
+.loan-account-balance-field {
+  grid-area: current-balance;
+}
+
+.loan-account-balance-date-field {
+  grid-area: balance-as-of;
+}
+
+.loan-account-received-field {
+  grid-area: received-in;
+}
+
+.loan-account-interest-field {
+  grid-area: interest-rate;
+}
+
+.loan-account-term-field {
+  grid-area: term-duration;
+}
+
+.loan-account-fee-field {
+  grid-area: processing-fee;
+}
+
+.loan-account-fee-source-field {
+  grid-area: fee-paid-from;
+}
+
+.loan-account-field {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+}
+
+.loan-account-field > input,
+.loan-account-field > select {
+  width: 100%;
+  height: 40px;
+  min-width: 0;
+  border: 1px solid #d2d2d2;
+  border-radius: 4px;
+  outline-color: #93c9ff;
+  background: #fff;
+  padding: 0 12px;
+  color: #394a62;
+  font: inherit;
+  font-size: 14px;
+}
+
+.loan-account-field > input::placeholder {
+  color: #7d8794;
+  opacity: 1;
+}
+
+.loan-account-field > span:not(.visually-hidden) {
+  position: absolute;
+  z-index: 1;
+  top: -7px;
+  left: 10px;
+  background: #fff;
+  padding: 0 4px;
+  color: #7a8698;
+  font-size: 11px;
+}
+
+.loan-account-select-field > input,
+.loan-account-select-field > select {
+  padding-top: 3px;
+}
+
+.loan-account-dialog form > footer {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 12px;
+}
+
+.loan-account-dialog form > footer button {
+  min-width: 66px;
+  height: 38px;
+  border: 0;
+  border-radius: 4px;
+  background: #1687f5;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.loan-account-dialog form > footer button:hover {
+  background: #0876e8;
+}
+
+@media (max-width: 760px) {
+  .loan-accounts-empty {
+    min-height: 670px;
+  }
+
+  .loan-account-features {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .loan-bank-illustration {
+    width: min(320px, 100%);
+    height: 240px;
+    flex-basis: 240px;
+  }
+}
+
+@media (max-width: 520px) {
+  .loan-accounts-empty {
+    padding: 24px 14px;
+  }
+
+  .loan-accounts-empty > header p {
+    max-width: 300px;
+    line-height: 1.4;
+  }
+
+  .loan-account-dialog form {
+    padding: 12px 16px 16px;
+  }
+
+  .loan-account-fields {
+    grid-template-columns: 1fr;
+    grid-template-areas: none;
+    gap: 18px;
+  }
+
+  .loan-account-fields > * {
+    grid-area: auto;
+  }
+
+  .loan-account-list {
+    padding: 0 14px;
+  }
+}
+
+.reports-page {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex: 1;
+  overflow: hidden;
+  background: #fff;
+  color: #394b65;
+}
+
+.reports-navigation {
+  width: 210px;
+  min-width: 0;
+  flex: 0 0 210px;
+  overflow-x: hidden;
+  overflow-y: scroll;
+  border-right: 1px solid #d5dce3;
+  background: #fff;
+  scrollbar-color: #a7a7a7 #f2f4f5;
+  scrollbar-gutter: stable;
+  scrollbar-width: auto;
+}
+
+.reports-navigation-group h2 {
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  margin: 0;
+  background: #eff8f6;
+  padding: 0 10px;
+  color: #657b7a;
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.reports-navigation-item {
+  position: relative;
+  display: block;
+  width: 100%;
+  min-height: 34px;
+  border: 0;
+  background: #fff;
+  padding: 7px 13px;
+  color: #384354;
+  font-size: 12px;
+  text-align: left;
+}
+
+.reports-navigation-item:hover {
+  background: #f3f5f7;
+}
+
+.reports-navigation-item[aria-current="page"] {
+  border-left: 3px solid #16a0e9;
+  background: #e6e7ea;
+  padding-left: 10px;
+}
+
+.reports-new-indicator {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin: 0 0 5px 3px;
+  border-radius: 50%;
+  background: #f21443;
+}
+
+.reports-workspace {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  overflow: hidden;
+  background: #fff;
+}
+
+.reports-selected-title {
+  min-height: 40px;
+  margin: 0;
+  border-bottom: 1px solid #e1e6eb;
+  padding: 10px 18px;
+  color: #34445c;
+  font-size: 16px;
+}
+
+.reports-toolbar {
+  display: flex;
+  min-height: 57px;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 18px;
+}
+
+.reports-period select {
+  width: 128px;
+  border: 0;
+  outline-color: #93c9ff;
+  background: #fff;
+  color: #3e5770;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.reports-date-range {
+  display: flex;
+  height: 34px;
+  align-items: center;
+  border: 1px solid #d4d8dc;
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.reports-date-range > span:first-child {
+  display: grid;
+  height: 100%;
+  place-items: center;
+  background: #aaa;
+  padding: 0 10px;
+  color: #fff;
+  font-size: 12px;
+}
+
+.reports-date-range > span:nth-of-type(2) {
+  padding: 0 8px;
+  color: #526074;
+  font-size: 12px;
+}
+
+.reports-date-range input {
+  width: 92px;
+  height: 100%;
+  border: 0;
+  outline-color: #93c9ff;
+  background: #fff;
+  padding: 0 5px;
+  color: #34445c;
+  font: inherit;
+  font-size: 12px;
+}
+
+.reports-firm select {
+  width: 190px;
+  height: 34px;
+  border: 1px solid #d4d8dc;
+  border-radius: 4px;
+  background: #fff;
+  padding: 0 10px;
+  color: #3e4c60;
+  font: inherit;
+  font-size: 12px;
+}
+
+.reports-export-actions {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  margin-left: auto;
+}
+
+.reports-export-actions button {
+  display: flex;
+  min-width: 44px;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  border: 0;
+  background: transparent;
+  color: #516077;
+}
+
+.reports-export-actions button span {
+  font-size: 10px;
+}
+
+.reports-cash-options {
+  display: flex;
+  min-height: 40px;
+  flex: 0 0 40px;
+  align-items: center;
+  gap: 24px;
+  padding: 0 20px;
+  color: #1bb7a5;
+  font-size: 13px;
+}
+
+.reports-cash-options label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: #576175;
+  font-size: 12px;
+}
+
+.reports-cash-options input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: #1687f5;
+}
+
+.reports-search {
+  display: flex;
+  width: 210px;
+  height: 31px;
+  flex: 0 0 31px;
+  align-items: center;
+  gap: 6px;
+  margin: 2px 18px 0;
+  border: 1px solid #d7dce0;
+  border-radius: 2px;
+  padding: 0 7px;
+  color: #a1aab5;
+}
+
+.reports-search input {
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  color: #34445c;
+  font: inherit;
+  font-size: 12px;
+}
+
+.reports-table-scroll {
+  min-width: 0;
+  min-height: 0;
+  flex: 1;
+  overflow: auto;
+  margin: 0 8px;
+}
+
+.reports-table {
+  width: 100%;
+  min-width: 820px;
+  height: 100%;
+  border-collapse: collapse;
+  table-layout: auto;
+}
+
+.reports-table th {
+  height: 39px;
+  border-right: 1px solid #d9dde1;
+  border-bottom: 1px solid #d9dde1;
+  background: #f4f5f6;
+  padding: 0 8px;
+  color: #69727c;
+  font-size: 11px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.reports-table th > span {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.reports-table th svg {
+  color: #77828c;
+}
+
+.reports-table tbody {
+  height: 100%;
+}
+
+.reports-table tbody tr {
+  height: 100%;
+}
+
+.reports-table tbody td {
+  color: #343a40;
+  font-size: 13px;
+  text-align: center;
+  vertical-align: middle;
+}
+
+.reports-cash-totals {
+  display: flex;
+  min-height: 41px;
+  flex: 0 0 41px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 0 20px;
+  font-size: 13px;
+}
+
+.reports-cash-totals span:first-child,
+.reports-cash-totals span:last-child {
+  color: #1bb7a5;
+}
+
+.reports-cash-totals span:nth-child(2) {
+  color: #f45b5b;
+}
+
+@media (max-width: 1100px) {
+  .reports-toolbar {
+    flex-wrap: wrap;
+  }
+
+  .reports-export-actions {
+    margin-left: auto;
+  }
+}
+
+@media (max-width: 650px) {
+  .reports-page {
+    flex-direction: column;
+  }
+
+  .reports-navigation {
+    width: 100%;
+    height: 175px;
+    flex: 0 0 175px;
+    border-right: 0;
+    border-bottom: 1px solid #d5dce3;
+  }
+
+  .reports-toolbar {
+    gap: 8px;
+    padding: 8px;
+  }
+
+  .reports-period select {
+    width: 115px;
+    font-size: 15px;
+  }
+
+  .reports-firm select {
+    width: 140px;
+  }
+
+  .reports-export-actions {
+    gap: 10px;
+  }
+
+  .reports-cash-options {
+    gap: 10px;
+    padding: 0 8px;
+    font-size: 11px;
+  }
+
+  .reports-search {
+    margin-right: 8px;
+    margin-left: 8px;
+  }
+
+  .reports-cash-totals {
+    gap: 8px;
+    padding: 0 8px;
+    font-size: 10px;
   }
 }

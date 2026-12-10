@@ -275,7 +275,7 @@ export function PurchaseOrderForm() {
   };
 
   return (
-    <main className="purchase-order-entry-page">
+    <section className="purchase-order-entry-page">
       <header className="purchase-order-entry-tabs">
         <button type="button" className="purchase-order-entry-tab" onClick={() => navigate("/purchase-order")}>
           Purchase Order #{orderNumber} <X size={15} />
@@ -557,6 +557,6 @@ export function PurchaseOrderForm() {
           </section>
         </div>
       )}
-    </main>
+    </section>
   );
 }

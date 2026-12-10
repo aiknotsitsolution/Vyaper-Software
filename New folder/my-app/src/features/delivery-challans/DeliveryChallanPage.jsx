@@ -166,7 +166,7 @@ export function DeliveryChallanForm() {
   };
 
   return (
-    <main className="sale-entry-page">
+    <section className="sale-entry-page">
       <header className="sale-entry-tabs">
         <button type="button" className="sale-entry-tab" onClick={() => navigate("/delivery-challan")}>
           Delivery Challan #{challanNumber} <X size={15} />
@@ -330,6 +330,6 @@ export function DeliveryChallanForm() {
           <button type="button" className="sale-save-button" onClick={saveChallan}>Save</button>
         </div>
       </footer>
-    </main>
+    </section>
   );
 }

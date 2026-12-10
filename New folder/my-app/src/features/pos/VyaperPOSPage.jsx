@@ -467,7 +467,7 @@ export default function VyaperPOSPage() {
   }, [handleKeyDown]);
 
   return (
-    <main className="pos-page">
+    <section className="pos-page">
       <header className="pos-tabs">
         <button type="button" className="pos-bill-tab" title="Close bill [Ctrl+W]" onClick={() => navigate("/sale-invoice")}>
           #{billNumber} <span>Ctrl+W</span><X size={14} />
@@ -677,6 +677,6 @@ export default function VyaperPOSPage() {
         {loyaltyPoints > 0 ? `Loyalty points: ${loyaltyPoints}` : ""}
         {remarks ? ` Remarks: ${remarks}` : ""}
       </span>
-    </main>
+    </section>
   );
 }
