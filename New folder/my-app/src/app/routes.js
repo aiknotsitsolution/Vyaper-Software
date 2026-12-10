@@ -22,6 +22,7 @@ const fixedRoutes = {
   Reports: "/reports",
   "Sync & Share": "/sync-share",
   "Import Items": "/import-items",
+  "Barcode Generator": "/barcode-generator",
   "Purchase Order": "/purchase-order",
   Expenses: "/expenses",
   Purchase: "/purchase",

@@ -16968,3 +16968,256 @@ button {
     margin: 18px 0;
   }
 }
+
+.barcode-generator-page {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex: 1;
+  overflow: hidden;
+  background: #f5f5f6;
+  color: #414858;
+}
+
+.barcode-generator-layout {
+  display: grid;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  flex: 1;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  overflow: hidden;
+}
+
+.barcode-generator-intro {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  background: #fff;
+  padding: 132px 24px 24px;
+  text-align: center;
+}
+
+.barcode-generator-copy h1 {
+  margin: 0;
+  color: #44495b;
+  font-size: 21px;
+  font-weight: 600;
+}
+
+.barcode-generator-copy p {
+  margin: 11px 0 0;
+  color: #8793a7;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.barcode-generator-illustration {
+  display: block;
+  width: min(360px, 72%);
+  height: auto;
+  margin-top: 58px;
+  overflow: visible;
+}
+
+.barcode-generator-settings {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  overflow: auto;
+  padding: 132px 32px 32px;
+  background: #f4f4f4;
+}
+
+.barcode-generator-settings > header {
+  text-align: center;
+}
+
+.barcode-generator-settings > header h2 {
+  margin: 0;
+  color: #354052;
+  font-size: 16px;
+  font-weight: 500;
+}
+
+.barcode-generator-settings > header p {
+  margin: 5px 0 0;
+  color: #8a96aa;
+  font-size: 13px;
+  font-style: italic;
+  line-height: 1.55;
+}
+
+.barcode-generator-settings fieldset {
+  width: min(430px, 100%);
+  min-width: 0;
+  border: 0;
+  padding: 0;
+}
+
+.barcode-generator-settings legend {
+  width: 100%;
+  margin: 0;
+  color: #34445c;
+  font-size: 13px;
+  font-weight: 500;
+  text-align: center;
+}
+
+.barcode-printer-type {
+  margin: 82px 0 0;
+}
+
+.barcode-radio-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  justify-items: center;
+  gap: 16px 24px;
+  margin-top: 16px;
+}
+
+.barcode-radio-options label {
+  display: inline-flex;
+  min-width: max-content;
+  align-items: center;
+  gap: 8px;
+  color: #8591a5;
+  font-size: 13px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.barcode-radio-options input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: #1687f5;
+}
+
+.barcode-label-size {
+  margin: 62px 0 0;
+}
+
+.barcode-label-size .barcode-radio-options {
+  column-gap: 18px;
+  row-gap: 14px;
+  margin-top: 17px;
+}
+
+.barcode-continue-button {
+  width: min(258px, 100%);
+  height: 40px;
+  flex: 0 0 auto;
+  margin-top: 72px;
+  border: 0;
+  border-radius: 22px;
+  background: #f21443;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.barcode-continue-button:hover {
+  background: #d90d38;
+}
+
+.barcode-generator-notice {
+  margin: 12px 0 0;
+  color: #bd3144;
+  font-size: 13px;
+  text-align: center;
+}
+
+@media (max-width: 1100px) {
+  .barcode-generator-page,
+  .barcode-generator-layout {
+    overflow: auto;
+  }
+
+  .barcode-generator-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .barcode-generator-intro {
+    min-height: 470px;
+    padding-top: 55px;
+  }
+
+  .barcode-generator-illustration {
+    width: min(320px, 72%);
+    margin-top: 28px;
+  }
+
+  .barcode-generator-settings {
+    min-height: 600px;
+    padding-top: 48px;
+  }
+
+  .barcode-printer-type {
+    margin-top: 54px;
+  }
+
+  .barcode-label-size {
+    margin-top: 42px;
+  }
+
+  .barcode-continue-button {
+    margin-top: 48px;
+  }
+}
+
+@media (max-width: 520px) {
+  .barcode-generator-intro {
+    min-height: 390px;
+    padding: 42px 14px 18px;
+  }
+
+  .barcode-generator-copy h1 {
+    font-size: 19px;
+  }
+
+  .barcode-generator-illustration {
+    width: min(280px, 82%);
+    margin-top: 22px;
+  }
+
+  .barcode-generator-settings {
+    min-height: 520px;
+    padding: 34px 16px 30px;
+  }
+
+  .barcode-generator-settings > header h2 {
+    font-size: 15px;
+  }
+
+  .barcode-desktop-break {
+    display: none;
+  }
+
+  .barcode-printer-type {
+    margin-top: 44px;
+  }
+
+  .barcode-radio-options {
+    column-gap: 6px;
+  }
+
+  .barcode-radio-options label {
+    gap: 6px;
+    font-size: 12px;
+  }
+
+  .barcode-label-size {
+    margin-top: 40px;
+  }
+
+  .barcode-label-size .barcode-radio-options {
+    justify-items: start;
+  }
+
+  .barcode-continue-button {
+    margin-top: 40px;
+  }
+}
