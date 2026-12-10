@@ -14,6 +14,7 @@ import {
   ChevronDown,
   ChevronRight,
   Lightbulb,
+  Menu,
   MessageCircle,
   MoreVertical,
   Plus,
@@ -289,6 +290,7 @@ function HomePage() {
 function DashboardLayout() {
   const location = useLocation();
   const navigate = useNavigate();
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
   const navigateToPage = (page) => {
     const options = page === "Settings"
@@ -297,11 +299,39 @@ function DashboardLayout() {
     navigate(getPagePath(page), options);
   };
 
+  const handleSidebarNavigate = (page) => {
+    setMobileNavOpen(false);
+    navigateToPage(page);
+  };
+
   return (
     <div className="app-layout">
-      <Sidebar activePage={location.pathname} onNavigate={navigateToPage} />
+      {mobileNavOpen && (
+        <button
+          className="mobile-nav-backdrop"
+          type="button"
+          aria-label="Close navigation menu"
+          onClick={() => setMobileNavOpen(false)}
+        />
+      )}
+      <Sidebar
+        activePage={location.pathname}
+        onNavigate={handleSidebarNavigate}
+        onClose={() => setMobileNavOpen(false)}
+        mobileNavOpen={mobileNavOpen}
+      />
       <main className="dashboard">
         <header className="topbar">
+          <button
+            className="mobile-nav-toggle"
+            type="button"
+            aria-label="Open navigation menu"
+            aria-controls="app-sidebar"
+            aria-expanded={mobileNavOpen}
+            onClick={() => setMobileNavOpen(true)}
+          >
+            <Menu size={20} />
+          </button>
           <label className="transaction-search">
             <Search size={19} aria-hidden="true" />
             <input type="search" placeholder="Search Transactions" aria-label="Search Transactions" />

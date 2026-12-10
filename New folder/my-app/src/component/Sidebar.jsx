@@ -142,7 +142,7 @@ const searchablePages = [
   ]),
 ];
 
-export default function Sidebar({ activePage, onNavigate }) {
+export default function Sidebar({ activePage, onNavigate, onClose, mobileNavOpen = false }) {
   const active = activePage || "Home";
   const [expanded, setExpanded] = useState({});
   const [searchOpen, setSearchOpen] = useState(false);
@@ -202,7 +202,17 @@ export default function Sidebar({ activePage, onNavigate }) {
   };
 
   return (
-    <aside className="sidebar-scroll-area w-[275px] shrink-0 h-screen bg-[#141426] text-white flex flex-col font-roboto overflow-y-auto">
+    <aside
+      id="app-sidebar"
+      className={`sidebar-scroll-area w-[275px] shrink-0 h-screen bg-[#141426] text-white flex flex-col font-roboto overflow-y-auto${mobileNavOpen ? " mobile-open" : ""}`}
+    >
+
+      <div className="mobile-sidebar-header">
+        <span>Menu</span>
+        <button type="button" aria-label="Close sidebar navigation" onClick={onClose}>
+          <X size={19} />
+        </button>
+      </div>
 
       {/* Search */}
       <div className="px-5 pt-5 pb-5">

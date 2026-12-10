@@ -9,7 +9,7 @@
 }
 
 body {
-  min-width: 360px;
+  min-width: 320px;
   min-height: 100vh;
   margin: 0;
 }
@@ -41,6 +41,20 @@ button {
   border-bottom: 1px solid #d5e0ea;
   background: #fff;
   padding: 0 10px 0 22px;
+}
+
+.mobile-nav-toggle,
+.mobile-nav-backdrop,
+.mobile-sidebar-header {
+  display: none;
+}
+
+.mobile-nav-toggle {
+  place-items: center;
+  border: 0;
+  border-radius: 6px;
+  background: #f0f4f8;
+  color: #475569;
 }
 
 .transaction-search {
@@ -8334,5 +8348,216 @@ button {
   .purchase-grand-total {
     flex-wrap: wrap;
     margin-left: 0;
+  }
+}
+
+@media (max-width: 900px) {
+  .app-layout {
+    position: relative;
+    display: block;
+    width: 100%;
+    height: 100vh;
+    height: 100dvh;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .app-layout > .sidebar-scroll-area {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 60;
+    width: min(275px, 85vw);
+    height: 100vh;
+    height: 100dvh;
+    max-height: 100dvh;
+    visibility: hidden;
+    transform: translateX(-102%);
+    transition: transform 180ms ease, visibility 0s linear 180ms;
+  }
+
+  .app-layout > .sidebar-scroll-area.mobile-open {
+    visibility: visible;
+    transform: translateX(0);
+    box-shadow: 6px 0 24px rgb(15 23 42 / 25%);
+    transition: transform 180ms ease;
+  }
+
+  .mobile-sidebar-header {
+    display: flex;
+    min-height: 48px;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid rgb(255 255 255 / 10%);
+    padding: 0 16px;
+    color: #fff;
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  .mobile-sidebar-header button {
+    display: grid;
+    width: 32px;
+    height: 32px;
+    place-items: center;
+    border: 0;
+    border-radius: 6px;
+    background: #292a4d;
+    color: #fff;
+  }
+
+  .mobile-nav-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 55;
+    display: block;
+    border: 0;
+    background: rgb(15 23 42 / 48%);
+  }
+
+  .dashboard {
+    width: 100%;
+    height: 100vh;
+    height: 100dvh;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .topbar {
+    gap: 8px;
+    padding-right: 10px;
+    padding-left: 10px;
+  }
+
+  .mobile-nav-toggle {
+    display: grid;
+    width: 36px;
+    height: 36px;
+    flex: 0 0 36px;
+  }
+
+  .transaction-search {
+    min-width: 0;
+    flex: 1;
+  }
+
+  .transaction-search input {
+    width: 100%;
+    min-width: 0;
+  }
+}
+
+@media (max-width: 600px) {
+  .topbar {
+    gap: 6px;
+  }
+
+  .topbar-actions {
+    flex: 0 0 auto;
+    gap: 4px;
+  }
+
+  .transaction-search {
+    overflow: hidden;
+  }
+
+  .transaction-search input {
+    width: 100%;
+    font-size: 11px;
+  }
+
+  .credit-note-page {
+    gap: 4px;
+    padding: 4px;
+  }
+
+  .credit-note-filter-panel {
+    min-height: 0;
+    gap: 6px;
+    padding: 8px;
+  }
+
+  .credit-note-filter-top {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: center;
+    gap: 6px;
+  }
+
+  .credit-period-select,
+  .credit-date-range,
+  .credit-firm-select {
+    width: 100%;
+    min-width: 0;
+    max-width: none;
+  }
+
+  .credit-period-select select {
+    width: 100%;
+    font-size: 12px;
+  }
+
+  .credit-date-range {
+    justify-content: flex-start;
+    font-size: 9px;
+  }
+
+  .credit-date-range > span:last-child {
+    overflow: hidden;
+    padding: 0 5px;
+    text-overflow: ellipsis;
+  }
+
+  .credit-date-range .credit-between-label {
+    padding: 0 5px;
+  }
+
+  .credit-date-range input {
+    width: 82px;
+    min-width: 0;
+    padding: 0 3px;
+    font-size: 9px;
+  }
+
+  .credit-firm-select select {
+    width: 100%;
+    font-size: 10px;
+  }
+
+  .credit-report-actions {
+    justify-self: end;
+    gap: 8px;
+    margin-left: 0;
+  }
+
+  .credit-type-select {
+    width: min(100%, 230px);
+  }
+
+  .credit-type-select select {
+    width: 100%;
+  }
+
+  .credit-note-toolbar {
+    gap: 6px;
+  }
+
+  .credit-search {
+    width: auto;
+    min-width: 0;
+    flex: 1;
+  }
+
+  .credit-add-button {
+    flex: 0 0 auto;
+    padding: 0 8px;
+    font-size: 10px;
+    white-space: nowrap;
+  }
+
+  .credit-note-totals {
+    gap: 8px;
+    font-size: 10px;
   }
 }
