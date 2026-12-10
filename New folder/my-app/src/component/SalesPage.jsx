@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import SystemCalculatorButton from "./SystemCalculatorButton";
 import {
   CalendarDays,
   Check,
@@ -394,7 +395,7 @@ export function AddSalePage({ kind = "sale" }) {
         </button>
         <span className="sale-entry-new-tab" aria-hidden="true"><Plus size={16} /></span>
         <div className="sale-entry-tools">
-          <button type="button" aria-label="Invoice calculator" title="Invoice calculator"><span>▦</span></button>
+          <SystemCalculatorButton label="Open calculator" />
           <button type="button" aria-label="Invoice settings" title="Invoice settings"><Settings size={18} /></button>
           <button type="button" aria-label="Close sale" title="Close sale" onClick={() => navigate(isProforma ? "/proforma-invoice" : isEstimate ? "/estimate-quotation" : "/sale-invoice")}><X size={19} /></button>
         </div>

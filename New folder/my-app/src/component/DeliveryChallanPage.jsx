@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import SystemCalculatorButton from "./SystemCalculatorButton";
 import {
   BadgeCheck,
   CalendarDays,
@@ -172,7 +173,7 @@ export function DeliveryChallanForm() {
         </button>
         <span className="sale-entry-new-tab" aria-hidden="true"><Plus size={16} /></span>
         <div className="sale-entry-tools">
-          <button type="button" aria-label="Challan calculator" title="Challan calculator"><span>▦</span></button>
+          <SystemCalculatorButton label="Open calculator" />
           <button type="button" aria-label="Challan settings" title="Challan settings"><Settings size={18} /></button>
           <button type="button" aria-label="Close delivery challan" title="Close delivery challan" onClick={() => navigate("/delivery-challan")}><X size={19} /></button>
         </div>

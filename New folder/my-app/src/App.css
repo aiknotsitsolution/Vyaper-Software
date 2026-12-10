@@ -5133,7 +5133,8 @@ button {
   padding: 0 12px;
 }
 
-.sale-entry-tools button {
+.sale-entry-tools button,
+.sale-entry-tools .system-calculator-button {
   display: grid;
   width: 22px;
   height: 28px;
@@ -5141,6 +5142,10 @@ button {
   border: 0;
   background: transparent;
   color: #7d8996;
+}
+
+.sale-entry-tools .system-calculator-button {
+  text-decoration: none;
 }
 
 .sale-entry-tools button span {
@@ -5796,7 +5801,8 @@ button {
   gap: 24px;
 }
 
-.payment-modal-tools button {
+.payment-modal-tools button,
+.payment-modal-tools .system-calculator-button {
   display: grid;
   width: 22px;
   height: 28px;
@@ -5804,6 +5810,10 @@ button {
   border: 0;
   background: transparent;
   color: #8290a0;
+}
+
+.payment-modal-tools .system-calculator-button {
+  text-decoration: none;
 }
 
 .payment-modal-tools button span {

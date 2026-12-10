@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import SystemCalculatorButton from "./SystemCalculatorButton";
 import {
   CalendarDays,
   Check,
@@ -337,7 +338,7 @@ function PaymentForm({ onClose, onSaved }) {
         <header className="payment-modal-heading">
           <h2 id="payment-modal-title">Payment-In</h2>
           <div className="payment-modal-tools">
-            <button type="button" aria-label="Calculator" title="Calculator"><span>▦</span></button>
+            <SystemCalculatorButton label="Open calculator" />
             <button type="button" aria-label="Payment settings" title="Payment settings"><Settings size={19} /></button>
             <button type="button" aria-label="Close payment" title="Close payment" onClick={onClose}><X size={20} /></button>
           </div>

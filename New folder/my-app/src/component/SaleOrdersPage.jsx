@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import SystemCalculatorButton from "./SystemCalculatorButton";
 import {
   CalendarDays,
   ChevronDown,
@@ -222,7 +223,7 @@ export function SaleOrderForm() {
         </button>
         <span className="sale-entry-new-tab" aria-hidden="true"><Plus size={16} /></span>
         <div className="sale-entry-tools">
-          <button type="button" aria-label="Order calculator" title="Order calculator"><span>▦</span></button>
+          <SystemCalculatorButton label="Open calculator" />
           <button type="button" aria-label="Order settings" title="Order settings"><Settings size={18} /></button>
           <button type="button" aria-label="Close sale order" title="Close sale order" onClick={() => navigate("/sale-order")}><X size={19} /></button>
         </div>
