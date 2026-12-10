@@ -16028,3 +16028,670 @@ button {
     font-size: 10px;
   }
 }
+
+.sync-share-page,
+.sync-add-user-page {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  overflow: hidden;
+  background: #fff;
+  color: #34445c;
+}
+
+.sync-share-heading {
+  display: flex;
+  min-height: 80px;
+  flex: 0 0 80px;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 10px solid #d5e0ea;
+  padding: 0 20px;
+}
+
+.sync-share-heading h1 {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+  color: #1f2937;
+  font-size: 22px;
+  font-weight: 500;
+}
+
+.sync-share-heading h1 svg {
+  color: #78849a;
+}
+
+.sync-share-intro-panel {
+  display: grid;
+  min-height: 0;
+  flex: 1;
+  place-items: center;
+  overflow: auto;
+  border: 10px solid #d5e0ea;
+  background: #fff;
+}
+
+.sync-share-intro-content {
+  display: flex;
+  width: min(100%, 760px);
+  flex-direction: column;
+  align-items: center;
+  padding: 22px 18px 30px;
+  text-align: center;
+}
+
+.sync-share-illustration {
+  display: block;
+  width: min(360px, 42vh);
+  min-width: 230px;
+  height: auto;
+  flex: 0 0 auto;
+}
+
+.sync-share-intro-content h2 {
+  margin: 1px 0 4px;
+  color: #34445c;
+  font-size: 21px;
+  font-weight: 600;
+}
+
+.sync-share-intro-content > p {
+  margin: 0;
+  color: #8c9bb3;
+  font-size: 16px;
+}
+
+.sync-share-carousel {
+  display: flex;
+  height: 45px;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+}
+
+.sync-share-carousel button {
+  display: grid;
+  width: 24px;
+  height: 30px;
+  place-items: center;
+  border: 0;
+  background: transparent;
+  color: #98a4b8;
+}
+
+.sync-share-carousel button:disabled {
+  cursor: default;
+}
+
+.sync-share-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #d9deea;
+}
+
+.sync-share-carousel button.sync-share-dot {
+  width: 5px;
+  height: 5px;
+  border: 0;
+  padding: 0;
+}
+
+.sync-share-dot.active {
+  width: 12px;
+  border-radius: 5px;
+  background: #98a4b8;
+}
+
+.sync-share-carousel button.sync-share-dot.active {
+  width: 12px;
+}
+
+.sync-enable-button {
+  width: min(410px, 100%);
+  height: 60px;
+  border: 0;
+  border-radius: 32px;
+  background: #f21443;
+  color: #fff;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.sync-enable-button:hover,
+.sync-add-users-button:hover {
+  background: #d90d38;
+}
+
+.sync-share-intro-content > small {
+  margin-top: 15px;
+  color: #7d8ca1;
+  font-size: 12px;
+}
+
+.sync-share-heading-actions {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.sync-refresh-button,
+.sync-linked-actions > button {
+  display: grid;
+  width: 42px;
+  height: 42px;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: #e4f2ff;
+  color: #1687f5;
+}
+
+.sync-add-users-button {
+  display: inline-flex;
+  min-width: 154px;
+  height: 50px;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  border: 0;
+  border-radius: 28px;
+  background: #f21443;
+  padding: 0 18px;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.sync-share-enabled-content {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  overflow: auto;
+  border: 4px solid #d5e0ea;
+  border-radius: 8px;
+}
+
+.sync-linked-number {
+  display: flex;
+  min-height: 94px;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid #eef0f3;
+  padding: 12px 14px;
+}
+
+.sync-linked-number > div:first-child {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.sync-linked-number span {
+  color: #8796ad;
+  font-size: 14px;
+}
+
+.sync-linked-number strong {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #29364d;
+  font-size: 16px;
+}
+
+.sync-linked-number strong svg {
+  box-sizing: content-box;
+  border-radius: 50%;
+  background: #c9fae7;
+  padding: 4px;
+  color: #00b985;
+}
+
+.sync-linked-actions {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.sync-linked-actions > button {
+  width: 52px;
+  height: 52px;
+}
+
+.sync-account-menu {
+  position: absolute;
+  z-index: 1;
+  top: 60px;
+  right: 0;
+  width: 220px;
+  border: 1px solid #e1e6eb;
+  border-radius: 6px;
+  background: #fff;
+  padding: 14px;
+  box-shadow: 0 6px 20px rgb(34 48 68 / 14%);
+  color: #59677c;
+  font-size: 13px;
+}
+
+.sync-next-step {
+  display: flex;
+  min-height: 94px;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 20px;
+  border-radius: 8px;
+  background: #e9687f;
+  padding: 14px 18px;
+  color: #fff;
+}
+
+.sync-next-step > svg {
+  box-sizing: content-box;
+  flex: 0 0 auto;
+  border-radius: 5px;
+  background: #f07867;
+  padding: 8px;
+  transform: rotate(9deg);
+}
+
+.sync-next-step > div {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.sync-next-step strong {
+  font-size: 16px;
+}
+
+.sync-next-step span {
+  font-size: 14px;
+}
+
+.sync-next-step > button {
+  display: grid;
+  width: 35px;
+  height: 35px;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 0;
+  background: transparent;
+  color: #fff;
+}
+
+.sync-inline-user {
+  min-height: 0;
+  flex: 1;
+}
+
+.sync-inline-user > h2,
+.sync-add-user-heading {
+  display: flex;
+  min-height: 74px;
+  align-items: center;
+  border-bottom: 1px solid #e5e7eb;
+  margin: 0;
+  padding: 0 16px;
+  color: #34445c;
+  font-size: 22px;
+  font-weight: 500;
+}
+
+.sync-inline-user > form {
+  display: flex;
+  align-items: flex-end;
+  gap: 26px;
+  padding: 20px 16px 30px;
+}
+
+.sync-inline-user > form h3,
+.sync-add-user-form > h2 {
+  position: absolute;
+  margin: 0;
+  color: #34445c;
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.sync-inline-user > form h3 {
+  top: 0;
+  left: 16px;
+  transform: translateY(-100%);
+}
+
+.sync-inline-user > form {
+  position: relative;
+  margin-top: 52px;
+}
+
+.sync-user-fields {
+  display: grid;
+  min-width: 0;
+  flex: 1;
+}
+
+.sync-user-fields.inline {
+  flex: 0 1 1260px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px;
+}
+
+.sync-user-fields label {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 7px;
+  color: #7d8ba1;
+  font-size: 14px;
+}
+
+.sync-user-fields label > span b {
+  color: #f21443;
+  font-weight: 500;
+}
+
+.sync-user-fields input,
+.sync-user-fields select {
+  width: 100%;
+  height: 42px;
+  border: 1px solid #cbd1dc;
+  border-radius: 7px;
+  outline-color: #1687f5;
+  background: #fff;
+  padding: 0 12px;
+  color: #34445c;
+  font: inherit;
+}
+
+.sync-user-fields select {
+  color: #8796ad;
+}
+
+.sync-user-contact small {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 2px;
+  color: #718198;
+  font-size: 12px;
+}
+
+.sync-user-contact small svg {
+  flex: 0 0 auto;
+}
+
+.sync-inline-user > form > button,
+.sync-add-user-form footer button {
+  height: 48px;
+  flex: 0 0 auto;
+  border: 0;
+  border-radius: 26px;
+  background: #f21443;
+  padding: 0 24px;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.sync-inline-user > form > button:disabled,
+.sync-add-user-form footer button:disabled {
+  background: #b7b9c9;
+  cursor: not-allowed;
+}
+
+.sync-add-user-heading {
+  min-height: 58px;
+  flex: 0 0 58px;
+  justify-content: space-between;
+  padding: 0 12px;
+}
+
+.sync-add-user-heading button {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  place-items: center;
+  border: 0;
+  background: transparent;
+  color: #8a96a9;
+}
+
+.sync-add-user-form {
+  position: relative;
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  padding: 18px 8px 0;
+}
+
+.sync-add-user-form > h2 {
+  position: static;
+  margin-bottom: 16px;
+  font-size: 16px;
+}
+
+.sync-user-fields.standalone {
+  align-self: stretch;
+  flex: 0 0 auto;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px;
+  max-width: 1140px;
+}
+
+.sync-user-fields.standalone label {
+  gap: 8px;
+}
+
+.sync-user-fields.standalone input,
+.sync-user-fields.standalone select {
+  height: 40px;
+}
+
+.sync-user-fields.standalone .sync-user-contact small {
+  margin-top: 1px;
+}
+
+.sync-add-user-rule {
+  margin-top: 24px;
+  border-bottom: 1px dashed #e1e5eb;
+}
+
+.sync-inline-user-rule {
+  margin: 0 16px;
+  border-bottom: 1px dashed #e1e5eb;
+}
+
+.sync-add-user-form footer {
+  display: flex;
+  min-height: 68px;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: flex-end;
+  margin: auto -8px 0;
+  border-top: 1px solid #f0f1f3;
+  padding: 0 18px;
+}
+
+.sync-add-user-form footer button {
+  height: 48px;
+  min-width: 94px;
+}
+
+.sync-add-user-message {
+  margin: 12px 0 0;
+  color: #bd3144;
+  font-size: 13px;
+}
+
+@media (max-width: 760px) {
+  .sync-share-heading {
+    min-height: 64px;
+    flex-basis: 64px;
+    padding: 0 12px;
+  }
+
+  .sync-share-heading h1 {
+    font-size: 18px;
+  }
+
+  .sync-share-heading-actions {
+    gap: 8px;
+  }
+
+  .sync-add-users-button {
+    min-width: 112px;
+    height: 42px;
+    padding: 0 12px;
+    font-size: 13px;
+  }
+
+  .sync-refresh-button {
+    width: 38px;
+    height: 38px;
+  }
+
+  .sync-share-intro-panel {
+    border-width: 6px;
+  }
+
+  .sync-share-illustration {
+    width: min(320px, 38vh);
+    min-width: 200px;
+  }
+
+  .sync-share-intro-content h2 {
+    font-size: 18px;
+  }
+
+  .sync-share-intro-content > p {
+    max-width: 450px;
+    font-size: 14px;
+  }
+
+  .sync-enable-button {
+    height: 50px;
+  }
+
+  .sync-share-enabled-content {
+    border-width: 3px;
+  }
+
+  .sync-inline-user > form {
+    flex-wrap: wrap;
+    gap: 16px;
+    padding: 22px 12px;
+    margin-top: 44px;
+  }
+
+  .sync-user-fields.inline {
+    flex: 1 1 100%;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+
+  .sync-user-fields.standalone {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+
+  .sync-inline-user > form > button {
+    margin-left: auto;
+  }
+}
+
+@media (max-width: 520px) {
+  .sync-share-heading {
+    min-height: 58px;
+    flex-basis: 58px;
+    padding: 0 8px;
+  }
+
+  .sync-share-heading h1 {
+    gap: 4px;
+    font-size: 16px;
+  }
+
+  .sync-share-heading h1 svg {
+    width: 18px;
+    height: 18px;
+  }
+
+  .sync-refresh-button {
+    width: 34px;
+    height: 34px;
+  }
+
+  .sync-add-users-button {
+    min-width: 96px;
+    height: 38px;
+    gap: 5px;
+    padding: 0 9px;
+    font-size: 12px;
+  }
+
+  .sync-next-step {
+    gap: 10px;
+    padding: 12px 10px;
+  }
+
+  .sync-next-step > svg {
+    width: 24px;
+    height: 24px;
+    padding: 6px;
+  }
+
+  .sync-next-step strong {
+    font-size: 14px;
+  }
+
+  .sync-next-step span {
+    font-size: 12px;
+  }
+
+  .sync-linked-number {
+    min-height: 78px;
+    padding: 10px;
+  }
+
+  .sync-linked-number span {
+    font-size: 12px;
+  }
+
+  .sync-linked-number strong {
+    font-size: 14px;
+  }
+
+  .sync-linked-actions > button {
+    width: 40px;
+    height: 40px;
+  }
+
+  .sync-inline-user > h2 {
+    min-height: 58px;
+    font-size: 19px;
+  }
+
+  .sync-inline-user > form {
+    align-items: stretch;
+  }
+
+  .sync-inline-user > form > button {
+    align-self: flex-end;
+  }
+
+  .sync-add-user-heading {
+    min-height: 50px;
+    flex-basis: 50px;
+    font-size: 19px;
+  }
+}

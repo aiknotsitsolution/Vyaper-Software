@@ -28,6 +28,7 @@ const CashInHandPage = lazy(() => import("@/features/banking/CashInHandPage"));
 const ChequesPage = lazy(() => import("@/features/banking/ChequesPage"));
 const LoanAccountsPage = lazy(() => import("@/features/banking/LoanAccountsPage"));
 const ReportsPage = lazy(() => import("@/features/reports/ReportsPage"));
+const SyncSharePage = lazy(() => import("@/features/integrations/SyncSharePage"));
 const ToastNotifications = lazy(() => import("@/shared/notifications/ToastNotifications"));
 const GoogleProfileManagerPage = lazy(() => import("@/features/integrations/GoogleProfileManagerPage"));
 
@@ -57,6 +58,7 @@ export default function App() {
               <Route path="cheques" element={<ChequesPage />} />
               <Route path="loan-accounts" element={<LoanAccountsPage />} />
               <Route path="reports" element={<ReportsPage />} />
+              <Route path="sync-share" element={<SyncSharePage />} />
               <Route path="vyaper-pos" element={<VyaperPOSPage />} />
               <Route path="delivery-challan" element={<DeliveryChallanPage />} />
               <Route path="credit-note" element={<CreditNotePage />} />

@@ -20,6 +20,7 @@ const fixedRoutes = {
   Cheques: "/cheques",
   "Loan Accounts": "/loan-accounts",
   Reports: "/reports",
+  "Sync & Share": "/sync-share",
   "Purchase Order": "/purchase-order",
   Expenses: "/expenses",
   Purchase: "/purchase",
