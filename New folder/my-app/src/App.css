@@ -2968,7 +2968,8 @@ button {
 .party-address-fields textarea,
 .party-shipping-fields textarea,
 .party-extra-fields input,
-.party-detailed-address input {
+.party-detailed-address input,
+.party-detailed-address select {
   width: 100%;
   height: 36px;
   border: 1px solid #d6dbe1;
@@ -3132,8 +3133,20 @@ button {
   gap: 8px;
 }
 
-.party-detailed-address input {
+.party-detailed-address input,
+.party-detailed-address select {
   height: 32px;
+}
+
+.party-modal-error,
+.party-storage-error {
+  margin: 10px 0 0;
+  color: #c62828;
+  font-size: 12px;
+}
+
+.party-storage-error {
+  padding: 0 20px;
 }
 
 .party-extra-fields {
@@ -5230,6 +5243,12 @@ button {
   gap: 20px;
 }
 
+.sale-party-picker {
+  position: relative;
+  z-index: 4;
+  flex: 0 0 228px;
+}
+
 .sale-customer-name,
 .sale-entry-customer > input {
   display: flex;
@@ -5260,6 +5279,77 @@ button {
 
 .sale-customer-name svg {
   flex: 0 0 auto;
+}
+
+.sale-party-dropdown {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  z-index: 12;
+  width: min(390px, calc(100vw - 32px));
+  max-height: 280px;
+  overflow: auto;
+  border: 1px solid #d5dbe3;
+  border-radius: 4px;
+  background: #fff;
+  box-shadow: 0 6px 18px rgb(34 50 75 / 18%);
+}
+
+.sale-party-dropdown-heading,
+.sale-party-option {
+  display: flex;
+  min-height: 40px;
+  align-items: center;
+  justify-content: space-between;
+  border: 0;
+  border-bottom: 1px solid #edf0f3;
+  padding: 0 12px;
+  color: #45546a;
+  font-size: 12px;
+}
+
+.sale-party-dropdown-heading {
+  background: #f8fafc;
+  color: #8994a4;
+  font-size: 11px;
+}
+
+.sale-party-dropdown-heading button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border: 0;
+  background: transparent;
+  color: #0876e8;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.sale-party-option {
+  width: 100%;
+  background: #fff;
+  text-align: left;
+}
+
+.sale-party-option:hover,
+.sale-party-option[aria-selected="true"] {
+  background: #eef6ff;
+}
+
+.sale-party-option span:last-child {
+  color: #78869a;
+}
+
+.sale-party-empty,
+.sale-party-storage-error {
+  margin: 0;
+  padding: 12px;
+  color: #8290a2;
+  font-size: 12px;
+}
+
+.sale-party-storage-error {
+  color: #c62828;
 }
 
 .sale-entry-customer > input {
@@ -5702,7 +5792,12 @@ button {
   }
 
   .sale-customer-name {
-    width: min(60%, 228px);
+    width: 100%;
+  }
+
+  .sale-party-picker {
+    flex: 0 1 60%;
+    min-width: 0;
   }
 
   .sale-entry-customer > input {

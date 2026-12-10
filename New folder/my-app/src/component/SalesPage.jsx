@@ -1,6 +1,8 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import SystemCalculatorButton from "./SystemCalculatorButton";
+import { PartyModal } from "./PartiesPage";
+import { initialParties, loadParties, saveParty as savePartyRecord } from "./partyStorage";
 import {
   CalendarDays,
   Check,
@@ -312,6 +314,18 @@ export function AddSalePage({ kind = "sale" }) {
   const [paymentMode, setPaymentMode] = useState("Cash");
   const [customer, setCustomer] = useState("");
   const [phone, setPhone] = useState("");
+  const [partyState, setPartyState] = useState(() => {
+    try {
+      return { parties: loadParties(), storageError: "" };
+    } catch (loadError) {
+      return { parties: initialParties, storageError: loadError.message };
+    }
+  });
+  const { parties, storageError: partyStorageError } = partyState;
+  const [partyMenuOpen, setPartyMenuOpen] = useState(false);
+  const [isAddPartyOpen, setIsAddPartyOpen] = useState(false);
+  const [partyModalError, setPartyModalError] = useState("");
+  const partyPickerRef = useRef(null);
   const [invoiceDate, setInvoiceDate] = useState(asDateInputValue(new Date()));
   const [stateOfSupply, setStateOfSupply] = useState("");
   const [rows, setRows] = useState(createInvoiceRows);
@@ -322,6 +336,14 @@ export function AddSalePage({ kind = "sale" }) {
   const [termsOpen, setTermsOpen] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
   const [error, setError] = useState("");
+
+  useEffect(() => {
+    const closePartyMenu = (event) => {
+      if (!partyPickerRef.current?.contains(event.target)) setPartyMenuOpen(false);
+    };
+    document.addEventListener("mousedown", closePartyMenu);
+    return () => document.removeEventListener("mousedown", closePartyMenu);
+  }, []);
 
   const rowTotals = rows.map((row) => {
     const subtotal = (Number(row.qty) || 0) * (Number(row.price) || 0);
@@ -336,11 +358,31 @@ export function AddSalePage({ kind = "sale" }) {
     (largest, invoice) => Math.max(largest, Number(invoice.number) || 0),
     0,
   ) + 1;
+  const visiblePartyOptions = parties.filter((party) =>
+    party.name.toLowerCase().includes(customer.trim().toLowerCase()) ||
+    (party.phone || "").includes(customer.trim()),
+  );
 
   const updateRow = (index, key, value) => {
     setRows((current) => current.map((row, rowIndex) =>
       rowIndex === index ? { ...row, [key]: value } : row,
     ));
+  };
+
+  const saveNewParty = (party, keepOpen) => {
+    try {
+      const result = savePartyRecord(party);
+      setPartyState({ parties: result.parties, storageError: "" });
+      setCustomer(result.newParty.name);
+      setPhone(result.newParty.phone || "");
+      setPartyModalError("");
+      if (!keepOpen) setIsAddPartyOpen(false);
+      return true;
+    } catch (saveError) {
+      setPartyState((previous) => ({ ...previous, storageError: saveError.message }));
+      setPartyModalError(saveError.message);
+      return false;
+    }
   };
 
   const saveInvoice = () => {
@@ -431,16 +473,62 @@ export function AddSalePage({ kind = "sale" }) {
 
       <div className="sale-entry-details">
         <div className={`sale-entry-customer${isProforma ? " proforma-customer" : ""}`}>
-          <label className="sale-customer-name">
-            <span className="visually-hidden">{isQuotation ? "Party" : "Search by name or phone"}</span>
-            <input
-              value={customer}
-              onChange={(event) => setCustomer(event.target.value)}
-              placeholder={isQuotation ? "Party *" : "Search by Name/Phone *"}
-              aria-label={isQuotation ? "Party" : "Customer name or phone"}
-            />
-            <ChevronDown size={17} />
-          </label>
+          <div className="sale-party-picker" ref={partyPickerRef}>
+            <label className="sale-customer-name">
+              <span className="visually-hidden">{isQuotation ? "Party" : "Search by name or phone"}</span>
+              <input
+                value={customer}
+                onFocus={() => setPartyMenuOpen(true)}
+                onChange={(event) => {
+                  setCustomer(event.target.value);
+                  setPartyMenuOpen(true);
+                }}
+                placeholder={isQuotation ? "Party *" : "Search by Name/Phone *"}
+                aria-label={isQuotation ? "Party" : "Customer name or phone"}
+                aria-expanded={partyMenuOpen}
+                aria-controls="sale-party-options"
+              />
+              <ChevronDown size={17} />
+            </label>
+            {partyMenuOpen && (
+              <div className="sale-party-dropdown" id="sale-party-options">
+                <div className="sale-party-dropdown-heading">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPartyModalError("");
+                      setIsAddPartyOpen(true);
+                      setPartyMenuOpen(false);
+                    }}
+                  >
+                    <Plus size={15} /> Add Party
+                  </button>
+                  <span>Party Balance</span>
+                </div>
+                {partyStorageError && <p className="sale-party-storage-error" role="alert">{partyStorageError}</p>}
+                {visiblePartyOptions.map((party) => (
+                  <button
+                    className="sale-party-option"
+                    key={party.id}
+                    type="button"
+                    role="option"
+                    aria-selected={customer === party.name}
+                    onClick={() => {
+                      setCustomer(party.name);
+                      setPhone(party.phone || "");
+                      setPartyMenuOpen(false);
+                    }}
+                  >
+                    <span>{party.name}</span>
+                    <span>{party.amount || "0.00"}</span>
+                  </button>
+                ))}
+                {visiblePartyOptions.length === 0 && (
+                  <p className="sale-party-empty">No parties found.</p>
+                )}
+              </div>
+            )}
+          </div>
           {!isQuotation && (
             <input
               type="tel"
@@ -614,6 +702,13 @@ export function AddSalePage({ kind = "sale" }) {
           <button type="button" className="sale-save-button" onClick={saveInvoice}>Save</button>
         </div>
       </footer>
+      {isAddPartyOpen && (
+        <PartyModal
+          onClose={() => setIsAddPartyOpen(false)}
+          onSave={saveNewParty}
+          error={partyModalError}
+        />
+      )}
     </main>
   );
 }

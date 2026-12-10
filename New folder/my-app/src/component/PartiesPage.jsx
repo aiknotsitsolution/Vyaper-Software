@@ -15,11 +15,7 @@ import {
   Settings,
   X,
 } from "lucide-react";
-
-const initialParties = [
-  { id: 1, name: "umar", amount: "0.00", phone: "", transactions: [] },
-  { id: 2, name: "Aditya jain", amount: "0.00", phone: "", transactions: [] },
-];
+import { initialParties, loadParties, saveParty as savePartyRecord } from "./partyStorage";
 
 const emptyParty = {
   name: "",
@@ -28,18 +24,29 @@ const emptyParty = {
   gstType: "Unregistered/Consumer",
   state: "",
   email: "",
-  billingAddress: "",
+  billingAddress: "India",
+  billingAddressLine1: "",
+  billingAddressLine2: "",
+  billingAddressCity: "",
+  billingAddressState: "",
+  billingAddressPincode: "",
   shippingAddress: "",
+  shippingAddressLine1: "",
+  shippingAddressLine2: "",
+  shippingAddressCity: "",
+  shippingAddressState: "",
+  shippingAddressPincode: "",
   creditLimit: "",
   openingBalance: "",
   creditPeriod: "",
 };
 
-function PartyModal({ onClose, onSave }) {
+export function PartyModal({ onClose, onSave, error = "" }) {
   const [party, setParty] = useState(emptyParty);
   const [activeTab, setActiveTab] = useState("GST & Address");
   const [showShippingAddress, setShowShippingAddress] = useState(false);
   const [showDetailedAddress, setShowDetailedAddress] = useState(false);
+  const [showShippingDetailedAddress, setShowShippingDetailedAddress] = useState(false);
   const formRef = useRef(null);
 
   const updateParty = (key, value) => {
@@ -48,14 +55,33 @@ function PartyModal({ onClose, onSave }) {
 
   const submit = (keepOpen = false) => {
     if (!formRef.current.reportValidity()) return;
-    onSave(party, keepOpen);
-    if (keepOpen) {
+    const saved = onSave(party, keepOpen);
+    if (keepOpen && saved !== false) {
       setParty(emptyParty);
       setActiveTab("GST & Address");
       setShowShippingAddress(false);
       setShowDetailedAddress(false);
+      setShowShippingDetailedAddress(false);
     }
   };
+
+  const renderDetailedAddress = (kind) => (
+    <div className="party-detailed-address">
+      {["Line1", "Line2", "City", "State", "Pincode"].map((field) => {
+        const key = `${kind}${field}`;
+        const label = field === "Line1" ? "Address Line 1" : field === "Line2" ? "Address Line 2" : field;
+        return (
+          <input
+            key={key}
+            placeholder={label}
+            aria-label={`${kind} ${label}`}
+            value={party[key]}
+            onChange={(event) => updateParty(key, event.target.value)}
+          />
+        );
+      })}
+    </div>
+  );
 
   return (
     <div
@@ -115,6 +141,7 @@ function PartyModal({ onClose, onSave }) {
               onChange={(event) => updateParty("phone", event.target.value)}
             />
           </div>
+          {error && <p className="party-modal-error" role="alert">{error}</p>}
 
           <div className="party-modal-tabs" role="tablist" aria-label="Party information">
             {["GST & Address", "Credit & Balance", "Additional Fields"].map((tab) => (
@@ -183,12 +210,7 @@ function PartyModal({ onClose, onSave }) {
                   <span aria-hidden="true">◉</span>
                   {showDetailedAddress ? "Hide Detailed Address" : "Show Detailed Address"}
                 </button>
-                {showDetailedAddress && (
-                  <div className="party-detailed-address">
-                    <input placeholder="City" aria-label="City" />
-                    <input placeholder="Pincode" aria-label="Pincode" />
-                  </div>
-                )}
+                {showDetailedAddress && renderDetailedAddress("billingAddress")}
               </div>
 
               <div className="party-shipping-fields">
@@ -198,15 +220,25 @@ function PartyModal({ onClose, onSave }) {
                     type="button"
                     onClick={() => setShowShippingAddress(true)}
                   >
-                    + Enable Shipping Address
+                    + Add New Address
                   </button>
                 ) : (
-                  <textarea
-                    placeholder="Shipping Address"
-                    aria-label="Shipping Address"
-                    value={party.shippingAddress}
-                    onChange={(event) => updateParty("shippingAddress", event.target.value)}
-                  />
+                  <>
+                    <textarea
+                      placeholder="Shipping Address"
+                      aria-label="Shipping Address"
+                      value={party.shippingAddress}
+                      onChange={(event) => updateParty("shippingAddress", event.target.value)}
+                    />
+                    <button
+                      className="party-detail-address-toggle"
+                      type="button"
+                      onClick={() => setShowShippingDetailedAddress((show) => !show)}
+                    >
+                      {showShippingDetailedAddress ? "Hide Detailed Address" : "Show Detailed Address"}
+                    </button>
+                    {showShippingDetailedAddress && renderDetailedAddress("shippingAddress")}
+                  </>
                 )}
               </div>
             </div>
@@ -285,11 +317,23 @@ function PartyModal({ onClose, onSave }) {
 }
 
 function PartiesPage() {
-  const [parties, setParties] = useState(initialParties);
-  const [selectedId, setSelectedId] = useState(initialParties[0].id);
+  const [partyState, setPartyState] = useState(() => {
+    try {
+      const parties = loadParties();
+      return { parties, selectedId: parties[0]?.id ?? null, storageError: "" };
+    } catch (loadError) {
+      return {
+        parties: initialParties,
+        selectedId: initialParties[0].id,
+        storageError: loadError.message,
+      };
+    }
+  });
+  const { parties, selectedId, storageError: partyStorageError } = partyState;
   const [search, setSearch] = useState("");
   const [transactionSearch, setTransactionSearch] = useState("");
   const [isAddPartyOpen, setIsAddPartyOpen] = useState(false);
+  const [partyModalError, setPartyModalError] = useState("");
 
   const visibleParties = useMemo(
     () => parties.filter((party) => party.name.toLowerCase().includes(search.toLowerCase())),
@@ -298,15 +342,21 @@ function PartiesPage() {
   const selectedParty = parties.find((party) => party.id === selectedId);
 
   const saveParty = (party, keepOpen) => {
-    const newParty = {
-      ...party,
-      id: Date.now(),
-      amount: "0.00",
-      transactions: [],
-    };
-    setParties((previous) => [...previous, newParty]);
-    setSelectedId(newParty.id);
-    if (!keepOpen) setIsAddPartyOpen(false);
+    try {
+      const result = savePartyRecord(party);
+      setPartyState((previous) => ({
+        ...previous,
+        parties: result.parties,
+        selectedId: result.newParty.id,
+        storageError: "",
+      }));
+      setPartyModalError("");
+      if (!keepOpen) setIsAddPartyOpen(false);
+      return true;
+    } catch (saveError) {
+      setPartyModalError(saveError.message);
+      return false;
+    }
   };
 
   return (
@@ -316,7 +366,7 @@ function PartiesPage() {
           Parties <ChevronDown size={17} />
         </button>
         <div className="parties-header-actions">
-          <button className="add-party-button" onClick={() => setIsAddPartyOpen(true)}>
+          <button className="add-party-button" onClick={() => { setPartyModalError(""); setIsAddPartyOpen(true); }}>
             <Plus size={17} /> Add Party
           </button>
           <button className="party-header-icon" aria-label="Party settings"><Settings size={19} /></button>
@@ -324,6 +374,7 @@ function PartiesPage() {
         </div>
       </header>
 
+      {partyStorageError && <p className="party-storage-error" role="alert">{partyStorageError}</p>}
       <div className="parties-workspace">
         <aside className="party-list-panel">
           <label className="party-list-search">
@@ -345,7 +396,7 @@ function PartiesPage() {
               <button
                 className={`party-list-row${selectedId === party.id ? " selected" : ""}`}
                 key={party.id}
-                onClick={() => setSelectedId(party.id)}
+                onClick={() => setPartyState((previous) => ({ ...previous, selectedId: party.id }))}
               >
                 <span>{party.name}</span>
                 <span>{party.amount}</span>
@@ -416,6 +467,7 @@ function PartiesPage() {
         <PartyModal
           onClose={() => setIsAddPartyOpen(false)}
           onSave={saveParty}
+          error={partyModalError}
         />
       )}
     </div>
