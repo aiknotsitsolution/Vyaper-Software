@@ -33,6 +33,7 @@ import SaleOrdersPage, { SaleOrderForm } from "./component/SaleOrdersPage";
 import OnlineStorePage from "./component/OnlineStorePage";
 import DeliveryChallanPage, { DeliveryChallanForm } from "./component/DeliveryChallanPage";
 import CreditNotePage, { CreditNoteForm } from "./component/CreditNotePage";
+import VyaperPOSPage from "./component/VyaperPOSPage";
 import { getPagePath } from "./routes";
 import "./App.css";
 
@@ -389,6 +390,7 @@ function App() {
         <Route path="/sale-order/add" element={<SaleOrderForm />} />
         <Route path="/delivery-challan/add" element={<DeliveryChallanForm />} />
         <Route path="/credit-note/add" element={<CreditNoteForm />} />
+        <Route path="/vyaper-pos" element={<VyaperPOSPage />} />
         <Route path="/delivery-challan" element={<DashboardLayout />}>
           <Route index element={<DeliveryChallanPage />} />
         </Route>

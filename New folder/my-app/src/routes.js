@@ -18,6 +18,7 @@ const fixedRoutes = {
   "Add Delivery Challan": "/delivery-challan/add",
   "Sale Return/ Credit Note": "/credit-note",
   "Credit Note": "/credit-note",
+  "Vyaper POS": "/vyaper-pos",
   "Party details": "/parties",
   "Whatsapp connect": "/whatsapp-connect",
   "Whatsapp Connect": "/whatsapp-connect",
