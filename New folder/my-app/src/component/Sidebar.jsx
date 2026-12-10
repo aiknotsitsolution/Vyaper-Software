@@ -35,7 +35,7 @@ const menuItems = [
     name: "Sale",
     icon: Receipt,
     children: [
-      "Sale Invoice",
+      "Sale Invoices",
       "Estimate/Quotation",
       "Proforma Invoice",
       "Payment-In",
@@ -119,7 +119,7 @@ const menuItems = [
 ];
 
 const suggestedPages = [
-  { label: "Sale Invoices", page: "Sale" },
+  { label: "Sale Invoices", page: "Sale Invoices" },
   { label: "Party Details (Party listing page)", page: "Parties" },
   { label: "Item Details (Item Listing page)", page: "Items" },
   { label: "Settings", page: "Settings" },

@@ -26,6 +26,7 @@ import PartiesPage from "./component/PartiesPage";
 import WhatsAppConnectPage from "./component/WhatsAppConnectPage";
 import VyaparNetworkPage from "./component/VyaparNetworkPage";
 import PurchasePage from "./component/PurchasePage";
+import SalesPage, { AddSalePage } from "./component/SalesPage";
 import { getPagePath } from "./routes";
 import "./App.css";
 
@@ -301,7 +302,10 @@ function DashboardLayout() {
             <input type="search" placeholder="Search Transactions" aria-label="Search Transactions" />
           </label>
           <div className="topbar-actions">
-            <button className="action-button sale-button">
+            <button
+              className="action-button sale-button"
+              onClick={() => navigateToPage("Add Sale")}
+            >
               <Plus size={16} strokeWidth={3} />
               Add Sale
             </button>
@@ -344,6 +348,15 @@ function App() {
     <BrowserRouter>
       <Routes>
         <Route path="/settings" element={<SettingsRoute />} />
+        <Route path="/sale/add" element={<AddSalePage />} />
+        <Route path="/proforma/add" element={<AddSalePage kind="proforma" />} />
+        <Route path="/estimate/add" element={<AddSalePage kind="estimate" />} />
+        <Route path="/proforma-invoice" element={<DashboardLayout />}>
+          <Route index element={<SalesPage kind="proforma" />} />
+        </Route>
+        <Route path="/estimate-quotation" element={<DashboardLayout />}>
+          <Route index element={<SalesPage kind="estimate" />} />
+        </Route>
         <Route path="/" element={<DashboardLayout />}>
           <Route index element={<HomePage />} />
           <Route path="items" element={<ItemsPage />} />
@@ -351,6 +364,7 @@ function App() {
           <Route path="whatsapp-connect" element={<WhatsAppConnectPage />} />
           <Route path="vyapar-network" element={<VyaparNetworkPage />} />
           <Route path="purchase" element={<PurchasePage />} />
+          <Route path="sale-invoice" element={<SalesPage />} />
           <Route path="*" element={<HomePage />} />
         </Route>
       </Routes>
