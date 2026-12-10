@@ -21,6 +21,7 @@ const fixedRoutes = {
   "Loan Accounts": "/loan-accounts",
   Reports: "/reports",
   "Sync & Share": "/sync-share",
+  "Import Items": "/import-items",
   "Purchase Order": "/purchase-order",
   Expenses: "/expenses",
   Purchase: "/purchase",
