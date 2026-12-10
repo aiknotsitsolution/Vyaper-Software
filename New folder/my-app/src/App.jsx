@@ -416,7 +416,7 @@ function App() {
             <Route path="/purchase-return-dr-note/add" element={<CreditNoteForm kind="debit" />} />
             <Route path="/expenses/add" element={<ExpenseForm />} />
             <Route path="/purchase-order/add" element={<PurchaseOrderForm />} />
-            <Route path="/bank-accounts/add" element={<DashboardLayout hideSidebar />}>
+            <Route path="/bank-accounts/add" element={<DashboardLayout />}>
               <Route index element={<BankAccountForm />} />
             </Route>
             <Route path="/bank-accounts" element={<DashboardLayout />}>

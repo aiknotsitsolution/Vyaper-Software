@@ -149,6 +149,10 @@ export default function Sidebar({ activePage, onNavigate, onClose, mobileNavOpen
   const [searchQuery, setSearchQuery] = useState("");
   const [highlightedIndex, setHighlightedIndex] = useState(0);
   const searchInputRef = useRef(null);
+  const isCurrentPage = (page) => {
+    const path = getPagePath(page);
+    return active === path || active.startsWith(`${path}/`);
+  };
 
   useEffect(() => {
     const handleShortcut = (event) => {
@@ -228,9 +232,9 @@ export default function Sidebar({ activePage, onNavigate, onClose, mobileNavOpen
       <nav className="flex-1">
         {menuItems.map((item) => {
           const Icon = item.icon;
-          const isActive = active === getPagePath(item.name);
+          const isActive = isCurrentPage(item.name);
           const isExpanded = expanded[item.name] ||
-            item.children?.some((child) => getPagePath(child) === active);
+            item.children?.some((child) => isCurrentPage(child));
 
           return (
             <div key={item.name}>
@@ -266,7 +270,7 @@ export default function Sidebar({ activePage, onNavigate, onClose, mobileNavOpen
               {item.children && isExpanded && (
                 <div className="bg-[#101020] py-1">
                   {item.children.map((child, index) => {
-                    const isChildActive = active === getPagePath(child);
+                    const isChildActive = isCurrentPage(child);
                     return (
                       <div
                         key={`${item.name}-${index}`}
