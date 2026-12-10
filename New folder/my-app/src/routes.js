@@ -24,6 +24,7 @@ const fixedRoutes = {
   "Sale Return/ Credit Note": "/credit-note",
   "Credit Note": "/credit-note",
   "Purchase Return/Dr. Note": "/purchase-return-dr-note",
+  "Google Profile Manager": "/google-profile-manager",
   "Vyaper POS": "/vyaper-pos",
   "Party details": "/parties",
   "Whatsapp connect": "/whatsapp-connect",

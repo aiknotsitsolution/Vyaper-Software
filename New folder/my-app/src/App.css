@@ -8207,22 +8207,30 @@ button {
   font-size: 11px;
 }
 
-.credit-note-description {
-  position: relative;
+.credit-note-description-toggle {
   width: 148px;
-  min-height: 40px;
-  overflow: hidden;
-  cursor: text;
+  cursor: pointer;
 }
 
-.credit-note-description input {
-  position: absolute;
-  inset: 0;
+.credit-note-description-field {
+  display: grid;
+  width: min(360px, 100%);
+  gap: 5px;
+  color: #788496;
+  font-size: 11px;
+}
+
+.credit-note-description-field textarea {
   width: 100%;
-  border: 0;
-  background: transparent;
-  opacity: 0;
-  cursor: text;
+  min-height: 90px;
+  border: 1px solid #d2d7dd;
+  border-radius: 4px;
+  background: #fff;
+  padding: 8px;
+  color: #3d4a5e;
+  font: inherit;
+  font-size: 12px;
+  resize: vertical;
 }
 
 .credit-note-party-picker {
@@ -8305,24 +8313,47 @@ button {
 }
 
 .debit-note-summary {
-  grid-template-columns: minmax(220px, 1fr) minmax(320px, 440px) minmax(300px, auto);
+  grid-template-columns: minmax(0, 30.3%) minmax(440px, 512px) minmax(300px, 1fr);
   gap: 24px;
+}
+
+.debit-note-summary .sale-entry-grand-total {
+  justify-content: flex-end;
+  gap: 32px;
+}
+
+.debit-note-summary .sale-entry-grand-total output {
+  width: 236px;
 }
 
 .debit-note-payment {
   display: flex;
-  width: min(440px, 100%);
+  width: min(512px, 100%);
   flex-direction: column;
   gap: 10px;
 }
 
+.debit-note-payment .sale-extra-button {
+  width: 186px;
+}
+
+.debit-note-payment--collapsed {
+  width: 186px;
+}
+
+.debit-note-payment .credit-note-description-field {
+  width: min(424px, 100%);
+}
+
 .debit-note-payment-card {
   display: grid;
-  gap: 10px;
+  gap: 20px;
+  max-height: 344px;
+  overflow-y: auto;
   border: 1px solid #dfe4ea;
   border-radius: 5px;
   background: #fff;
-  padding: 12px;
+  padding: 16px 54px 16px 30px;
 }
 
 .debit-note-payment-card h2 {
@@ -8334,7 +8365,7 @@ button {
 
 .debit-note-payment-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(90px, 130px) 26px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 26px;
   align-items: center;
   gap: 7px;
 }
@@ -8344,11 +8375,31 @@ button {
 .debit-note-reference input {
   width: 100%;
   min-width: 0;
-  height: 35px;
+  height: 43px;
   border: 1px solid #d2d7dd;
   border-radius: 4px;
   background: #fff;
   padding: 0 8px;
+  color: #3d4a5e;
+  font: inherit;
+  font-size: 12px;
+}
+
+.debit-note-payment-type {
+  position: relative;
+  display: grid;
+  min-width: 0;
+  gap: 3px;
+  color: #7c8797;
+  font-size: 10px;
+}
+
+.debit-note-payment-type select {
+  height: 50px;
+  border: 1px solid #d2d7dd;
+  border-radius: 5px;
+  background: #fff;
+  padding: 0 12px;
   color: #3d4a5e;
   font: inherit;
   font-size: 12px;
@@ -8365,12 +8416,8 @@ button {
 }
 
 .debit-note-reference {
-  display: grid;
-  grid-template-columns: 90px minmax(0, 1fr);
-  align-items: center;
-  gap: 8px;
-  color: #7c8797;
-  font-size: 11px;
+  display: block;
+  width: 185px;
 }
 
 .debit-note-payment-footer {
@@ -8430,6 +8477,12 @@ button {
   .debit-note-summary {
     grid-template-columns: minmax(220px, 1fr) minmax(300px, 440px);
   }
+
+  .debit-note-summary .sale-entry-grand-total {
+    justify-content: flex-start;
+    gap: 13px;
+    margin-right: 0;
+  }
 }
 
 @media (max-width: 560px) {
@@ -8486,6 +8539,17 @@ button {
     grid-template-columns: minmax(0, 1fr);
   }
 
+  .credit-note-party-picker {
+    flex: 0 0 calc(60% - 4px);
+    min-width: 0;
+  }
+
+  .credit-note-party-picker + input {
+    flex: 0 0 calc(40% - 4px);
+    width: calc(40% - 4px);
+    min-width: 0;
+  }
+
   .credit-note-payment {
     width: 100%;
     max-width: 200px;
@@ -8500,8 +8564,20 @@ button {
     max-width: none;
   }
 
+  .debit-note-payment--collapsed {
+    width: 100%;
+  }
+
   .debit-note-payment-row {
-    grid-template-columns: minmax(0, 1fr) minmax(78px, 110px) 24px;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 24px;
+  }
+
+  .debit-note-payment-card {
+    padding: 12px;
+  }
+
+  .debit-note-reference {
+    width: min(185px, 100%);
   }
 }
 
@@ -13054,5 +13130,429 @@ button {
 
   .purchase-bank-dialog > header {
     padding: 0 14px;
+  }
+}
+
+.google-profile-page {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  overflow: hidden;
+  background: #fff;
+  color: #33445d;
+}
+
+.google-profile-header {
+  display: flex;
+  min-height: 58px;
+  flex: 0 0 58px;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid #dfe4ea;
+  background: #fff;
+  padding: 0 14px;
+}
+
+.google-profile-header h1 {
+  margin: 0;
+  color: #33445d;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.google-profile-header button {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #7e8998;
+}
+
+.google-profile-header button:hover {
+  background: #f1f5f9;
+}
+
+.google-profile-layout {
+  display: grid;
+  min-height: 0;
+  flex: 1;
+  grid-template-columns: minmax(0, 45%) minmax(0, 55%);
+  overflow: auto;
+}
+
+.google-profile-visual {
+  display: grid;
+  min-width: 0;
+  min-height: 0;
+  place-items: center;
+  background: #b9d3e9;
+  padding: 30px;
+}
+
+.google-profile-phone {
+  position: relative;
+  width: 285px;
+  height: min(510px, calc(100% - 8px));
+  min-height: 420px;
+  border: 11px solid #f7f8fa;
+  border-radius: 43px;
+  background: #fff;
+  box-shadow: 0 5px 16px rgb(46 73 99 / 10%);
+  padding: 17px 11px 12px;
+}
+
+.google-profile-phone-speaker {
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  width: 49px;
+  height: 5px;
+  border-radius: 5px;
+  background: #f0f1f3;
+  transform: translateX(-50%);
+}
+
+.google-profile-phone-screen {
+  height: 100%;
+  overflow: hidden;
+  border-radius: 29px;
+  background: linear-gradient(#fff, #fbfcfe);
+  padding: 26px 8px 10px;
+}
+
+.google-profile-wordmark {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 15px;
+  font-family: Arial, sans-serif;
+  font-size: 27px;
+  font-weight: 600;
+  letter-spacing: -1.6px;
+}
+
+.google-profile-wordmark span:nth-child(1),
+.google-profile-wordmark span:nth-child(4) {
+  color: #4285f4;
+}
+
+.google-profile-wordmark span:nth-child(2),
+.google-profile-wordmark span:nth-child(6) {
+  color: #ea4335;
+}
+
+.google-profile-wordmark span:nth-child(3) {
+  color: #fbbc05;
+}
+
+.google-profile-wordmark span:nth-child(5) {
+  color: #34a853;
+}
+
+.google-profile-search {
+  overflow: hidden;
+  border-radius: 24px;
+  background: #f7f8fa;
+  padding: 9px 13px;
+  color: #454b54;
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.google-profile-business-card {
+  position: relative;
+  min-height: 258px;
+  margin-top: 15px;
+  border: 1px solid #e8ebef;
+  border-radius: 15px;
+  background: #fff;
+  padding: 19px 14px 14px;
+  box-shadow: 0 2px 6px rgb(38 54 74 / 4%);
+}
+
+.google-profile-business-card h2 {
+  max-width: 145px;
+  margin: 0 0 7px;
+  color: #42474d;
+  font-size: 18px;
+  line-height: 1.16;
+}
+
+.google-profile-business-card > p {
+  max-width: 128px;
+  margin: 0 0 13px;
+  color: #60656c;
+  font-size: 11px;
+  line-height: 1.35;
+}
+
+.google-profile-shop-art {
+  position: absolute;
+  top: 25px;
+  right: 12px;
+  width: 95px;
+  height: 88px;
+  color: #4285f4;
+}
+
+.google-profile-star {
+  position: absolute;
+  top: 0;
+  right: 8px;
+  z-index: 1;
+  color: #fbbc04;
+  stroke: #fbbc04;
+}
+
+.google-profile-pin {
+  position: absolute;
+  top: 28px;
+  left: 5px;
+  z-index: 2;
+  color: #ea4335;
+  stroke: #d93025;
+}
+
+.google-profile-store {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  color: #4285f4;
+  stroke-width: 1.4;
+}
+
+.google-profile-detail {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 9px;
+  border-top: 1px solid #edf0f3;
+  padding-top: 8px;
+  color: #454b54;
+  font-size: 10px;
+  line-height: 1.3;
+}
+
+.google-profile-detail svg {
+  flex: 0 0 auto;
+  color: #4285f4;
+}
+
+.google-profile-content {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: center;
+  background: #fff;
+  padding: 42px 46px;
+}
+
+.google-profile-copy {
+  width: min(100%, 500px);
+}
+
+.google-profile-copy h2 {
+  margin: 0;
+  color: #33445d;
+  font-size: clamp(24px, 2.2vw, 30px);
+  font-weight: 700;
+  line-height: 1.22;
+}
+
+.google-profile-copy h2 span {
+  color: #ea4335;
+}
+
+.google-profile-intro {
+  max-width: 390px;
+  margin: 18px 0 33px;
+  color: #63728a;
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.google-profile-benefits {
+  display: grid;
+  gap: 21px;
+  margin: 0 0 37px;
+  padding: 0;
+  list-style: none;
+}
+
+.google-profile-benefits li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #46566e;
+  font-size: 13px;
+}
+
+.google-profile-benefits svg {
+  display: grid;
+  width: 21px;
+  height: 21px;
+  flex: 0 0 21px;
+  border-radius: 50%;
+  background: #0785f6;
+  padding: 4px;
+  color: #fff;
+  stroke-width: 3;
+}
+
+.google-profile-signin {
+  display: flex;
+  width: min(100%, 335px);
+  min-height: 45px;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  border: 0;
+  border-radius: 24px;
+  background: #ed4337;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.google-profile-signin:hover {
+  background: #d93b31;
+}
+
+.google-profile-signin > span {
+  font-family: Arial, sans-serif;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.google-profile-signin-message {
+  max-width: 400px;
+  margin: 12px 0 0;
+  color: #a33b34;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+@media (max-width: 800px) {
+  .google-profile-layout {
+    grid-template-columns: minmax(0, 42%) minmax(0, 58%);
+  }
+
+  .google-profile-visual {
+    padding: 22px;
+  }
+
+  .google-profile-phone {
+    width: min(285px, 100%);
+  }
+
+  .google-profile-content {
+    padding: 32px 26px;
+  }
+}
+
+@media (max-width: 600px) {
+  .google-profile-header {
+    min-height: 52px;
+    flex-basis: 52px;
+    padding: 0 12px;
+  }
+
+  .google-profile-header h1 {
+    font-size: 16px;
+  }
+
+  .google-profile-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .google-profile-visual {
+    min-height: 320px;
+    padding: 18px;
+  }
+
+  .google-profile-phone {
+    width: 190px;
+    height: 282px;
+    min-height: 0;
+    border-width: 8px;
+    border-radius: 32px;
+    padding: 13px 8px 8px;
+  }
+
+  .google-profile-phone-screen {
+    border-radius: 22px;
+    padding: 21px 6px 8px;
+  }
+
+  .google-profile-wordmark {
+    margin-bottom: 8px;
+    font-size: 20px;
+  }
+
+  .google-profile-search {
+    padding: 6px 9px;
+    font-size: 9px;
+  }
+
+  .google-profile-business-card {
+    min-height: 176px;
+    margin-top: 8px;
+    border-radius: 10px;
+    padding: 12px 9px 8px;
+  }
+
+  .google-profile-business-card h2 {
+    max-width: 100px;
+    font-size: 13px;
+  }
+
+  .google-profile-business-card > p {
+    max-width: 90px;
+    margin-bottom: 7px;
+    font-size: 8px;
+  }
+
+  .google-profile-shop-art {
+    top: 15px;
+    right: 7px;
+    transform: scale(.7);
+    transform-origin: top right;
+  }
+
+  .google-profile-detail {
+    gap: 5px;
+    margin-top: 5px;
+    padding-top: 5px;
+    font-size: 7px;
+  }
+
+  .google-profile-detail svg {
+    width: 12px;
+    height: 12px;
+  }
+
+  .google-profile-content {
+    align-items: flex-start;
+    justify-content: flex-start;
+    padding: 28px 22px 40px;
+  }
+
+  .google-profile-copy h2 {
+    font-size: 26px;
+  }
+
+  .google-profile-intro {
+    margin: 14px 0 25px;
+    font-size: 13px;
+  }
+
+  .google-profile-benefits {
+    gap: 16px;
+    margin-bottom: 28px;
   }
 }

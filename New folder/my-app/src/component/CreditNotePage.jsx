@@ -314,6 +314,7 @@ export function CreditNoteForm({ kind = "credit" }) {
   const [paymentType, setPaymentType] = useState("Cash");
   const [paymentTypes, setPaymentTypes] = useState(["Cash", "Bank Transfer", "UPI"]);
   const [debitPayments, setDebitPayments] = useState([{ type: "Cash", amount: "" }, { type: "", amount: "" }]);
+  const [paymentDetailsOpen, setPaymentDetailsOpen] = useState(false);
   const [referenceNumber, setReferenceNumber] = useState("");
   const [newPaymentType, setNewPaymentType] = useState("");
   const [addTypeOpen, setAddTypeOpen] = useState(false);
@@ -321,6 +322,7 @@ export function CreditNoteForm({ kind = "credit" }) {
   const [roundOff, setRoundOff] = useState(true);
   const [roundOffValue, setRoundOffValue] = useState("");
   const [description, setDescription] = useState("");
+  const [descriptionOpen, setDescriptionOpen] = useState(false);
   const [terms, setTerms] = useState("");
   const [termsOpen, setTermsOpen] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
@@ -334,6 +336,9 @@ export function CreditNoteForm({ kind = "credit" }) {
     const subtotal = (Number(row.qty) || 0) * (Number(row.price) || 0);
     return subtotal + subtotal * ((Number(row.tax) || 0) / 100);
   });
+  const rowTaxAmounts = rows.map((row) =>
+    (Number(row.qty) || 0) * (Number(row.price) || 0) * ((Number(row.tax) || 0) / 100),
+  );
   const subtotal = rowAmounts.reduce((total, amount) => total + amount, 0);
   const total = roundOff ? Math.round(subtotal + (Number(roundOffValue) || 0)) : subtotal;
   const paymentTotal = debitPayments.reduce((sum, payment) => sum + (Number(payment.amount) || 0), 0);
@@ -355,14 +360,14 @@ export function CreditNoteForm({ kind = "credit" }) {
     setAddTypeOpen(false);
   };
 
-  const addParty = (partyDetails) => {
+  const addParty = (partyDetails, keepOpen = false) => {
     try {
       const result = saveParty(partyDetails);
       setPartyData({ parties: result.parties, error: "" });
       setParty(result.newParty.name);
       setPartyQuery("");
       setPhone(result.newParty.phone || "");
-      setPartyModalOpen(false);
+      if (!keepOpen) setPartyModalOpen(false);
       setPartyModalError("");
       return true;
     } catch (saveError) {
@@ -408,10 +413,14 @@ export function CreditNoteForm({ kind = "credit" }) {
       date,
       stateOfSupply,
       paymentType: isDebitNote
-        ? debitPayments.map((payment) => payment.type).filter(Boolean).join(", ")
+        ? paymentDetailsOpen
+          ? debitPayments.map((payment) => payment.type).filter(Boolean).join(", ")
+          : paymentType
         : paymentType,
-      payments: isDebitNote ? debitPayments.filter((payment) => payment.type || payment.amount) : undefined,
-      referenceNumber: isDebitNote ? referenceNumber.trim() : undefined,
+      payments: isDebitNote && paymentDetailsOpen
+        ? debitPayments.filter((payment) => payment.type || payment.amount)
+        : undefined,
+      referenceNumber: isDebitNote && paymentDetailsOpen ? referenceNumber.trim() : undefined,
       description: description.trim(),
       terms: terms.trim(),
       total,
@@ -460,7 +469,7 @@ export function CreditNoteForm({ kind = "credit" }) {
                   if (party && event.target.value !== party) setParty("");
                 }}
                 onFocus={() => setPartyDropdownOpen(true)}
-                placeholder="Party *"
+                placeholder="Search by Name/Phone *"
                 aria-label="Party"
                 aria-expanded={partyDropdownOpen}
               />
@@ -543,6 +552,7 @@ export function CreditNoteForm({ kind = "credit" }) {
               <th>Unit</th>
               <th>Price/Unit<small>Without Tax</small></th>
               <th>Tax<small>%</small></th>
+              {isDebitNote && <th>Tax Amount</th>}
               <th>Amount</th>
               <th className="sale-row-actions">
                 <button type="button" aria-label="Add item row" onClick={() => setRows((current) => [...current, createRows()[0]])}>
@@ -575,6 +585,7 @@ export function CreditNoteForm({ kind = "credit" }) {
                     <option value="0">Select</option><option value="5">5%</option><option value="12">12%</option><option value="18">18%</option><option value="28">28%</option>
                   </select>
                 </td>
+                {isDebitNote && <td>{formatCurrency(rowTaxAmounts[index])}</td>}
                 <td>{formatCurrency(rowAmounts[index])}</td>
                 <td>
                   {rows.length > 1 && (
@@ -589,6 +600,7 @@ export function CreditNoteForm({ kind = "credit" }) {
               <td colSpan="5"><button type="button" onClick={() => setRows((current) => [...current, createRows()[0]])}>ADD ROW</button></td>
               <td>{rows.reduce((count, row) => count + (Number(row.qty) || 0), 0)}</td>
               <td colSpan="3">TOTAL</td>
+              {isDebitNote && <td>{formatCurrency(rowTaxAmounts.reduce((sum, amount) => sum + amount, 0))}</td>}
               <td>{formatCurrency(subtotal)}</td>
               <td />
             </tr>
@@ -603,62 +615,80 @@ export function CreditNoteForm({ kind = "credit" }) {
           </button>
           {termsOpen && <textarea value={terms} onChange={(event) => setTerms(event.target.value)} placeholder="Enter terms and conditions" aria-label="Terms and conditions" />}
         </div>
-        <div className={`sale-entry-attachments credit-note-payment${isDebitNote ? " debit-note-payment" : ""}`}>
+        <div className={`sale-entry-attachments credit-note-payment${isDebitNote ? ` debit-note-payment${paymentDetailsOpen ? " debit-note-payment--expanded" : " debit-note-payment--collapsed"}` : ""}`}>
           {isDebitNote ? (
-            <section className="debit-note-payment-card" aria-label="Payment details">
-              <h2>Payment Type</h2>
-              {debitPayments.map((payment, index) => (
-                <div className="debit-note-payment-row" key={index}>
-                  <label>
-                    <span className="visually-hidden">Payment type {index + 1}</span>
-                    <select
-                      value={payment.type}
-                      onChange={(event) => setDebitPayments((current) => current.map((entry, paymentIndex) =>
-                        paymentIndex === index ? { ...entry, type: event.target.value } : entry,
-                      ))}
-                      aria-label={`Payment type ${index + 1}`}
-                    >
-                      <option value="">Select Type</option>
-                      {paymentTypes.map((typeName) => <option key={typeName}>{typeName}</option>)}
-                    </select>
-                  </label>
-                  <label>
-                    <span className="visually-hidden">Amount for payment {index + 1}</span>
-                    <input
-                      type="number"
-                      min="0"
-                      step="0.01"
-                      value={payment.amount}
-                      onChange={(event) => setDebitPayments((current) => current.map((entry, paymentIndex) =>
-                        paymentIndex === index ? { ...entry, amount: event.target.value } : entry,
-                      ))}
-                      placeholder="Amount"
-                      aria-label={`Amount for payment ${index + 1}`}
-                    />
-                  </label>
-                  {debitPayments.length > 1 && (
-                    <button
-                      type="button"
-                      className="debit-note-remove-payment"
-                      aria-label={`Remove payment ${index + 1}`}
-                      onClick={() => setDebitPayments((current) => current.filter((_, paymentIndex) => paymentIndex !== index))}
-                    >
-                      <Trash2 size={15} />
-                    </button>
-                  )}
+            paymentDetailsOpen ? (
+              <section className="debit-note-payment-card" aria-label="Payment details">
+                {debitPayments.map((payment, index) => (
+                  <div className="debit-note-payment-row" key={index}>
+                    <label className="debit-note-payment-type">
+                      <span>Payment Type</span>
+                      <select
+                        value={payment.type}
+                        onChange={(event) => setDebitPayments((current) => current.map((entry, paymentIndex) =>
+                          paymentIndex === index ? { ...entry, type: event.target.value } : entry,
+                        ))}
+                        aria-label={`Payment type ${index + 1}`}
+                      >
+                        <option value="">Select Type</option>
+                        {paymentTypes.map((typeName) => <option key={typeName}>{typeName}</option>)}
+                      </select>
+                    </label>
+                    <label>
+                      <span className="visually-hidden">Amount for payment {index + 1}</span>
+                      <input
+                        type="number"
+                        min="0"
+                        step="0.01"
+                        value={payment.amount}
+                        onChange={(event) => setDebitPayments((current) => current.map((entry, paymentIndex) =>
+                          paymentIndex === index ? { ...entry, amount: event.target.value } : entry,
+                        ))}
+                        placeholder="Amount"
+                        aria-label={`Amount for payment ${index + 1}`}
+                      />
+                    </label>
+                    {debitPayments.length > 1 && (
+                      <button
+                        type="button"
+                        className="debit-note-remove-payment"
+                        aria-label={`Remove payment ${index + 1}`}
+                        onClick={() => setDebitPayments((current) => current.filter((_, paymentIndex) => paymentIndex !== index))}
+                      >
+                        <Trash2 size={15} />
+                      </button>
+                    )}
+                  </div>
+                ))}
+                <label className="debit-note-reference">
+                  <span className="visually-hidden">Reference number</span>
+                  <input value={referenceNumber} onChange={(event) => setReferenceNumber(event.target.value)} placeholder="Reference No." aria-label="Reference number" />
+                </label>
+                <div className="debit-note-payment-footer">
+                  <button type="button" className="credit-note-add-type" onClick={() => setDebitPayments((current) => [...current, { type: "", amount: "" }])}>
+                    <Plus size={15} /> Add Payment type
+                  </button>
+                  <span>Total payment: <strong>{paymentTotal.toLocaleString("en-IN", { maximumFractionDigits: 2 })}</strong></span>
                 </div>
-              ))}
-              <label className="debit-note-reference">
-                <span>Reference No.</span>
-                <input value={referenceNumber} onChange={(event) => setReferenceNumber(event.target.value)} aria-label="Reference number" />
-              </label>
-              <div className="debit-note-payment-footer">
-                <button type="button" className="credit-note-add-type" onClick={() => setDebitPayments((current) => [...current, { type: "", amount: "" }])}>
+              </section>
+            ) : (
+              <>
+                <label className="credit-note-payment-type">
+                  <span>Payment Type</span>
+                  <select value={paymentType} onChange={(event) => {
+                    setPaymentType(event.target.value);
+                    setDebitPayments((current) => current.map((entry, index) =>
+                      index === 0 ? { ...entry, type: event.target.value } : entry,
+                    ));
+                  }} aria-label="Payment type">
+                    {paymentTypes.map((typeName) => <option key={typeName}>{typeName}</option>)}
+                  </select>
+                </label>
+                <button type="button" className="credit-note-add-type" onClick={() => setPaymentDetailsOpen(true)}>
                   <Plus size={15} /> Add Payment type
                 </button>
-                <span>Total Payment <strong>{formatCurrency(paymentTotal)}</strong></span>
-              </div>
-            </section>
+              </>
+            )
           ) : (
             <>
               <label className="credit-note-payment-type">
@@ -678,14 +708,30 @@ export function CreditNoteForm({ kind = "credit" }) {
               )}
             </>
           )}
-          <label className="sale-extra-button credit-note-description">
+          <button
+            type="button"
+            className="sale-extra-button credit-note-description-toggle"
+            aria-expanded={descriptionOpen}
+            onClick={() => setDescriptionOpen((open) => !open)}
+          >
             <FileText size={16} /> ADD DESCRIPTION
-            <input type="text" value={description} onChange={(event) => setDescription(event.target.value)} aria-label="Description" />
-          </label>
+          </button>
+          {descriptionOpen && (
+            <label className="credit-note-description-field">
+              <span>Description</span>
+              <textarea value={description} onChange={(event) => setDescription(event.target.value)} aria-label="Description" />
+            </label>
+          )}
           <label className="sale-extra-button sale-file-button">
             <Image size={16} /> ADD IMAGE
             <input type="file" accept="image/*" aria-label="Add image" />
           </label>
+          {isDebitNote && (
+            <label className="sale-extra-button sale-file-button">
+              <FileText size={16} /> ADD DOCUMENT
+              <input type="file" accept=".pdf,.doc,.docx" aria-label="Add document" />
+            </label>
+          )}
         </div>
         <div className="sale-entry-grand-total">
           <label><input type="checkbox" checked={roundOff} onChange={(event) => setRoundOff(event.target.checked)} /> Round Off</label>

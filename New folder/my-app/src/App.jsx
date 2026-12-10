@@ -44,6 +44,7 @@ const ExpenseForm = lazy(() => import("./component/ExpensesPage").then((module) 
 const PurchaseOrderPage = lazy(() => import("./component/PurchaseOrderPage"));
 const PurchaseOrderForm = lazy(() => import("./component/PurchaseOrderPage").then((module) => ({ default: module.PurchaseOrderForm })));
 const ToastNotifications = lazy(() => import("./component/ToastNotifications"));
+const GoogleProfileManagerPage = lazy(() => import("./component/GoogleProfileManagerPage"));
 
 const reports = ["Sale Report", "All Transactions", "Daybook Report", "Party Statement"];
 const periodOptions = [
@@ -296,7 +297,7 @@ function HomePage() {
   );
 }
 
-function DashboardLayout() {
+function DashboardLayout({ hideSidebar = false }) {
   const location = useLocation();
   const navigate = useNavigate();
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
@@ -315,7 +316,7 @@ function DashboardLayout() {
 
   return (
     <div className="app-layout">
-      {mobileNavOpen && (
+      {!hideSidebar && mobileNavOpen && (
         <button
           className="mobile-nav-backdrop"
           type="button"
@@ -323,24 +324,28 @@ function DashboardLayout() {
           onClick={() => setMobileNavOpen(false)}
         />
       )}
-      <Sidebar
-        activePage={location.pathname}
-        onNavigate={handleSidebarNavigate}
-        onClose={() => setMobileNavOpen(false)}
-        mobileNavOpen={mobileNavOpen}
-      />
+      {!hideSidebar && (
+        <Sidebar
+          activePage={location.pathname}
+          onNavigate={handleSidebarNavigate}
+          onClose={() => setMobileNavOpen(false)}
+          mobileNavOpen={mobileNavOpen}
+        />
+      )}
       <main className="dashboard">
         <header className="topbar">
-          <button
-            className="mobile-nav-toggle"
-            type="button"
-            aria-label="Open navigation menu"
-            aria-controls="app-sidebar"
-            aria-expanded={mobileNavOpen}
-            onClick={() => setMobileNavOpen(true)}
-          >
-            <Menu size={20} />
-          </button>
+          {!hideSidebar && (
+            <button
+              className="mobile-nav-toggle"
+              type="button"
+              aria-label="Open navigation menu"
+              aria-controls="app-sidebar"
+              aria-expanded={mobileNavOpen}
+              onClick={() => setMobileNavOpen(true)}
+            >
+              <Menu size={20} />
+            </button>
+          )}
           <label className="transaction-search">
             <Search size={19} aria-hidden="true" />
             <input type="search" placeholder="Search Transactions" aria-label="Search Transactions" />
@@ -397,6 +402,9 @@ function App() {
         <Suspense fallback={null}>
           <Routes>
             <Route path="/settings" element={<SettingsRoute />} />
+            <Route path="/google-profile-manager" element={<DashboardLayout />}>
+              <Route index element={<GoogleProfileManagerPage />} />
+            </Route>
             <Route path="/sale/add" element={<AddSalePage />} />
             <Route path="/proforma/add" element={<AddSalePage kind="proforma" />} />
             <Route path="/estimate/add" element={<AddSalePage kind="estimate" />} />

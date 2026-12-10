@@ -265,29 +265,34 @@ export default function Sidebar({ activePage, onNavigate, onClose, mobileNavOpen
               {/* Submenu */}
               {item.children && isExpanded && (
                 <div className="bg-[#101020] py-1">
-                  {item.children.map((child, index) => (
-                    <div
-                      key={`${item.name}-${index}`}
-                      onClick={() => {
-                        onNavigate(child);
-                      }}
-                      className={`pl-[60px] pr-5 py-3 text-[12px] cursor-pointer
+                  {item.children.map((child, index) => {
+                    const isChildActive = active === getPagePath(child);
+                    return (
+                      <div
+                        key={`${item.name}-${index}`}
+                        onClick={() => {
+                          onNavigate(child);
+                        }}
+                        className={`relative pl-[60px] pr-5 py-3 text-[12px] cursor-pointer
                       hover:bg-[#292A4D]
-                      ${active === getPagePath(child) ? "text-[#FFB547]" : "text-gray-300"}`}
-                    >
-                      <span className="flex w-full items-center justify-between gap-3">
-                        {child}
-                        {(
-                          item.name === "Sale" ||
-                          item.name === "Purchase & Expense" ||
-                          item.name === "Grow Your Business" ||
-                          item.name === "Cash & Bank"
-                        ) && (
-                          <Plus size={14} className="shrink-0 text-[#8FAEFF]" aria-hidden="true" />
+                      ${isChildActive ? "bg-[#292A4D] text-white font-medium" : "text-gray-300"}`}
+                      >
+                        {isChildActive && (
+                          <span className="absolute left-0 top-0 h-full w-[3px] bg-[#FF1744]" />
                         )}
-                      </span>
-                    </div>
-                  ))}
+                        <span className="flex w-full items-center justify-between gap-3">
+                          {child}
+                          {(
+                            item.name === "Sale" ||
+                            item.name === "Purchase & Expense" ||
+                            item.name === "Cash & Bank"
+                          ) && (
+                            <Plus size={14} className="shrink-0 text-[#8FAEFF]" aria-hidden="true" />
+                          )}
+                        </span>
+                      </div>
+                    );
+                  })}
                 </div>
               )}
             </div>
