@@ -16,6 +16,8 @@ const fixedRoutes = {
   "Online Store": "/online-store",
   "Delivery Challan": "/delivery-challan",
   "Add Delivery Challan": "/delivery-challan/add",
+  "Sale Return/ Credit Note": "/credit-note",
+  "Credit Note": "/credit-note",
   "Party details": "/parties",
   "Whatsapp connect": "/whatsapp-connect",
   "Whatsapp Connect": "/whatsapp-connect",

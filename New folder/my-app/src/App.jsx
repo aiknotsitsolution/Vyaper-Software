@@ -31,6 +31,7 @@ import PaymentInPage from "./component/PaymentInPage";
 import SaleOrdersPage, { SaleOrderForm } from "./component/SaleOrdersPage";
 import OnlineStorePage from "./component/OnlineStorePage";
 import DeliveryChallanPage, { DeliveryChallanForm } from "./component/DeliveryChallanPage";
+import CreditNotePage, { CreditNoteForm } from "./component/CreditNotePage";
 import { getPagePath } from "./routes";
 import "./App.css";
 
@@ -357,8 +358,12 @@ function App() {
         <Route path="/estimate/add" element={<AddSalePage kind="estimate" />} />
         <Route path="/sale-order/add" element={<SaleOrderForm />} />
         <Route path="/delivery-challan/add" element={<DeliveryChallanForm />} />
+        <Route path="/credit-note/add" element={<CreditNoteForm />} />
         <Route path="/delivery-challan" element={<DashboardLayout />}>
           <Route index element={<DeliveryChallanPage />} />
+        </Route>
+        <Route path="/credit-note" element={<DashboardLayout />}>
+          <Route index element={<CreditNotePage />} />
         </Route>
         <Route path="/sale-order" element={<DashboardLayout />}>
           <Route index element={<SaleOrdersPage />} />
