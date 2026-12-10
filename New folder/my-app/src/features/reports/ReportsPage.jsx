@@ -165,6 +165,16 @@ export default function ReportsPage() {
   return (
     <section className="reports-page">
       <aside className="reports-navigation" aria-label="Reports">
+        <label className="reports-mobile-picker">
+          <span className="visually-hidden">Select report</span>
+          <select value={selectedReport} onChange={(event) => setSelectedReport(event.target.value)}>
+            {reportGroups.map((group) => (
+              <optgroup label={group.title} key={group.title}>
+                {group.reports.map((report) => <option key={report}>{report}</option>)}
+              </optgroup>
+            ))}
+          </select>
+        </label>
         <nav>
           {reportGroups.map((group) => (
             <section className="reports-navigation-group" key={group.title}>

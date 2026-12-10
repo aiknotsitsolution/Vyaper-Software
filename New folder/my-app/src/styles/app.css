@@ -15668,6 +15668,10 @@ button {
   scrollbar-width: auto;
 }
 
+.reports-mobile-picker {
+  display: none;
+}
+
 .reports-navigation-group h2 {
   display: flex;
   min-height: 44px;
@@ -15962,10 +15966,31 @@ button {
 
   .reports-navigation {
     width: 100%;
-    height: 175px;
-    flex: 0 0 175px;
+    height: auto;
+    flex: 0 0 auto;
     border-right: 0;
     border-bottom: 1px solid #d5dce3;
+    padding: 8px;
+  }
+
+  .reports-mobile-picker {
+    display: block;
+  }
+
+  .reports-mobile-picker select {
+    width: 100%;
+    height: 40px;
+    border: 1px solid #d4d8dc;
+    border-radius: 4px;
+    background: #fff;
+    padding: 0 10px;
+    color: #34445c;
+    font: inherit;
+    font-size: 14px;
+  }
+
+  .reports-navigation > nav {
+    display: none;
   }
 
   .reports-toolbar {
