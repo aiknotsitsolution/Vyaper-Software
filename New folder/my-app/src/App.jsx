@@ -28,6 +28,8 @@ import VyaparNetworkPage from "./component/VyaparNetworkPage";
 import PurchasePage from "./component/PurchasePage";
 import SalesPage, { AddSalePage } from "./component/SalesPage";
 import PaymentInPage from "./component/PaymentInPage";
+import SaleOrdersPage, { SaleOrderForm } from "./component/SaleOrdersPage";
+import OnlineStorePage from "./component/OnlineStorePage";
 import { getPagePath } from "./routes";
 import "./App.css";
 
@@ -352,6 +354,13 @@ function App() {
         <Route path="/sale/add" element={<AddSalePage />} />
         <Route path="/proforma/add" element={<AddSalePage kind="proforma" />} />
         <Route path="/estimate/add" element={<AddSalePage kind="estimate" />} />
+        <Route path="/sale-order/add" element={<SaleOrderForm />} />
+        <Route path="/sale-order" element={<DashboardLayout />}>
+          <Route index element={<SaleOrdersPage />} />
+        </Route>
+        <Route path="/online-store" element={<DashboardLayout />}>
+          <Route index element={<OnlineStorePage />} />
+        </Route>
         <Route path="/proforma-invoice" element={<DashboardLayout />}>
           <Route index element={<SalesPage kind="proforma" />} />
         </Route>
