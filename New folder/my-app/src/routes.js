@@ -13,6 +13,8 @@ const fixedRoutes = {
   "Payment-In": "/payment-in",
   "Sale Order": "/sale-order",
   "Add Sale Order": "/sale-order/add",
+  "Purchase Bills": "/purchase-bills",
+  Purchase: "/purchase",
   "Online Store": "/online-store",
   "Delivery Challan": "/delivery-challan",
   "Add Delivery Challan": "/delivery-challan/add",
