@@ -1,132 +1,264 @@
 import { useState } from "react";
-
-const labelSizes = [
-  { value: "2-50x25", label: "2 Labels (50x25mm)" },
-  { value: "1-100x50", label: "1 Label (100x50mm)" },
-  { value: "1-50x25", label: "1 Label (50x25mm)" },
-  { value: "2-38x25", label: "2 Labels (38x25mm)" },
-];
-
-function BarcodeIllustration() {
-  return (
-    <svg className="barcode-generator-illustration" viewBox="0 0 360 310" role="img" aria-label="Worker scanning barcodes on boxes">
-      <path d="M37 163 151 94 233 139 118 211Z" fill="#fff" stroke="#d7dce2" strokeWidth="2" />
-      <path d="M37 163v88l81 47v-87Z" fill="#293d4b" />
-      <path d="m118 211 115-72v87l-115 72Z" fill="#f3c64c" />
-      <path d="m49 173 57 33v65l-57-33Z" fill="#344b59" />
-      <path d="m58 181 40 23v6l-40-23Zm0 13 40 23v6l-40-23Zm0 13 40 23v6l-40-23Z" fill="#dbe4e9" />
-      <path d="m127 221 82-51v49l-82 51Z" fill="#ffe5a1" />
-      <path d="m138 231 63-39m-63 49 63-39" stroke="#d7b861" strokeWidth="2" />
-      <path d="m108 115 105-62 73 42-105 64Z" fill="#fff" stroke="#d8dee5" strokeWidth="2" />
-      <path d="m108 115 73 44v50l-73-44Z" fill="#f3f6f8" />
-      <path d="m181 159 105-64v51l-105 63Z" fill="#fff" />
-      <path d="m125 120 0 32m7-36v38m7-42v45m8-49v53m8-57v61m8-65v70m8-74v77m8-81v85" stroke="#374d5a" strokeWidth="3" />
-      <text x="121" y="174" fill="#50616c" fontSize="13" transform="rotate(-31 121 174)">95072172</text>
-      <path d="M233 262c18-12 30-28 42-43l14 11c-8 22-25 43-45 54Z" fill="#e0b644" />
-      <path d="M249 260c-10-12-19-24-26-37-4-7 1-12 7-8l21 20" fill="#ffcc95" stroke="#405663" strokeWidth="3" strokeLinecap="round" />
-      <path d="m227 221 20-20 24 20-17 26Z" fill="#f3c64c" stroke="#405663" strokeWidth="2" />
-      <path d="m233 221 17-11 13 11-17 12Z" fill="#314957" />
-      <path d="M266 112c-2-15 5-28 17-29 13-1 22 9 23 25l-4 18-34 2Z" fill="#344b59" />
-      <path d="M270 120c-1-12 5-22 14-22 9 0 15 8 15 19 0 10-5 18-13 20l-1 14h-16l3-14Z" fill="#ffd1a0" />
-      <path d="m269 145-18 17 20 24 22-19-5-21Z" fill="#eebc3c" />
-      <path d="m277 144 15 1 11 88-26 5-10-71Z" fill="#385363" />
-      <path d="m282 148 9 2 7 72-9 2Z" fill="#f4c64d" />
-      <path d="m277 233 26-3 10 41-24 3Z" fill="#273c48" />
-      <path d="m285 271 28-2 2 10-33 3Z" fill="#f4f6f7" />
-      <path d="m281 153-17 21-14-10-8-12c-4-6-10-1-7 5l11 22 22 7 23-19" fill="#ffd1a0" stroke="#405663" strokeWidth="2" strokeLinecap="round" />
-      <path d="m262 174-15-9 7-11 15 8Z" fill="#f3c64c" />
-      <path d="M314 269c12-12 16-23 19-38m-19 38-9-24m8 24 17-16" stroke="#a9bf75" strokeWidth="3" strokeLinecap="round" />
-      <path d="M230 280c18-6 44-6 68 3m-184 16c35-13 81-13 111-2" stroke="#dfe4e8" strokeWidth="5" strokeLinecap="round" />
-    </svg>
-  );
-}
+import { Barcode, Settings } from "lucide-react";
+import { ItemModal } from "./ItemsPage";
 
 export default function BarcodeGeneratorPage() {
-  const [printerType, setPrinterType] = useState("label");
-  const [labelSize, setLabelSize] = useState("2-50x25");
+  const [printerType] = useState("Label Printer");
+  const [labelSize] = useState("2 Labels (50x25mm)");
   const [notice, setNotice] = useState("");
+  const [modalOpen, setModalOpen] = useState(false);
+  const [itemPickerOpen, setItemPickerOpen] = useState(false);
+  const [items, setItems] = useState([
+    { name: "Aluminium Dome (132x500)", code: "ALU-132", labels: 1, salePrice: "25", stock: 66000 },
+    { name: "chai", code: "", labels: 1, salePrice: "", stock: 0 },
+    { name: "Transport Bhopal to Jabalpur to Bhopal", code: "", labels: 1, salePrice: "25", stock: 620 },
+  ]);
+  const [barcodeRows, setBarcodeRows] = useState([]);
+  const [form, setForm] = useState({
+    itemName: "",
+    itemCode: "",
+    labels: "",
+    header: "",
+    line1: "",
+    line2: "",
+    line3: "",
+    line4: "",
+  });
 
-  const updatePrinterType = (value) => {
-    setPrinterType(value);
-    setNotice("");
+  const updateForm = (key, value) => {
+    setForm((previous) => {
+      const next = { ...previous, [key]: value };
+      if (key === "itemName") {
+        const selected = items.find((item) => item.name === value);
+        if (selected) next.itemCode = selected.code;
+      }
+      return next;
+    });
   };
 
-  const updateLabelSize = (value) => {
-    setLabelSize(value);
+  const addBarcodeItem = () => {
+    if (!form.itemName || !form.itemCode || !form.labels || Number(form.labels) < 1) {
+      setNotice("Select an item, enter its code, and enter at least one label.");
+      return;
+    }
     setNotice("");
+    setBarcodeRows((previous) => [
+      ...previous,
+      { ...form, id: Date.now(), name: form.itemName, noOfLabels: form.labels },
+    ]);
+    setForm({
+      itemName: "",
+      itemCode: "",
+      labels: "",
+      header: "",
+      line1: "",
+      line2: "",
+      line3: "",
+      line4: "",
+    });
   };
+
+  const saveItem = (item, keepOpen) => {
+    setItems((previous) => [
+      ...previous,
+      {
+        name: item.name,
+        code: item.code,
+        labels: 1,
+        salePrice: item.salePrice,
+        stock: item.openingQuantity || item.stock || 0,
+      },
+    ]);
+    if (!keepOpen) setModalOpen(false);
+  };
+
+  const previewLines = [
+    form.header || "Header",
+    form.line1 || "Line 1",
+    form.line2 || "Line 2",
+    form.line3 || "Line 3",
+    form.line4 || "Line 4",
+  ];
 
   return (
     <section className="barcode-generator-page">
-      <div className="barcode-generator-layout">
-        <section className="barcode-generator-intro" aria-labelledby="barcode-generator-title">
-          <div className="barcode-generator-copy">
-            <h1 id="barcode-generator-title">Barcode Generator</h1>
-            <p>Create barcodes from item codes and get<br />print-ready labels in seconds.</p>
+      <header className="barcode-page-header">
+        <h1>Barcode Generator <span aria-label="Information">ⓘ</span></h1>
+        <div className="barcode-page-print-options">
+          <span>Printer: <strong>{printerType}</strong></span>
+          <span>Size: <strong>{labelSize}</strong></span>
+          <button type="button" aria-label="Barcode settings"><Settings size={17} /></button>
+        </div>
+      </header>
+
+      <main className="barcode-workspace">
+        <section className="barcode-entry-panel" aria-label="Enter item details">
+          <h2>Enter item details to add for barcode</h2>
+          <div className="barcode-entry-fields">
+            <div className="barcode-item-picker">
+              <span className="barcode-item-picker-label">Item Name*</span>
+              <button
+                type="button"
+                className="barcode-item-picker-trigger"
+                aria-label={`Item Name: ${form.itemName || "Enter Item Name"}`}
+                aria-expanded={itemPickerOpen}
+                onClick={() => setItemPickerOpen((open) => !open)}
+              >
+                {form.itemName || "Enter Item Name"}
+                <span aria-hidden="true">⌄</span>
+              </button>
+              {itemPickerOpen && (
+                <div className="barcode-item-dropdown">
+                  <div className="barcode-item-dropdown-head">
+                    <span>Item Name <i>(Item Code)</i></span>
+                    <span>Sale Price</span>
+                    <span>Purchase Price</span>
+                    <span>Manufacturing Cost</span>
+                    <span>Stock</span>
+                  </div>
+                  <button
+                    type="button"
+                    className="barcode-dropdown-add"
+                    onClick={() => {
+                      setItemPickerOpen(false);
+                      setModalOpen(true);
+                    }}
+                  >
+                    <span>⊕</span> ADD ITEM
+                  </button>
+                  {items.map((item) => (
+                    <button
+                      type="button"
+                      className="barcode-dropdown-item"
+                      key={`${item.name}-${item.code}`}
+                      onClick={() => {
+                        updateForm("itemName", item.name);
+                        setItemPickerOpen(false);
+                      }}
+                    >
+                      <span>{item.name}{item.code ? <small> ({item.code})</small> : null}</span>
+                      <span>{item.salePrice ? `₹${item.salePrice}` : ""}</span>
+                      <span>{item.purchasePrice ? `₹${item.purchasePrice}` : ""}</span>
+                      <span />
+                      <span>{item.stock}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+            <label>
+              <span>Item Code*</span>
+              <input value={form.itemCode} placeholder="Enter Item Code" onChange={(event) => updateForm("itemCode", event.target.value)} />
+            </label>
+            <label>
+              <span>No of Labels*</span>
+              <input type="number" min="1" value={form.labels} placeholder="Enter No of Labels" onChange={(event) => updateForm("labels", event.target.value)} />
+            </label>
+            <label>
+              <span>Header</span>
+              <select value={form.header} onChange={(event) => updateForm("header", event.target.value)}>
+                <option value="">Enter Header</option>
+                <option>Company Name</option>
+                <option>Item Name</option>
+                <option>Sale Price</option>
+                <option>Discount</option>
+                <option>Exp. Date</option>
+              </select>
+            </label>
+            {["line1", "line2", "line3", "line4"].map((line, index) => (
+              <label key={line}>
+                <span>Line {index + 1}</span>
+                <select value={form[line]} onChange={(event) => updateForm(line, event.target.value)}>
+                  <option value="">Enter Line {index + 1}</option>
+                  <option>Company Name</option>
+                  <option>Item Name</option>
+                  <option>Sale Price</option>
+                  <option>Discount</option>
+                  <option>Exp. Date</option>
+                </select>
+              </label>
+            ))}
+            <button type="button" className="barcode-add-button" onClick={addBarcodeItem}>Add for Barcode</button>
           </div>
-          <BarcodeIllustration />
         </section>
 
-        <section className="barcode-generator-settings" aria-label="Barcode print settings">
-          <header>
-            <h2>Select Printer Type &amp; Size to Continue</h2>
-            <p>You can change this later from Barcode<br className="barcode-desktop-break" /> Settings. You can also add a custom size.</p>
-          </header>
-
-          <fieldset className="barcode-printer-type">
-            <legend>Select Printer Type</legend>
-            <div className="barcode-radio-options">
-              <label>
-                <input
-                  type="radio"
-                  name="printer-type"
-                  value="label"
-                  checked={printerType === "label"}
-                  onChange={() => updatePrinterType("label")}
-                />
-                <span>Label Printer</span>
-              </label>
-              <label>
-                <input
-                  type="radio"
-                  name="printer-type"
-                  value="regular"
-                  checked={printerType === "regular"}
-                  onChange={() => updatePrinterType("regular")}
-                />
-                <span>Regular Printer</span>
-              </label>
+        <aside className="barcode-preview-panel" aria-label="Barcode label preview">
+          <h2>Label Design 1/5 <span>ⓘ</span></h2>
+          <div className="barcode-label-preview">
+            <span className="barcode-label-dot" />
+            <strong>{previewLines[0]}</strong>
+            <div className="barcode-bars" aria-label="Barcode preview">
+              {Array.from({ length: 24 }, (_, index) => <i key={index} className={index % 3 === 0 ? "wide" : ""} />)}
             </div>
-          </fieldset>
+            <span>{form.itemCode || "Item Code"}</span>
+            {previewLines.slice(1).map((line) => <small key={line}>{line}</small>)}
+          </div>
+          <div className="barcode-design-dots" aria-label="Label designs">
+            {[0, 1, 2, 3, 4].map((dot) => <button className={dot === 0 ? "active" : ""} key={dot} type="button" aria-label={`Label design ${dot + 1}`} />)}
+          </div>
+          <p><span>ⓘ</span> Compatible with all the labels</p>
+        </aside>
+      </main>
 
-          <fieldset className="barcode-label-size">
-            <legend>Select Label Size</legend>
-            <div className="barcode-radio-options">
-              {labelSizes.map((option) => (
-                <label key={option.value}>
-                  <input
-                    type="radio"
-                    name="label-size"
-                    value={option.value}
-                    checked={labelSize === option.value}
-                    onChange={() => updateLabelSize(option.value)}
-                  />
-                  <span>{option.label}</span>
-                </label>
-              ))}
-            </div>
-          </fieldset>
-
+      <section className="barcode-item-list" aria-label="Item list">
+        <h2>Item List <span>＋</span></h2>
+        <div className="barcode-item-table">
+          <table>
+            <thead>
+              <tr>
+                <th>Item Name</th>
+                <th>No of Labels</th>
+                <th>Header</th>
+                <th>Line 1</th>
+                <th>Line 2</th>
+                <th>Line 3</th>
+                <th>Line 4</th>
+              </tr>
+            </thead>
+            <tbody>
+              {barcodeRows.length ? barcodeRows.map((row) => (
+                <tr key={row.id}>
+                  <td>{row.itemName}</td>
+                  <td>{row.labels}</td>
+                  <td>{row.header}</td>
+                  <td>{row.line1}</td>
+                  <td>{row.line2}</td>
+                  <td>{row.line3}</td>
+                  <td>{row.line4}</td>
+                </tr>
+              )) : (
+                <tr>
+                  <td colSpan="7">
+                    <div className="barcode-empty-state">
+                      <Barcode size={62} strokeWidth={1} />
+                      <p>Added items for Barcode generation<br />will appear here.</p>
+                    </div>
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+        <div className="barcode-footer-actions">
+          {notice && <span className="barcode-notice" role="status">{notice}</span>}
           <button
             type="button"
-            className="barcode-continue-button"
-            onClick={() => setNotice("Barcode generation is not connected in this demo yet.")}
+            className="barcode-preview-button"
+            onClick={() => setNotice(barcodeRows.length ? "Barcode preview is not connected in this demo yet." : "Add at least one item to preview barcodes.")}
           >
-            Continue
+            Preview
           </button>
-          {notice && <p className="barcode-generator-notice" role="status">{notice}</p>}
-        </section>
-      </div>
+          <button
+            type="button"
+            className="barcode-generate-button"
+            onClick={() => setNotice(barcodeRows.length ? "Barcode printing is not connected in this demo yet." : "Add at least one item to generate barcodes.")}
+          >
+            Generate
+          </button>
+        </div>
+      </section>
+
+      {modalOpen && <ItemModal variant="barcode" onClose={() => setModalOpen(false)} onSave={saveItem} />}
     </section>
   );
 }

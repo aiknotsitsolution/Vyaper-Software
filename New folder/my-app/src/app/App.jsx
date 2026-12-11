@@ -30,10 +30,14 @@ const LoanAccountsPage = lazy(() => import("@/features/banking/LoanAccountsPage"
 const ReportsPage = lazy(() => import("@/features/reports/ReportsPage"));
 const SyncSharePage = lazy(() => import("@/features/integrations/SyncSharePage"));
 const ImportItemsPage = lazy(() => import("@/features/items/ImportItemsPage"));
+const ImportPartiesPage = lazy(() => import("@/features/parties/ImportPartiesPage"));
+const ImportFromTallyPage = lazy(() => import("@/features/items/ImportFromTallyPage"));
+const BulkUpdateItemsPage = lazy(() => import("@/features/items/BulkUpdateItemsPage"));
 const BarcodeGeneratorPage = lazy(() => import("@/features/items/BarcodeGeneratorPage"));
 const SetUpMyBusinessPage = lazy(() => import("@/features/settings/SetUpMyBusinessPage"));
 const ToastNotifications = lazy(() => import("@/shared/notifications/ToastNotifications"));
 const GoogleProfileManagerPage = lazy(() => import("@/features/integrations/GoogleProfileManagerPage"));
+const TrackSalesmenPage = lazy(() => import("@/features/integrations/TrackSalesmenPage"));
 
 export default function App() {
   return (
@@ -50,6 +54,7 @@ export default function App() {
             <Route element={<DashboardLayout />}>
               <Route path="settings" element={<SettingsRoute />} />
               <Route path="google-profile-manager" element={<GoogleProfileManagerPage />} />
+              <Route path="track-your-salesmen" element={<TrackSalesmenPage />} />
               <Route path="sale/add" element={<AddSalePage />} />
               <Route path="proforma/add" element={<AddSalePage kind="proforma" />} />
               <Route path="estimate/add" element={<AddSalePage kind="estimate" />} />
@@ -66,6 +71,9 @@ export default function App() {
               <Route path="reports" element={<ReportsPage />} />
               <Route path="sync-share" element={<SyncSharePage />} />
               <Route path="import-items" element={<ImportItemsPage />} />
+              <Route path="import-parties" element={<ImportPartiesPage />} />
+              <Route path="import-from-tally" element={<ImportFromTallyPage />} />
+              <Route path="update-items-in-bulk" element={<BulkUpdateItemsPage />} />
               <Route path="barcode-generator" element={<BarcodeGeneratorPage />} />
               <Route path="vyaper-pos" element={<VyaperPOSPage />} />
               <Route path="delivery-challan" element={<DeliveryChallanPage />} />

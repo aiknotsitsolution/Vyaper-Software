@@ -41,6 +41,9 @@ const initialItems = [
   },
 ];
 
+const todayDate = new Date();
+const localToday = `${todayDate.getFullYear()}-${String(todayDate.getMonth() + 1).padStart(2, "0")}-${String(todayDate.getDate()).padStart(2, "0")}`;
+
 const blankItem = {
   name: "",
   type: "Product",
@@ -52,9 +55,16 @@ const blankItem = {
   purchasePrice: "",
   stock: "",
   tax: "None",
+  openingQuantity: "",
+  stockAtPrice: "",
+  stockDate: localToday,
+  minStock: "",
+  location: "",
+  onlinePrice: "",
+  onlineDescription: "",
 };
 
-function ItemModal({ onClose, onSave }) {
+export function ItemModal({ onClose, onSave, variant = "default" }) {
   const [form, setForm] = useState(blankItem);
   const [activeTab, setActiveTab] = useState("Pricing");
   const formRef = useRef(null);
@@ -72,24 +82,29 @@ function ItemModal({ onClose, onSave }) {
     }
   };
 
+  const changeType = (type) => {
+    update("type", type);
+    if (type === "Service" && activeTab === "Stock") setActiveTab("Pricing");
+  };
+
   return (
     <div className="item-modal-backdrop" role="presentation" onMouseDown={(event) => {
       if (event.target === event.currentTarget) onClose();
     }}>
-      <section className="item-modal" role="dialog" aria-modal="true" aria-labelledby="item-modal-title">
+      <section className={`item-modal${variant === "barcode" ? " item-modal-barcode" : ""}`} role="dialog" aria-modal="true" aria-labelledby="item-modal-title">
         <header className="item-modal-header">
           <h2 id="item-modal-title">Add Item</h2>
           <div className="item-type-switch" role="group" aria-label="Item type">
             <button
               className={form.type === "Product" ? "selected" : ""}
-              onClick={() => update("type", "Product")}
+              onClick={() => changeType("Product")}
               type="button"
             >
               Product
             </button>
             <button
               className={`switch-track${form.type === "Service" ? " service" : ""}`}
-              onClick={() => update("type", form.type === "Product" ? "Service" : "Product")}
+              onClick={() => changeType(form.type === "Product" ? "Service" : "Product")}
               aria-label={`Switch to ${form.type === "Product" ? "Service" : "Product"}`}
               type="button"
             >
@@ -97,7 +112,7 @@ function ItemModal({ onClose, onSave }) {
             </button>
             <button
               className={form.type === "Service" ? "selected" : ""}
-              onClick={() => update("type", "Service")}
+              onClick={() => changeType("Service")}
               type="button"
             >
               Service
@@ -115,7 +130,7 @@ function ItemModal({ onClose, onSave }) {
         }}>
           <div className="item-form-fields">
             <label className="floating-field item-name-field">
-              <span>Item Name *</span>
+              <span>{form.type === "Product" ? "Item Name *" : "Service Name *"}</span>
               <input
                 autoFocus
                 required
@@ -125,7 +140,7 @@ function ItemModal({ onClose, onSave }) {
             </label>
             <label className="item-input-with-icon">
               <input
-                placeholder="Item HSN"
+                placeholder={`${form.type === "Product" ? "Item" : "Service"} HSN`}
                 value={form.hsn}
                 onChange={(event) => update("hsn", event.target.value)}
               />
@@ -157,7 +172,7 @@ function ItemModal({ onClose, onSave }) {
             </label>
             <div className="code-field">
               <input
-                placeholder="Item Code"
+                placeholder={`${form.type === "Product" ? "Item" : "Service"} Code`}
                 value={form.code}
                 onChange={(event) => update("code", event.target.value)}
               />
@@ -168,7 +183,10 @@ function ItemModal({ onClose, onSave }) {
           </div>
 
           <div className="item-form-tabs" role="tablist" aria-label="Item information">
-            {["Pricing", "Stock"].map((tab) => (
+            {(form.type === "Product"
+              ? ["Pricing", "Stock", "Online Store"]
+              : ["Pricing", "Online Store"]
+            ).map((tab) => (
               <button
                 className={activeTab === tab ? "active" : ""}
                 key={tab}
@@ -183,7 +201,7 @@ function ItemModal({ onClose, onSave }) {
           </div>
 
           {activeTab === "Pricing" ? (
-            <div className="item-pricing-panels">
+            <div className={`item-pricing-panels${form.type === "Service" ? " service-pricing-panels" : ""}`}>
               <section className="pricing-panel sale-pricing-panel">
                 <h3>Sale Price</h3>
                 <div className="price-input-group">
@@ -204,23 +222,25 @@ function ItemModal({ onClose, onSave }) {
                   <Plus size={16} /> Add Wholesale Price
                 </button>
               </section>
-              <section className="pricing-panel">
-                <h3>Purchase Price</h3>
-                <div className="price-input-group">
-                  <input
-                    type="number"
-                    min="0"
-                    step="0.01"
-                    placeholder="Purchase Price"
-                    value={form.purchasePrice}
-                    onChange={(event) => update("purchasePrice", event.target.value)}
-                  />
-                  <select aria-label="Purchase price tax mode">
-                    <option>Without Tax</option>
-                    <option>With Tax</option>
-                  </select>
-                </div>
-              </section>
+              {form.type === "Product" && (
+                <section className="pricing-panel">
+                  <h3>Purchase Price</h3>
+                  <div className="price-input-group">
+                    <input
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      placeholder="Purchase Price"
+                      value={form.purchasePrice}
+                      onChange={(event) => update("purchasePrice", event.target.value)}
+                    />
+                    <select aria-label="Purchase price tax mode">
+                      <option>Without Tax</option>
+                      <option>With Tax</option>
+                    </select>
+                  </div>
+                </section>
+              )}
               <section className="pricing-panel">
                 <h3>Taxes</h3>
                 <label className="modal-select-label">
@@ -234,21 +254,69 @@ function ItemModal({ onClose, onSave }) {
                 </label>
               </section>
             </div>
-          ) : (
-            <section className="pricing-panel stock-form-panel">
-              <h3>Opening Stock</h3>
+          ) : activeTab === "Stock" ? (
+            <section className="stock-form-grid">
               <label className="modal-input-label">
-                <span>Quantity</span>
+                <span>Opening Quantity</span>
                 <input
                   type="number"
                   min="0"
-                  value={form.stock}
-                  onChange={(event) => update("stock", event.target.value)}
+                  value={form.openingQuantity}
+                  onChange={(event) => update("openingQuantity", event.target.value)}
                 />
               </label>
               <label className="modal-input-label">
                 <span>At Price</span>
-                <input type="number" min="0" placeholder="0.00" />
+                <input
+                  type="number"
+                  min="0"
+                  placeholder="At Price"
+                  value={form.stockAtPrice}
+                  onChange={(event) => update("stockAtPrice", event.target.value)}
+                />
+              </label>
+              <label className="modal-input-label">
+                <span>As Of Date</span>
+                <input
+                  type="date"
+                  value={form.stockDate}
+                  onChange={(event) => update("stockDate", event.target.value)}
+                />
+              </label>
+              <label className="modal-input-label">
+                <span>Min Stock To Maintain</span>
+                <input
+                  type="number"
+                  min="0"
+                  value={form.minStock}
+                  onChange={(event) => update("minStock", event.target.value)}
+                />
+              </label>
+              <label className="modal-input-label">
+                <span>Location</span>
+                <input
+                  value={form.location}
+                  onChange={(event) => update("location", event.target.value)}
+                />
+              </label>
+            </section>
+          ) : (
+            <section className="online-store-form-grid">
+              <label className="modal-input-label">
+                <span>Online Store Price</span>
+                <input
+                  type="number"
+                  min="0"
+                  value={form.onlinePrice}
+                  onChange={(event) => update("onlinePrice", event.target.value)}
+                />
+              </label>
+              <label className="modal-input-label">
+                <span>Description</span>
+                <input
+                  value={form.onlineDescription}
+                  onChange={(event) => update("onlineDescription", event.target.value)}
+                />
               </label>
             </section>
           )}
