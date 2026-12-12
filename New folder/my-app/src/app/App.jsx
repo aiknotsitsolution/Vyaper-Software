@@ -1,5 +1,6 @@
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useState } from "react";
 import { BrowserRouter, Route, Routes } from "react-router-dom";
+import LoginModal from "@/features/auth/LoginModal";
 import DashboardLayout from "./layout/DashboardLayout";
 import HomePage from "@/features/dashboard/HomePage";
 import ItemsPage from "@/features/items/ItemsPage";
@@ -40,9 +41,32 @@ const GoogleProfileManagerPage = lazy(() => import("@/features/integrations/Goog
 const TrackSalesmenPage = lazy(() => import("@/features/integrations/TrackSalesmenPage"));
 
 export default function App() {
+  const [authenticated, setAuthenticated] = useState(() => {
+    try {
+      return window.localStorage.getItem("vyapar-authenticated") === "true";
+    } catch {
+      return false;
+    }
+  });
+
+  const authenticate = () => {
+    try {
+      window.localStorage.setItem("vyapar-authenticated", "true");
+    } catch {
+      // Authentication can still proceed when browser storage is restricted.
+    }
+    setAuthenticated(true);
+  };
+
   return (
     <BrowserRouter>
       <>
+        {!authenticated && (
+          <LoginModal
+            onAuthenticated={authenticate}
+            onClose={() => setAuthenticated(true)}
+          />
+        )}
         <Suspense fallback={null}>
           <ToastNotifications />
         </Suspense>
