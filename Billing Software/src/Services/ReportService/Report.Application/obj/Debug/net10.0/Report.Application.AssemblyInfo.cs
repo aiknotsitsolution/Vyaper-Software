@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("Report.Application")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+9a1e62de55e81bac2e45a08e9f0fe2ef1c083f21")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+4576295e5347d0459a19f5aef7d6dab419590a8a")]
 [assembly: System.Reflection.AssemblyProductAttribute("Report.Application")]
 [assembly: System.Reflection.AssemblyTitleAttribute("Report.Application")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]
