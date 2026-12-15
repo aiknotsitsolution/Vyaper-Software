@@ -1,5 +1,49 @@
 # VyaparMP ERP – Backend
 
+## Implementation Status
+
+The VyaparMP backend is being implemented service-by-service. The **Auth API** now
+provides working development OTP send, verification, session, health, and logout
+endpoints. OTP challenges are stored in memory and are intended for local
+development only.
+
+The React frontend can authenticate through the API gateway. Production delivery
+requires a real SMS/email provider, persistent storage, refresh tokens, password
+authentication if needed, and secure server-side session handling.
+
+## Development Authentication API
+
+```http
+POST /api/v1/auth/otp/send
+POST /api/v1/auth/otp/verify
+GET  /api/v1/auth/session
+POST /api/v1/auth/logout
+GET  /api/v1/auth/health
+```
+
+Example send request:
+
+```json
+{
+  "phone": "+919876543210",
+  "email": null
+}
+```
+
+Example verify request:
+
+```json
+{
+  "phone": "+919876543210",
+  "email": null,
+  "otp": "123456"
+}
+```
+
+Development OTPs expire after 5 minutes, resend is limited to once per 60 seconds,
+and verification permits five attempts. The development send response includes
+`developmentOtp`; production responses must omit it.
+
 > Production target and current implementation status: [Backend Architecture](docs/backend-architecture.md).
 > The architecture described here is a target design; it is not a claim that
 > the backend is already production-ready.

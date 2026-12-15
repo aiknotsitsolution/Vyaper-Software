@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { BrowserRouter, Route, Routes } from "react-router-dom";
 import LoginModal from "@/features/auth/LoginModal";
 import DashboardLayout from "./layout/DashboardLayout";
@@ -49,9 +49,32 @@ export default function App() {
     }
   });
 
-  const authenticate = () => {
+  useEffect(() => {
+    const token = window.localStorage.getItem("vyapar-access-token");
+    if (!token) return;
+
+    const baseUrl = import.meta.env.VITE_API_BASE_URL || "http://localhost:5165/api/v1";
+    fetch(`${baseUrl}/auth/session`, {
+      headers: { Authorization: `Bearer ${token}` },
+    }).then((response) => {
+      if (response.ok) {
+        setAuthenticated(true);
+      } else {
+        window.localStorage.removeItem("vyapar-access-token");
+        window.localStorage.removeItem("vyapar-authenticated");
+        setAuthenticated(false);
+      }
+    }).catch(() => {
+      window.localStorage.removeItem("vyapar-access-token");
+      window.localStorage.removeItem("vyapar-authenticated");
+      setAuthenticated(false);
+    });
+  }, []);
+
+  const authenticate = (token) => {
     try {
       window.localStorage.setItem("vyapar-authenticated", "true");
+      if (token) window.localStorage.setItem("vyapar-access-token", token);
     } catch {
       // Authentication can still proceed when browser storage is restricted.
     }

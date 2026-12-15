@@ -9,14 +9,15 @@ export default function LoginModal({ onAuthenticated, onClose }) {
   const [step, setStep] = useState("details");
   const [otp, setOtp] = useState(["", "", "", "", "", ""]);
   const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
   const otpRefs = useRef([]);
 
   useEffect(() => {
     if (step === "otp") otpRefs.current[0]?.focus();
   }, [step]);
 
-  const sendOtp = (event) => {
-    event.preventDefault();
+  const sendOtp = async (event) => {
+    if (event) event.preventDefault();
     setError("");
 
     if (method === "phone" && phone.replace(/\D/g, "").length < 10) {
@@ -29,8 +30,30 @@ export default function LoginModal({ onAuthenticated, onClose }) {
       return;
     }
 
-    setOtp(["", "", "", "", "", ""]);
-    setStep("otp");
+    setLoading(true);
+    try {
+      const baseUrl = import.meta.env.VITE_API_BASE_URL || "http://localhost:5165/api/v1";
+      const response = await fetch(`${baseUrl}/auth/otp/send`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          phone: method === "phone" ? `${countryCode}${phone}` : null,
+          email: method === "email" ? email.trim() : null,
+        }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.message || "Unable to send OTP.");
+
+      setOtp(["", "", "", "", "", ""]);
+      setStep("otp");
+      if (import.meta.env.DEV && data.developmentOtp) {
+        setError(`Development OTP: ${data.developmentOtp}`);
+      }
+    } catch (requestError) {
+      setError(requestError.message || "Unable to connect to the authentication service.");
+    } finally {
+      setLoading(false);
+    }
   };
 
   const updateOtp = (index, value) => {
@@ -40,13 +63,33 @@ export default function LoginModal({ onAuthenticated, onClose }) {
     if (digit && index < 5) otpRefs.current[index + 1]?.focus();
   };
 
-  const verifyOtp = (event) => {
+  const verifyOtp = async (event) => {
     event.preventDefault();
     if (otp.some((digit) => !digit)) {
       setError("Please enter the complete 6-digit OTP.");
       return;
     }
-    onAuthenticated();
+    setLoading(true);
+    setError("");
+    try {
+      const baseUrl = import.meta.env.VITE_API_BASE_URL || "http://localhost:5165/api/v1";
+      const response = await fetch(`${baseUrl}/auth/otp/verify`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          phone: method === "phone" ? `${countryCode}${phone}` : null,
+          email: method === "email" ? email.trim() : null,
+          otp: otp.join(""),
+        }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.message || "Unable to verify OTP.");
+      onAuthenticated(data.accessToken);
+    } catch (requestError) {
+      setError(requestError.message || "Unable to connect to the authentication service.");
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -143,7 +186,9 @@ export default function LoginModal({ onAuthenticated, onClose }) {
             )}
 
             {error && <p className="login-error" role="alert">{error}</p>}
-            <button className="login-primary-button" type="submit">Send OTP</button>
+            <button className="login-primary-button" type="submit" disabled={loading}>
+              {loading ? "Sending..." : "Send OTP"}
+            </button>
           </form>
         ) : (
           <form className="login-details-form login-otp-form" onSubmit={verifyOtp}>
@@ -178,15 +223,14 @@ export default function LoginModal({ onAuthenticated, onClose }) {
               ))}
             </div>
             {error && <p className="login-error" role="alert">{error}</p>}
-            <button className="login-primary-button" type="submit">Verify OTP</button>
+            <button className="login-primary-button" type="submit" disabled={loading}>
+              {loading ? "Verifying..." : "Verify OTP"}
+            </button>
             <button
               type="button"
               className="login-resend-button"
-              onClick={() => {
-                setOtp(["", "", "", "", "", ""]);
-                setError("");
-                otpRefs.current[0]?.focus();
-              }}
+              disabled={loading}
+              onClick={sendOtp}
             >
               Resend OTP
             </button>
