@@ -98,10 +98,10 @@ app.MapGet("/api/v1/businesses", async (
     {
         await using var command = connection.CreateCommand();
         command.CommandText = """
-            SELECT b.`id`, b.`name`, b.`currency_code`
+            SELECT b.`id`, b.`name`
             FROM `businesses` b
             INNER JOIN `business_memberships` m ON m.`business_id` = b.`id`
-            WHERE m.`user_id` = @userId AND b.`is_active` = TRUE
+            WHERE m.`user_id` = @userId
             ORDER BY b.`created_at`, b.`name`
             """;
         DatabaseSession.AddParameter(command, "@userId", userId);
@@ -113,7 +113,7 @@ app.MapGet("/api/v1/businesses", async (
             businesses.Add(new BusinessResponse(
                 reader.GetString(0),
                 reader.GetString(1),
-                reader.GetString(2)));
+                "INR"));
         }
 
         return Results.Ok(businesses);
@@ -241,13 +241,12 @@ app.MapPost("/api/v1/businesses", async (
             businessCommand.Transaction = transaction;
             businessCommand.CommandText = """
                 INSERT INTO `businesses`
-                    (`id`, `name`, `currency_code`, `is_active`, `created_at`, `created_by`)
+                    (`id`, `name`, `created_at`)
                 VALUES
-                    (@id, @name, 'INR', TRUE, UTC_TIMESTAMP(6), @createdBy)
+                    (@id, @name, UTC_TIMESTAMP(6))
                 """;
             DatabaseSession.AddParameter(businessCommand, "@id", businessId);
             DatabaseSession.AddParameter(businessCommand, "@name", name);
-            DatabaseSession.AddParameter(businessCommand, "@createdBy", userId);
             await businessCommand.ExecuteNonQueryAsync(cancellationToken);
         }
 
@@ -271,14 +270,13 @@ app.MapPost("/api/v1/businesses", async (
             settingsCommand.Transaction = transaction;
             settingsCommand.CommandText = """
                 INSERT INTO `business_settings`
-                    (`id`, `business_id`, `settings_json`, `created_at`, `created_by`)
+                    (`id`, `business_id`, `settings_json`, `created_at`)
                 VALUES
-                    (@id, @businessId, @settings, UTC_TIMESTAMP(6), @createdBy)
+                    (@id, @businessId, @settings, UTC_TIMESTAMP(6))
                 """;
             DatabaseSession.AddParameter(settingsCommand, "@id", Guid.NewGuid().ToString());
             DatabaseSession.AddParameter(settingsCommand, "@businessId", businessId);
             DatabaseSession.AddParameter(settingsCommand, "@settings", settings);
-            DatabaseSession.AddParameter(settingsCommand, "@createdBy", userId);
             await settingsCommand.ExecuteNonQueryAsync(cancellationToken);
         }
 
@@ -287,9 +285,9 @@ app.MapPost("/api/v1/businesses", async (
             fiscalYearCommand.Transaction = transaction;
             fiscalYearCommand.CommandText = """
                 INSERT INTO `financial_years`
-                    (`id`, `business_id`, `name`, `starts_on`, `ends_on`, `is_active`, `created_at`, `created_by`)
+                    (`id`, `business_id`, `name`, `starts_on`, `ends_on`, `is_active`, `created_at`)
                 VALUES
-                    (@id, @businessId, @name, @startsOn, @endsOn, TRUE, UTC_TIMESTAMP(6), @createdBy)
+                    (@id, @businessId, @name, @startsOn, @endsOn, TRUE, UTC_TIMESTAMP(6))
                 """;
             DatabaseSession.AddParameter(fiscalYearCommand, "@id", fiscalYearId);
             DatabaseSession.AddParameter(fiscalYearCommand, "@businessId", businessId);
@@ -299,7 +297,6 @@ app.MapPost("/api/v1/businesses", async (
                 $"FY {fiscalYearStart}-{(fiscalYearStart + 1) % 100:D2}");
             DatabaseSession.AddParameter(fiscalYearCommand, "@startsOn", new DateTime(fiscalYearStart, 4, 1));
             DatabaseSession.AddParameter(fiscalYearCommand, "@endsOn", new DateTime(fiscalYearStart + 1, 3, 31));
-            DatabaseSession.AddParameter(fiscalYearCommand, "@createdBy", userId);
             await fiscalYearCommand.ExecuteNonQueryAsync(cancellationToken);
         }
 

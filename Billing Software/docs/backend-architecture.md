@@ -4,11 +4,13 @@
 
 This document describes the production target for VyaparMP and separates it from
 what is currently implemented. The repository contains .NET API project
-scaffolds, a YARP gateway configuration, local Redis/RabbitMQ containers, and an
-Auth API backed by a shared MySQL database. The initial versioned migration
-creates baseline tables for the documented modules. Business endpoints,
-authorization, tenant enforcement, messaging, and production deployment are
-not implemented yet.
+scaffolds, a YARP gateway configuration, local Redis/RabbitMQ containers, an
+Auth API, and a Business API backed by a shared MySQL database. The versioned
+migrations create the baseline module tables and business membership records.
+OTP/session authentication and the initial business create/list flow are
+implemented. Product, party, sales, and other business workflows, production
+identity, broader authorization, messaging, and production deployment are not
+implemented yet.
 
 Treat this as an architecture decision and implementation guide, not evidence
 that the system is production-ready.
@@ -28,9 +30,11 @@ production service-discovery configuration. Check each service's launch profile
 before running it with the gateway; the configured destination ports and
 launch-profile ports need to agree.
 
-The service APIs other than Auth currently expose basic health routes and
-template WeatherForecast endpoints. Their `Application`, `Domain`, and
-`Infrastructure` projects are mostly empty scaffolds. Those services do not yet
+The Business API exposes authenticated `GET` and `POST /api/v1/businesses`
+routes. Business creation writes the business, owner membership, settings, and
+active financial year. The other service APIs currently expose basic health
+routes and template WeatherForecast endpoints. Their `Application`, `Domain`,
+and `Infrastructure` projects are mostly empty scaffolds and do not yet
 register database access or message consumers.
 The existing `TenantContext` and `Money` types in `BuildingBlocks` are
 primitives only; they do not enforce tenant isolation or accounting rules.
@@ -105,14 +109,21 @@ another's tables. As the APIs are implemented, each service must access only its
 owned tables and maintain its own migrations. Separate databases can be adopted
 later without changing service ownership boundaries.
 
+The current Business API onboarding flow is an explicit local-MVP exception: it
+checks Auth's persisted session and User identity tables in the shared database.
+Replace this cross-service table access with a validated identity contract
+before treating the API as production-ready.
+
 ## API and request flow
 
 1. A client calls a versioned HTTPS endpoint through the public gateway.
 2. The gateway applies request-size and rate limits, assigns or forwards a
    correlation ID, and routes the request. It does not choose the business
    tenant on the caller's behalf.
-3. The service validates the access token itself (issuer, audience, signature,
-   expiry) and authorizes the operation.
+3. The production design requires each service to validate the access token
+   (issuer, audience, signature, expiry) and authorize the operation. The local
+   Auth implementation currently issues opaque bearer sessions; the Business
+   API checks the stored session hash and business membership.
 4. The service resolves the active business and branch from authenticated
    membership/claims plus a server-side membership check. Never trust a
    `BusinessId` supplied only in a request body or arbitrary header.
@@ -131,6 +142,9 @@ commands and payment operations.
 - Every tenant-owned row includes a non-null `BusinessId`; include `BranchId`
   where the business rule is branch-scoped.
 - Obtain tenant context only after validating identity and membership.
+- The current Business API membership check applies only to business
+  create/list operations; it is not yet a complete authorization boundary for
+  the remaining modules.
 - Apply tenant predicates in the persistence boundary for every read, update,
   delete, and uniqueness check. Add database constraints/indexes that include
   `BusinessId`; database-level row policies, where supported, are defense in
