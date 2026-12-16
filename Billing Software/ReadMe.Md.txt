@@ -2,14 +2,17 @@
 
 ## Implementation Status
 
-The VyaparMP backend is being implemented service-by-service. The **Auth API** now
-provides working development OTP send, verification, session, health, and logout
-endpoints. OTP challenges are stored in memory and are intended for local
-development only.
+The VyaparMP backend is being implemented service-by-service. The **Auth API**
+provides development OTP send, verification, session, health, and logout
+endpoints. OTP challenges and sessions are persisted in the configured MySQL
+database. Startup applies the additive baseline schema in
+`database/migrations/001_initial_modules.sql`; the remaining business APIs are
+still scaffolds and their tables do not imply that their endpoints are implemented.
 
 The React frontend can authenticate through the API gateway. Production delivery
-requires a real SMS/email provider, persistent storage, refresh tokens, password
-authentication if needed, and secure server-side session handling.
+requires a real SMS/email provider, persistent user and membership management,
+refresh-token rotation, password authentication if needed, and production-grade
+session handling.
 
 ## Development Authentication API
 
@@ -50,13 +53,13 @@ and verification permits five attempts. The development send response includes
 
 ## 1. Project Overview
 
-VyaparMP ERP Backend is a multi-tenant business management platform developed using ASP.NET Core Web API and Microsoft SQL Server.
+VyaparMP ERP Backend is a multi-tenant business management platform developed using ASP.NET Core Web API and MySQL.
 
 The system provides billing, GST calculations, inventory, purchases, sales, accounting, payments, reports and business management.
 
 Architecture: Microservices.
 
-Database: Microsoft SQL Server.
+Database: MySQL. The current initial deployment uses one database with module-owned tables.
 
 Deployment: Docker-based services.
 
@@ -66,7 +69,7 @@ Deployment: Docker-based services.
 |---|---|
 | ASP.NET Core .NET 10 LTS | Backend APIs |
 | C# | Programming language |
-| SQL Server | Primary database |
+| MySQL | Primary database |
 | Entity Framework Core | ORM |
 | YARP | API Gateway |
 | Redis | Caching |
@@ -457,8 +460,8 @@ All endpoints require appropriate authentication, tenant isolation and authoriza
 Install:
 
 - .NET 10 SDK
-- SQL Server
-- SQL Server Management Studio (SSMS)
+- MySQL
+- MySQL Workbench
 - Docker Desktop
 - Redis
 - RabbitMQ
@@ -466,28 +469,13 @@ Install:
 
 ## 9. Configuration
 
-Create `.env` or configure secure environment variables:
+Configure the shared database connection with .NET User Secrets (recommended for local development) or the `ConnectionStrings__VyaparDatabase` environment variable. Do not put database credentials in source files:
 
-```env
-ASPNETCORE_ENVIRONMENT=Development
-
-SQLSERVER_HOST=localhost
-SQLSERVER_PORT=1433
-SQLSERVER_DATABASE=VyaparMP
-SQLSERVER_USER=sa
-SQLSERVER_PASSWORD=CHANGE_ME
-
-REDIS_CONNECTION=localhost:6379
-
-RABBITMQ_HOST=localhost
-RABBITMQ_PORT=5672
-RABBITMQ_USER=guest
-RABBITMQ_PASSWORD=CHANGE_ME
-
-JWT_ISSUER=VyaparMP
-JWT_AUDIENCE=VyaparMPClients
-JWT_SECRET=CHANGE_TO_A_LONG_RANDOM_SECRET
+```powershell
+dotnet user-secrets set "ConnectionStrings:VyaparDatabase" "Server=<host>;Database=<database>;Uid=<user>;Pwd=<password>;SslMode=Preferred;" --project "src/Services/AuthService/Auth.API/Auth.API.csproj"
 ```
+
+The database itself must already exist and the configured user must be allowed to create tables. On Auth API startup, the versioned schema migration creates missing tables without deleting or overwriting existing rows.
 
 Production secrets must be stored in a secure secrets manager, not committed to Git.
 
@@ -513,16 +501,22 @@ dotnet ef database update \
   --startup-project src/Services/ProductService/Product.API
 ```
 
-Run API Gateway:
+Run all development API services and the API Gateway together:
 
 ```bash
-dotnet run --project src/ApiGateway
+npm run dev:all
 ```
 
-Run an individual microservice:
+The runner starts services sequentially and waits for each health endpoint.
+Already-healthy services are left running; the command exits when everything is
+already healthy. Most non-Auth APIs currently expose scaffold health and
+WeatherForecast endpoints only; their business workflows are not implemented.
+
+Run an individual API directly:
 
 ```bash
-dotnet run --project src/Services/ProductService/Product.API
+dotnet run --project src/Services/AuthService/Auth.API --launch-profile http
+dotnet run --project src/ApiGateway --launch-profile http
 ```
 
 Run infrastructure:

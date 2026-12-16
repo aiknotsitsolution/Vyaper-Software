@@ -31,3 +31,71 @@ C:\Users\adity\OneDrive\Desktop\Billing Software\src\Services\AuthService\Auth.A
 C:\Users\adity\OneDrive\Desktop\Billing Software\src\Services\AuthService\Auth.API\obj\Debug\net10.0\Auth.API.pdb
 C:\Users\adity\OneDrive\Desktop\Billing Software\src\Services\AuthService\Auth.API\obj\Debug\net10.0\Auth.API.genruntimeconfig.cache
 C:\Users\adity\OneDrive\Desktop\Billing Software\src\Services\AuthService\Auth.API\obj\Debug\net10.0\ref\Auth.API.dll
+C:\Users\adity\OneDrive\Desktop\New folder (8)\Billing Software\src\Services\AuthService\Auth.API\bin\Debug\net10.0\appsettings.Development.json
+C:\Users\adity\OneDrive\Desktop\New folder (8)\Billing Software\src\Services\AuthService\Auth.API\bin\Debug\net10.0\appsettings.json
+C:\Users\adity\OneDrive\Desktop\New folder (8)\Billing Software\src\Services\AuthService\Auth.API\bin\Debug\net10.0\Auth.API.staticwebassets.endpoints.json
+C:\Users\adity\OneDrive\Desktop\New folder (8)\Billing Software\src\Services\AuthService\Auth.API\bin\Debug\net10.0\Auth.API.deps.json
+C:\Users\adity\OneDrive\Desktop\New folder (8)\Billing Software\src\Services\AuthService\Auth.API\bin\Debug\net10.0\Auth.API.runtimeconfig.json
+C:\Users\adity\OneDrive\Desktop\New folder (8)\Billing Software\src\Services\AuthService\Auth.API\bin\Debug\net10.0\Auth.API.dll
+C:\Users\adity\OneDrive\Desktop\New folder (8)\Billing Software\src\Services\AuthService\Auth.API\bin\Debug\net10.0\Auth.API.pdb
+C:\Users\adity\OneDrive\Desktop\New folder (8)\Billing Software\src\Services\AuthService\Auth.API\bin\Debug\net10.0\Microsoft.AspNetCore.OpenApi.dll
+C:\Users\adity\OneDrive\Desktop\New folder (8)\Billing Software\src\Services\AuthService\Auth.API\bin\Debug\net10.0\Microsoft.OpenApi.dll
+C:\Users\adity\OneDrive\Desktop\New folder (8)\Billing Software\src\Services\AuthService\Auth.API\obj\Debug\net10.0\Auth.API.csproj.AssemblyReference.cache
+C:\Users\adity\OneDrive\Desktop\New folder (8)\Billing Software\src\Services\AuthService\Auth.API\obj\Debug\net10.0\rpswa.dswa.cache.json
+C:\Users\adity\OneDrive\Desktop\New folder (8)\Billing Software\src\Services\AuthService\Auth.API\obj\Debug\net10.0\Auth.API.GeneratedMSBuildEditorConfig.editorconfig
+C:\Users\adity\OneDrive\Desktop\New folder (8)\Billing Software\src\Services\AuthService\Auth.API\obj\Debug\net10.0\Auth.API.AssemblyInfoInputs.cache
+C:\Users\adity\OneDrive\Desktop\New folder (8)\Billing Software\src\Services\AuthService\Auth.API\obj\Debug\net10.0\Auth.API.AssemblyInfo.cs
+C:\Users\adity\OneDrive\Desktop\New folder (8)\Billing Software\src\Services\AuthService\Auth.API\obj\Debug\net10.0\Auth.API.csproj.CoreCompileInputs.cache
+C:\Users\adity\OneDrive\Desktop\New folder (8)\Billing Software\src\Services\AuthService\Auth.API\obj\Debug\net10.0\Auth.API.MvcApplicationPartsAssemblyInfo.cs
+C:\Users\adity\OneDrive\Desktop\New folder (8)\Billing Software\src\Services\AuthService\Auth.API\obj\Debug\net10.0\Auth.API.MvcApplicationPartsAssemblyInfo.cache
+C:\Users\adity\OneDrive\Desktop\New folder (8)\Billing Software\src\Services\AuthService\Auth.API\obj\Debug\net10.0\Auth.API.sourcelink.json
+C:\Users\adity\OneDrive\Desktop\New folder (8)\Billing Software\src\Services\AuthService\Auth.API\obj\Debug\net10.0\rjimswa.dswa.cache.json
+C:\Users\adity\OneDrive\Desktop\New folder (8)\Billing Software\src\Services\AuthService\Auth.API\obj\Debug\net10.0\rjsmrazor.dswa.cache.json
+C:\Users\adity\OneDrive\Desktop\New folder (8)\Billing Software\src\Services\AuthService\Auth.API\obj\Debug\net10.0\rjsmcshtml.dswa.cache.json
+C:\Users\adity\OneDrive\Desktop\New folder (8)\Billing Software\src\Services\AuthService\Auth.API\obj\Debug\net10.0\scopedcss\bundle\Auth.API.styles.css
+C:\Users\adity\OneDrive\Desktop\New folder (8)\Billing Software\src\Services\AuthService\Auth.API\obj\Debug\net10.0\staticwebassets.build.json
+C:\Users\adity\OneDrive\Desktop\New folder (8)\Billing Software\src\Services\AuthService\Auth.API\obj\Debug\net10.0\staticwebassets.build.json.cache
+C:\Users\adity\OneDrive\Desktop\New folder (8)\Billing Software\src\Services\AuthService\Auth.API\obj\Debug\net10.0\staticwebassets.development.json
+C:\Users\adity\OneDrive\Desktop\New folder (8)\Billing Software\src\Services\AuthService\Auth.API\obj\Debug\net10.0\staticwebassets.build.endpoints.json
+C:\Users\adity\OneDrive\Desktop\New folder (8)\Billing Software\src\Services\AuthService\Auth.API\obj\Debug\net10.0\swae.build.ex.cache
+C:\Users\adity\OneDrive\Desktop\New folder (8)\Billing Software\src\Services\AuthService\Auth.API\obj\Debug\net10.0\Auth.API.csproj.Up2Date
+C:\Users\adity\OneDrive\Desktop\New folder (8)\Billing Software\src\Services\AuthService\Auth.API\obj\Debug\net10.0\Auth.API.dll
+C:\Users\adity\OneDrive\Desktop\New folder (8)\Billing Software\src\Services\AuthService\Auth.API\obj\Debug\net10.0\refint\Auth.API.dll
+C:\Users\adity\OneDrive\Desktop\New folder (8)\Billing Software\src\Services\AuthService\Auth.API\obj\Debug\net10.0\Auth.API.pdb
+C:\Users\adity\OneDrive\Desktop\New folder (8)\Billing Software\src\Services\AuthService\Auth.API\obj\Debug\net10.0\Auth.API.genruntimeconfig.cache
+C:\Users\adity\OneDrive\Desktop\New folder (8)\Billing Software\src\Services\AuthService\Auth.API\obj\Debug\net10.0\ref\Auth.API.dll
+C:\Users\adity\OneDrive\Desktop\New folder (8)\Billing Software\src\Services\AuthService\Auth.API\bin\Debug\net10.0\BouncyCastle.Cryptography.dll
+C:\Users\adity\OneDrive\Desktop\New folder (8)\Billing Software\src\Services\AuthService\Auth.API\bin\Debug\net10.0\Google.Protobuf.dll
+C:\Users\adity\OneDrive\Desktop\New folder (8)\Billing Software\src\Services\AuthService\Auth.API\bin\Debug\net10.0\K4os.Compression.LZ4.dll
+C:\Users\adity\OneDrive\Desktop\New folder (8)\Billing Software\src\Services\AuthService\Auth.API\bin\Debug\net10.0\K4os.Compression.LZ4.Streams.dll
+C:\Users\adity\OneDrive\Desktop\New folder (8)\Billing Software\src\Services\AuthService\Auth.API\bin\Debug\net10.0\K4os.Hash.xxHash.dll
+C:\Users\adity\OneDrive\Desktop\New folder (8)\Billing Software\src\Services\AuthService\Auth.API\bin\Debug\net10.0\Microsoft.EntityFrameworkCore.dll
+C:\Users\adity\OneDrive\Desktop\New folder (8)\Billing Software\src\Services\AuthService\Auth.API\bin\Debug\net10.0\Microsoft.EntityFrameworkCore.Abstractions.dll
+C:\Users\adity\OneDrive\Desktop\New folder (8)\Billing Software\src\Services\AuthService\Auth.API\bin\Debug\net10.0\Microsoft.EntityFrameworkCore.Relational.dll
+C:\Users\adity\OneDrive\Desktop\New folder (8)\Billing Software\src\Services\AuthService\Auth.API\bin\Debug\net10.0\MySql.Data.dll
+C:\Users\adity\OneDrive\Desktop\New folder (8)\Billing Software\src\Services\AuthService\Auth.API\bin\Debug\net10.0\MySql.EntityFrameworkCore.dll
+C:\Users\adity\OneDrive\Desktop\New folder (8)\Billing Software\src\Services\AuthService\Auth.API\bin\Debug\net10.0\System.Configuration.ConfigurationManager.dll
+C:\Users\adity\OneDrive\Desktop\New folder (8)\Billing Software\src\Services\AuthService\Auth.API\bin\Debug\net10.0\System.Security.Cryptography.ProtectedData.dll
+C:\Users\adity\OneDrive\Desktop\New folder (8)\Billing Software\src\Services\AuthService\Auth.API\bin\Debug\net10.0\System.Security.Permissions.dll
+C:\Users\adity\OneDrive\Desktop\New folder (8)\Billing Software\src\Services\AuthService\Auth.API\bin\Debug\net10.0\System.Windows.Extensions.dll
+C:\Users\adity\OneDrive\Desktop\New folder (8)\Billing Software\src\Services\AuthService\Auth.API\bin\Debug\net10.0\ZstdSharp.dll
+C:\Users\adity\OneDrive\Desktop\New folder (8)\Billing Software\src\Services\AuthService\Auth.API\bin\Debug\net10.0\runtimes\win-x64\native\comerr64.dll
+C:\Users\adity\OneDrive\Desktop\New folder (8)\Billing Software\src\Services\AuthService\Auth.API\bin\Debug\net10.0\runtimes\win-x64\native\gssapi64.dll
+C:\Users\adity\OneDrive\Desktop\New folder (8)\Billing Software\src\Services\AuthService\Auth.API\bin\Debug\net10.0\runtimes\win-x64\native\k5sprt64.dll
+C:\Users\adity\OneDrive\Desktop\New folder (8)\Billing Software\src\Services\AuthService\Auth.API\bin\Debug\net10.0\runtimes\win-x64\native\krb5_64.dll
+C:\Users\adity\OneDrive\Desktop\New folder (8)\Billing Software\src\Services\AuthService\Auth.API\bin\Debug\net10.0\runtimes\win-x64\native\krbcc64.dll
+C:\Users\adity\OneDrive\Desktop\New folder (8)\Billing Software\src\Services\AuthService\Auth.API\bin\Debug\net10.0\runtimes\win\lib\net10.0\System.Windows.Extensions.dll
+C:\Users\adity\AppData\Local\Temp\vyapermp-auth-build\appsettings.Development.json
+C:\Users\adity\AppData\Local\Temp\vyapermp-auth-build\appsettings.json
+C:\Users\adity\AppData\Local\Temp\vyapermp-auth-build\Auth.API.staticwebassets.endpoints.json
+C:\Users\adity\AppData\Local\Temp\vyapermp-auth-build\Auth.API.deps.json
+C:\Users\adity\AppData\Local\Temp\vyapermp-auth-build\Auth.API.runtimeconfig.json
+C:\Users\adity\AppData\Local\Temp\vyapermp-auth-build\Auth.API.dll
+C:\Users\adity\AppData\Local\Temp\vyapermp-auth-build\Auth.API.pdb
+C:\Users\adity\AppData\Local\Temp\vyapermp-auth-build-final\appsettings.Development.json
+C:\Users\adity\AppData\Local\Temp\vyapermp-auth-build-final\appsettings.json
+C:\Users\adity\AppData\Local\Temp\vyapermp-auth-build-final\Auth.API.staticwebassets.endpoints.json
+C:\Users\adity\AppData\Local\Temp\vyapermp-auth-build-final\Auth.API.deps.json
+C:\Users\adity\AppData\Local\Temp\vyapermp-auth-build-final\Auth.API.runtimeconfig.json
+C:\Users\adity\AppData\Local\Temp\vyapermp-auth-build-final\Auth.API.dll
+C:\Users\adity\AppData\Local\Temp\vyapermp-auth-build-final\Auth.API.pdb

@@ -9,3 +9,15 @@ C:\Users\adity\OneDrive\Desktop\Billing Software\src\BuildingBlocks\obj\Debug\ne
 C:\Users\adity\OneDrive\Desktop\Billing Software\src\BuildingBlocks\obj\Debug\net10.0\refint\BuildingBlocks.dll
 C:\Users\adity\OneDrive\Desktop\Billing Software\src\BuildingBlocks\obj\Debug\net10.0\BuildingBlocks.pdb
 C:\Users\adity\OneDrive\Desktop\Billing Software\src\BuildingBlocks\obj\Debug\net10.0\ref\BuildingBlocks.dll
+C:\Users\adity\AppData\Local\Temp\vyapermp-buildingblocks-build-final\BuildingBlocks.deps.json
+C:\Users\adity\AppData\Local\Temp\vyapermp-buildingblocks-build-final\BuildingBlocks.dll
+C:\Users\adity\AppData\Local\Temp\vyapermp-buildingblocks-build-final\BuildingBlocks.pdb
+C:\Users\adity\OneDrive\Desktop\New folder (8)\Billing Software\src\BuildingBlocks\obj\Debug\net10.0\BuildingBlocks.GeneratedMSBuildEditorConfig.editorconfig
+C:\Users\adity\OneDrive\Desktop\New folder (8)\Billing Software\src\BuildingBlocks\obj\Debug\net10.0\BuildingBlocks.AssemblyInfoInputs.cache
+C:\Users\adity\OneDrive\Desktop\New folder (8)\Billing Software\src\BuildingBlocks\obj\Debug\net10.0\BuildingBlocks.AssemblyInfo.cs
+C:\Users\adity\OneDrive\Desktop\New folder (8)\Billing Software\src\BuildingBlocks\obj\Debug\net10.0\BuildingBlocks.csproj.CoreCompileInputs.cache
+C:\Users\adity\OneDrive\Desktop\New folder (8)\Billing Software\src\BuildingBlocks\obj\Debug\net10.0\BuildingBlocks.sourcelink.json
+C:\Users\adity\OneDrive\Desktop\New folder (8)\Billing Software\src\BuildingBlocks\obj\Debug\net10.0\BuildingBlocks.dll
+C:\Users\adity\OneDrive\Desktop\New folder (8)\Billing Software\src\BuildingBlocks\obj\Debug\net10.0\refint\BuildingBlocks.dll
+C:\Users\adity\OneDrive\Desktop\New folder (8)\Billing Software\src\BuildingBlocks\obj\Debug\net10.0\BuildingBlocks.pdb
+C:\Users\adity\OneDrive\Desktop\New folder (8)\Billing Software\src\BuildingBlocks\obj\Debug\net10.0\ref\BuildingBlocks.dll

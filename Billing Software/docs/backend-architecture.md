@@ -3,10 +3,11 @@
 ## Status and scope
 
 This document describes the production target for VyaparMP and separates it from
-what is currently implemented. The repository currently contains .NET API
-project scaffolds, a YARP gateway configuration, basic health endpoints, and
-local Redis/RabbitMQ containers. The business APIs, persistence, authentication,
-tenant enforcement, messaging, and production deployment described below are
+what is currently implemented. The repository contains .NET API project
+scaffolds, a YARP gateway configuration, local Redis/RabbitMQ containers, and an
+Auth API backed by a shared MySQL database. The initial versioned migration
+creates baseline tables for the documented modules. Business endpoints,
+authorization, tenant enforcement, messaging, and production deployment are
 not implemented yet.
 
 Treat this as an architecture decision and implementation guide, not evidence
@@ -27,10 +28,10 @@ production service-discovery configuration. Check each service's launch profile
 before running it with the gateway; the configured destination ports and
 launch-profile ports need to agree.
 
-The service APIs currently expose basic health routes and template
-WeatherForecast endpoints. The service `Application`, `Domain`, and
-`Infrastructure` projects are mostly empty scaffolds. The API projects do not
-yet register authentication, authorization, a database, or message consumers.
+The service APIs other than Auth currently expose basic health routes and
+template WeatherForecast endpoints. Their `Application`, `Domain`, and
+`Infrastructure` projects are mostly empty scaffolds. Those services do not yet
+register database access or message consumers.
 The existing `TenantContext` and `Money` types in `BuildingBlocks` are
 primitives only; they do not enforce tenant isolation or accounting rules.
 
@@ -58,8 +59,8 @@ primitives only; they do not enforce tenant isolation or accounting rules.
    |                         |                    |
    +-------------------------+-------------- RabbitMQ
                              |                    |
-                  service-owned databases   Notification workers
-                  (SQL Server)                    |
+                  service-owned data tables  Notification workers
+                  (MySQL)                         |
                                              Email / SMS providers
 ```
 
@@ -67,7 +68,7 @@ Shared operational services:
 
 ```text
 Secrets manager | Redis (optional cache) | OpenTelemetry collector
-Central logs    | Metrics and alerts      | SQL backups / restore
+Central logs    | Metrics and alerts      | MySQL backups / restore
 ```
 
 The gateway should be the public entry point. Service APIs, databases, Redis,
@@ -97,11 +98,12 @@ Avoid creating distributed transactions between services.
 | Report | Read-optimized reporting projections; no writes to another service's tables |
 | Notification | Notification delivery and retry state |
 
-Each service owns its schema/database and migrations. A service must never read
-or write another service's tables. For a small first deployment, separate
-databases on one managed SQL Server instance are an acceptable operational
-starting point; database ownership remains separate even if infrastructure is
-shared.
+The current deployment uses one physical MySQL database with module-owned table
+groups, initialized by `database/migrations/001_initial_modules.sql`. This is an
+operational consolidation, not permission for services to read or write one
+another's tables. As the APIs are implemented, each service must access only its
+owned tables and maintain its own migrations. Separate databases can be adopted
+later without changing service ownership boundaries.
 
 ## API and request flow
 
@@ -131,8 +133,8 @@ commands and payment operations.
 - Obtain tenant context only after validating identity and membership.
 - Apply tenant predicates in the persistence boundary for every read, update,
   delete, and uniqueness check. Add database constraints/indexes that include
-  `BusinessId`; consider SQL Server row-level security as defense in depth, not
-  as a replacement for application authorization.
+  `BusinessId`; database-level row policies, where supported, are defense in
+  depth, not a replacement for application authorization.
 - Test that a user from one business cannot read or mutate another business's
   records, including by changing IDs, filters, exports, or nested resource IDs.
 - Use explicit permissions/roles for actions such as posting journals, changing
@@ -233,7 +235,7 @@ correct tenant/user key. Financial writes must not depend on cache availability.
    idempotency, audit history, and transactional outbox.
 5. **Async workflows:** add Inventory and Accounting consumers with duplicate
    delivery handling, retries, dead-letter operations, and reconciliation.
-6. **Production operations:** provision managed SQL Server, secrets, broker,
+6. **Production operations:** provision managed MySQL, secrets, broker,
    Redis if needed, monitoring, backups/restore tests, and deployment pipeline.
 7. **Expand carefully:** add remaining modules and split/scale services based
    on real ownership and operating requirements.

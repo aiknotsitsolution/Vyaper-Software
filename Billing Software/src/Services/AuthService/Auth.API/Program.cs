@@ -1,12 +1,21 @@
-using System.Collections.Concurrent;
 using System.Security.Cryptography;
 using System.Text.RegularExpressions;
+using Auth.API.Persistence;
+using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
+
+var connectionString = builder.Configuration.GetConnectionString("VyaparDatabase");
+if (string.IsNullOrWhiteSpace(connectionString))
+{
+    throw new InvalidOperationException(
+        "ConnectionStrings:VyaparDatabase must be configured for the Auth API.");
+}
 
 builder.Services.AddControllers();
 builder.Services.AddOpenApi();
 builder.Services.AddHealthChecks();
+builder.Services.AddDbContext<AuthDbContext>(options => options.UseMySQL(connectionString));
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("Frontend", policy =>
@@ -18,9 +27,15 @@ builder.Services.AddCors(options =>
             .AllowAnyHeader()
             .AllowAnyMethod());
 });
-builder.Services.AddSingleton<OtpChallengeStore>();
+builder.Services.AddScoped<OtpChallengeStore>();
 
 var app = builder.Build();
+
+await using (var scope = app.Services.CreateAsyncScope())
+{
+    var db = scope.ServiceProvider.GetRequiredService<AuthDbContext>();
+    await DatabaseSchemaMigrator.ApplyAsync(db.Database.GetDbConnection());
+}
 
 app.MapOpenApi();
 app.UseCors("Frontend");
@@ -30,14 +45,22 @@ app.MapHealthChecks("/health");
 
 var auth = app.MapGroup("/api/v1/auth");
 
-auth.MapGet("/health", () => Results.Ok(new
+auth.MapGet("/health", async (AuthDbContext db, CancellationToken cancellationToken) =>
 {
-    service = "Auth.API",
-    status = "Healthy",
-    timestamp = DateTimeOffset.UtcNow
-}));
+    var canConnect = await db.Database.CanConnectAsync(cancellationToken);
+    return Results.Json(new
+    {
+        service = "Auth.API",
+        status = canConnect ? "Healthy" : "Unhealthy",
+        timestamp = DateTimeOffset.UtcNow
+    }, statusCode: canConnect ? StatusCodes.Status200OK : StatusCodes.Status503ServiceUnavailable);
+});
 
-auth.MapPost("/otp/send", (SendOtpRequest request, OtpChallengeStore store, ILoggerFactory loggerFactory) =>
+auth.MapPost("/otp/send", async (
+    SendOtpRequest request,
+    OtpChallengeStore store,
+    ILoggerFactory loggerFactory,
+    CancellationToken cancellationToken) =>
 {
     var identity = NormalizeIdentity(request);
     if (identity is null)
@@ -45,10 +68,11 @@ auth.MapPost("/otp/send", (SendOtpRequest request, OtpChallengeStore store, ILog
         return Results.BadRequest(new ApiError("A valid phone number or email address is required."));
     }
 
-    if (!store.TryCreate(identity, out var challenge, out var retryAfterSeconds))
+    var challenge = await store.CreateAsync(identity, cancellationToken);
+    if (!challenge.Created)
     {
         return Results.Json(
-            new ApiError($"Please wait {retryAfterSeconds} seconds before requesting another OTP."),
+            new ApiError($"Please wait {challenge.RetryAfterSeconds} seconds before requesting another OTP."),
             statusCode: StatusCodes.Status429TooManyRequests);
     }
 
@@ -65,13 +89,16 @@ auth.MapPost("/otp/send", (SendOtpRequest request, OtpChallengeStore store, ILog
     var response = new SendOtpResponse(
         "OTP sent successfully.",
         challenge.ExpiresAt,
-        retryAfterSeconds,
+        challenge.RetryAfterSeconds,
         app.Environment.IsDevelopment() ? challenge.Otp : null);
 
     return Results.Ok(response);
 });
 
-auth.MapPost("/otp/verify", (VerifyOtpRequest request, OtpChallengeStore store) =>
+auth.MapPost("/otp/verify", async (
+    VerifyOtpRequest request,
+    OtpChallengeStore store,
+    CancellationToken cancellationToken) =>
 {
     var identity = NormalizeVerifyIdentity(request);
     if (identity is null)
@@ -79,21 +106,25 @@ auth.MapPost("/otp/verify", (VerifyOtpRequest request, OtpChallengeStore store) 
         return Results.BadRequest(new ApiError("A valid phone number or email address is required."));
     }
 
-    if (!store.TryVerify(identity, request.Otp, out var error))
+    var error = await store.TryVerifyAsync(identity, request.Otp, cancellationToken);
+    if (error is not null)
     {
         return Results.BadRequest(new ApiError(error));
     }
 
     var sessionToken = Convert.ToHexString(RandomNumberGenerator.GetBytes(32)).ToLowerInvariant();
-    store.CreateSession(sessionToken, identity);
+    var expiresAt = await store.CreateSessionAsync(sessionToken, identity, cancellationToken);
 
     return Results.Ok(new VerifyOtpResponse(
         "OTP verified successfully.",
         sessionToken,
-        DateTimeOffset.UtcNow.AddHours(8)));
+        expiresAt));
 });
 
-auth.MapGet("/session", (HttpRequest httpRequest, OtpChallengeStore store) =>
+auth.MapGet("/session", async (
+    HttpRequest httpRequest,
+    OtpChallengeStore store,
+    CancellationToken cancellationToken) =>
 {
     var authorization = httpRequest.Headers.Authorization.ToString();
     if (!authorization.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase))
@@ -102,21 +133,25 @@ auth.MapGet("/session", (HttpRequest httpRequest, OtpChallengeStore store) =>
     }
 
     var token = authorization["Bearer ".Length..].Trim();
-    if (!store.TryGetSession(token, out var identity, out var expiresAt))
+    var session = await store.GetSessionAsync(token, cancellationToken);
+    if (session is null)
     {
         return Results.Unauthorized();
     }
 
-    return Results.Ok(new SessionResponse(identity, expiresAt));
+    return Results.Ok(new SessionResponse(session.Identity, session.ExpiresAt));
 });
 
-auth.MapPost("/logout", (HttpRequest httpRequest, OtpChallengeStore store) =>
+auth.MapPost("/logout", async (
+    HttpRequest httpRequest,
+    OtpChallengeStore store,
+    CancellationToken cancellationToken) =>
 {
     var authorization = httpRequest.Headers.Authorization.ToString();
     if (authorization.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase))
     {
         var token = authorization["Bearer ".Length..].Trim();
-        store.RemoveSession(token);
+        await store.RemoveSessionAsync(token, cancellationToken);
     }
 
     return Results.Ok(new { message = "Logged out successfully." });
@@ -169,92 +204,3 @@ record ApiError(string Message);
 record SendOtpResponse(string Message, DateTimeOffset ExpiresAt, int RetryAfterSeconds, string? DevelopmentOtp);
 record VerifyOtpResponse(string Message, string AccessToken, DateTimeOffset ExpiresAt);
 record SessionResponse(string Identity, DateTimeOffset ExpiresAt);
-
-sealed record OtpChallenge(string Otp, DateTimeOffset ExpiresAt, DateTimeOffset LastSentAt, int Attempts);
-
-sealed class OtpChallengeStore
-{
-    private readonly ConcurrentDictionary<string, OtpChallenge> _challenges = new();
-    private readonly ConcurrentDictionary<string, Session> _sessions = new();
-    private static readonly TimeSpan ChallengeLifetime = TimeSpan.FromMinutes(5);
-    private static readonly TimeSpan ResendCooldown = TimeSpan.FromSeconds(60);
-
-    public bool TryCreate(string identity, out OtpChallenge challenge, out int retryAfterSeconds)
-    {
-        retryAfterSeconds = 0;
-        var now = DateTimeOffset.UtcNow;
-
-        if (_challenges.TryGetValue(identity, out var existing))
-        {
-            var remaining = existing.LastSentAt.Add(ResendCooldown) - now;
-            if (remaining > TimeSpan.Zero)
-            {
-                challenge = existing;
-                retryAfterSeconds = (int)Math.Ceiling(remaining.TotalSeconds);
-                return false;
-            }
-        }
-
-        var otp = RandomNumberGenerator.GetInt32(100000, 1000000).ToString();
-        challenge = new OtpChallenge(otp, now.Add(ChallengeLifetime), now, 0);
-        _challenges[identity] = challenge;
-        return true;
-    }
-
-    public bool TryVerify(string identity, string otp, out string error)
-    {
-        error = "Invalid OTP.";
-        if (!_challenges.TryGetValue(identity, out var challenge))
-        {
-            error = "OTP was not requested or has expired.";
-            return false;
-        }
-
-        if (challenge.ExpiresAt <= DateTimeOffset.UtcNow)
-        {
-            _challenges.TryRemove(identity, out _);
-            error = "OTP has expired.";
-            return false;
-        }
-
-        if (challenge.Attempts >= 5)
-        {
-            _challenges.TryRemove(identity, out _);
-            error = "Too many invalid attempts.";
-            return false;
-        }
-
-        if (!string.Equals(challenge.Otp, otp?.Trim(), StringComparison.Ordinal))
-        {
-            _challenges[identity] = challenge with { Attempts = challenge.Attempts + 1 };
-            error = "Invalid OTP.";
-            return false;
-        }
-
-        _challenges.TryRemove(identity, out _);
-        return true;
-    }
-
-    public void CreateSession(string token, string identity)
-    {
-        _sessions[token] = new Session(identity, DateTimeOffset.UtcNow.AddHours(8));
-    }
-
-    public bool TryGetSession(string token, out string identity, out DateTimeOffset expiresAt)
-    {
-        if (_sessions.TryGetValue(token, out var session) && session.ExpiresAt > DateTimeOffset.UtcNow)
-        {
-            identity = session.Identity;
-            expiresAt = session.ExpiresAt;
-            return true;
-        }
-
-        identity = string.Empty;
-        expiresAt = default;
-        return false;
-    }
-
-    public void RemoveSession(string token) => _sessions.TryRemove(token, out _);
-
-    private sealed record Session(string Identity, DateTimeOffset ExpiresAt);
-}
