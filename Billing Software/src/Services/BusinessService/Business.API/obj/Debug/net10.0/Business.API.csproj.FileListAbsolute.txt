@@ -64,7 +64,6 @@ C:\Users\adity\OneDrive\Desktop\New folder (8)\Billing Software\src\Services\Bus
 C:\Users\adity\OneDrive\Desktop\New folder (8)\Billing Software\src\Services\BusinessService\Business.API\obj\Debug\net10.0\Business.API.pdb
 C:\Users\adity\OneDrive\Desktop\New folder (8)\Billing Software\src\Services\BusinessService\Business.API\obj\Debug\net10.0\Business.API.genruntimeconfig.cache
 C:\Users\adity\OneDrive\Desktop\New folder (8)\Billing Software\src\Services\BusinessService\Business.API\obj\Debug\net10.0\ref\Business.API.dll
-C:\Users\adity\OneDrive\Desktop\New folder (8)\Billing Software\src\Services\BusinessService\Business.API\bin\Debug\net10.0\Business.API.exe
 C:\Users\adity\OneDrive\Desktop\New folder (8)\Billing Software\src\Services\BusinessService\Business.API\bin\Debug\net10.0\BouncyCastle.Cryptography.dll
 C:\Users\adity\OneDrive\Desktop\New folder (8)\Billing Software\src\Services\BusinessService\Business.API\bin\Debug\net10.0\Google.Protobuf.dll
 C:\Users\adity\OneDrive\Desktop\New folder (8)\Billing Software\src\Services\BusinessService\Business.API\bin\Debug\net10.0\K4os.Compression.LZ4.dll

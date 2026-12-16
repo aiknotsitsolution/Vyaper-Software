@@ -15,6 +15,10 @@ const services = [
     project: "src/Services/BusinessService/Business.API/Business.API.csproj",
     healthUrl: "http://localhost:5112/api/v1/businesses/health",
     healthService: "Business.API",
+    requiredRoute: {
+      url: "http://localhost:5112/api/v1/businesses",
+      acceptedStatuses: [200, 401],
+    },
   },
   {
     name: "User API",
@@ -156,6 +160,27 @@ async function isHealthy(service) {
     throw new Error(
       `${service.name} is responding at ${service.healthUrl}, but its health check did not report Healthy.`,
     );
+  }
+
+  if (service.requiredRoute) {
+    let routeResponse;
+    try {
+      routeResponse = await fetch(service.requiredRoute.url, {
+        signal: AbortSignal.timeout(3_000),
+      });
+    } catch {
+      return false;
+    }
+
+    if (routeResponse.status === 404) {
+      throw new Error(
+        `${service.name} is healthy, but its required route ${service.requiredRoute.url} returns 404. Stop the existing backend stack with Ctrl+C, then run npm run dev:all again to load the updated API.`,
+      );
+    }
+
+    if (!service.requiredRoute.acceptedStatuses.includes(routeResponse.status)) {
+      return false;
+    }
   }
 
   return true;
