@@ -13,5 +13,13 @@ export default defineConfig({
     // Remove this `apply` property to enable devtools for build as well
     apply: 'serve',
   },
+  server: {
+    proxy: {
+      "/api/v1": {
+        target: "http://localhost:5165",
+        changeOrigin: true,
+      },
+    },
+  },
   plugins: [react(), tailwindcss()],
 })

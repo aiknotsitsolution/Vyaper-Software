@@ -7,7 +7,7 @@ builder.Services.AddHealthChecks();
 var app = builder.Build();
 
 app.MapOpenApi();
-app.UseHttpsRedirection();
+if (!app.Environment.IsDevelopment()) app.UseHttpsRedirection();
 app.UseAuthorization();
 app.MapControllers();
 app.MapHealthChecks("/health");

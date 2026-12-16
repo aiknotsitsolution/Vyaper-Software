@@ -1,14 +1,15 @@
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, X } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
+import { sendOtp as sendOtpRequest, verifyOtp as verifyOtpRequest } from "./authApi";
 
-export default function LoginModal({ onAuthenticated, onClose }) {
+export default function LoginModal({ onAuthenticated, initialError = "" }) {
   const [method, setMethod] = useState("phone");
   const [countryCode, setCountryCode] = useState("+91");
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
   const [step, setStep] = useState("details");
   const [otp, setOtp] = useState(["", "", "", "", "", ""]);
-  const [error, setError] = useState("");
+  const [error, setError] = useState(initialError);
   const [loading, setLoading] = useState(false);
   const otpRefs = useRef([]);
 
@@ -32,17 +33,10 @@ export default function LoginModal({ onAuthenticated, onClose }) {
 
     setLoading(true);
     try {
-      const baseUrl = import.meta.env.VITE_API_BASE_URL || "http://localhost:5165/api/v1";
-      const response = await fetch(`${baseUrl}/auth/otp/send`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          phone: method === "phone" ? `${countryCode}${phone}` : null,
-          email: method === "email" ? email.trim() : null,
-        }),
+      const data = await sendOtpRequest({
+        phone: method === "phone" ? `${countryCode}${phone}` : null,
+        email: method === "email" ? email.trim() : null,
       });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.message || "Unable to send OTP.");
 
       setOtp(["", "", "", "", "", ""]);
       setStep("otp");
@@ -72,19 +66,12 @@ export default function LoginModal({ onAuthenticated, onClose }) {
     setLoading(true);
     setError("");
     try {
-      const baseUrl = import.meta.env.VITE_API_BASE_URL || "http://localhost:5165/api/v1";
-      const response = await fetch(`${baseUrl}/auth/otp/verify`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          phone: method === "phone" ? `${countryCode}${phone}` : null,
-          email: method === "email" ? email.trim() : null,
-          otp: otp.join(""),
-        }),
+      const data = await verifyOtpRequest({
+        phone: method === "phone" ? `${countryCode}${phone}` : null,
+        email: method === "email" ? email.trim() : null,
+        otp: otp.join(""),
       });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.message || "Unable to verify OTP.");
-      onAuthenticated(data.accessToken);
+      await onAuthenticated(data.accessToken);
     } catch (requestError) {
       setError(requestError.message || "Unable to connect to the authentication service.");
     } finally {
@@ -93,9 +80,7 @@ export default function LoginModal({ onAuthenticated, onClose }) {
   };
 
   return (
-    <div className="login-modal-backdrop" role="presentation" onMouseDown={(event) => {
-      if (event.target === event.currentTarget) onClose();
-    }}>
+    <div className="login-modal-backdrop" role="presentation">
       <section className="login-modal" role="dialog" aria-modal="true" aria-labelledby="login-modal-title">
         <header className="login-modal-header">
           {step === "otp" ? (
@@ -105,9 +90,6 @@ export default function LoginModal({ onAuthenticated, onClose }) {
           ) : (
             <span className="login-header-spacer" />
           )}
-          <button type="button" className="login-icon-button" aria-label="Close" onClick={onClose}>
-            <X size={21} />
-          </button>
         </header>
 
         <div className="login-brand" aria-label="Vyapar">

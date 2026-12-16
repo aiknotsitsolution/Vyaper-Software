@@ -9,3 +9,15 @@ C:\Users\adity\OneDrive\Desktop\Billing Software\src\Services\PurchaseService\Pu
 C:\Users\adity\OneDrive\Desktop\Billing Software\src\Services\PurchaseService\Purchase.Domain\obj\Debug\net10.0\refint\Purchase.Domain.dll
 C:\Users\adity\OneDrive\Desktop\Billing Software\src\Services\PurchaseService\Purchase.Domain\obj\Debug\net10.0\Purchase.Domain.pdb
 C:\Users\adity\OneDrive\Desktop\Billing Software\src\Services\PurchaseService\Purchase.Domain\obj\Debug\net10.0\ref\Purchase.Domain.dll
+C:\Users\adity\.copilot\session-state\619ff26b-18fa-4635-84a3-fc925bbeb0db\build-output\Purchase.Domain\Purchase.Domain.deps.json
+C:\Users\adity\.copilot\session-state\619ff26b-18fa-4635-84a3-fc925bbeb0db\build-output\Purchase.Domain\Purchase.Domain.dll
+C:\Users\adity\.copilot\session-state\619ff26b-18fa-4635-84a3-fc925bbeb0db\build-output\Purchase.Domain\Purchase.Domain.pdb
+C:\Users\adity\OneDrive\Desktop\New folder (8)\Billing Software\src\Services\PurchaseService\Purchase.Domain\obj\Debug\net10.0\Purchase.Domain.GeneratedMSBuildEditorConfig.editorconfig
+C:\Users\adity\OneDrive\Desktop\New folder (8)\Billing Software\src\Services\PurchaseService\Purchase.Domain\obj\Debug\net10.0\Purchase.Domain.AssemblyInfoInputs.cache
+C:\Users\adity\OneDrive\Desktop\New folder (8)\Billing Software\src\Services\PurchaseService\Purchase.Domain\obj\Debug\net10.0\Purchase.Domain.AssemblyInfo.cs
+C:\Users\adity\OneDrive\Desktop\New folder (8)\Billing Software\src\Services\PurchaseService\Purchase.Domain\obj\Debug\net10.0\Purchase.Domain.csproj.CoreCompileInputs.cache
+C:\Users\adity\OneDrive\Desktop\New folder (8)\Billing Software\src\Services\PurchaseService\Purchase.Domain\obj\Debug\net10.0\Purchase.Domain.sourcelink.json
+C:\Users\adity\OneDrive\Desktop\New folder (8)\Billing Software\src\Services\PurchaseService\Purchase.Domain\obj\Debug\net10.0\Purchase.Domain.dll
+C:\Users\adity\OneDrive\Desktop\New folder (8)\Billing Software\src\Services\PurchaseService\Purchase.Domain\obj\Debug\net10.0\refint\Purchase.Domain.dll
+C:\Users\adity\OneDrive\Desktop\New folder (8)\Billing Software\src\Services\PurchaseService\Purchase.Domain\obj\Debug\net10.0\Purchase.Domain.pdb
+C:\Users\adity\OneDrive\Desktop\New folder (8)\Billing Software\src\Services\PurchaseService\Purchase.Domain\obj\Debug\net10.0\ref\Purchase.Domain.dll

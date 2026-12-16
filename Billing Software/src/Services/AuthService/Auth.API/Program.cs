@@ -39,7 +39,7 @@ await using (var scope = app.Services.CreateAsyncScope())
 
 app.MapOpenApi();
 app.UseCors("Frontend");
-app.UseHttpsRedirection();
+if (!app.Environment.IsDevelopment()) app.UseHttpsRedirection();
 app.MapControllers();
 app.MapHealthChecks("/health");
 

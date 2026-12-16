@@ -9,3 +9,15 @@ C:\Users\adity\OneDrive\Desktop\Billing Software\src\Services\BillingService\Bil
 C:\Users\adity\OneDrive\Desktop\Billing Software\src\Services\BillingService\Billing.Domain\obj\Debug\net10.0\refint\Billing.Domain.dll
 C:\Users\adity\OneDrive\Desktop\Billing Software\src\Services\BillingService\Billing.Domain\obj\Debug\net10.0\Billing.Domain.pdb
 C:\Users\adity\OneDrive\Desktop\Billing Software\src\Services\BillingService\Billing.Domain\obj\Debug\net10.0\ref\Billing.Domain.dll
+C:\Users\adity\.copilot\session-state\619ff26b-18fa-4635-84a3-fc925bbeb0db\build-output\Billing.Domain\Billing.Domain.deps.json
+C:\Users\adity\.copilot\session-state\619ff26b-18fa-4635-84a3-fc925bbeb0db\build-output\Billing.Domain\Billing.Domain.dll
+C:\Users\adity\.copilot\session-state\619ff26b-18fa-4635-84a3-fc925bbeb0db\build-output\Billing.Domain\Billing.Domain.pdb
+C:\Users\adity\OneDrive\Desktop\New folder (8)\Billing Software\src\Services\BillingService\Billing.Domain\obj\Debug\net10.0\Billing.Domain.GeneratedMSBuildEditorConfig.editorconfig
+C:\Users\adity\OneDrive\Desktop\New folder (8)\Billing Software\src\Services\BillingService\Billing.Domain\obj\Debug\net10.0\Billing.Domain.AssemblyInfoInputs.cache
+C:\Users\adity\OneDrive\Desktop\New folder (8)\Billing Software\src\Services\BillingService\Billing.Domain\obj\Debug\net10.0\Billing.Domain.AssemblyInfo.cs
+C:\Users\adity\OneDrive\Desktop\New folder (8)\Billing Software\src\Services\BillingService\Billing.Domain\obj\Debug\net10.0\Billing.Domain.csproj.CoreCompileInputs.cache
+C:\Users\adity\OneDrive\Desktop\New folder (8)\Billing Software\src\Services\BillingService\Billing.Domain\obj\Debug\net10.0\Billing.Domain.sourcelink.json
+C:\Users\adity\OneDrive\Desktop\New folder (8)\Billing Software\src\Services\BillingService\Billing.Domain\obj\Debug\net10.0\Billing.Domain.dll
+C:\Users\adity\OneDrive\Desktop\New folder (8)\Billing Software\src\Services\BillingService\Billing.Domain\obj\Debug\net10.0\refint\Billing.Domain.dll
+C:\Users\adity\OneDrive\Desktop\New folder (8)\Billing Software\src\Services\BillingService\Billing.Domain\obj\Debug\net10.0\Billing.Domain.pdb
+C:\Users\adity\OneDrive\Desktop\New folder (8)\Billing Software\src\Services\BillingService\Billing.Domain\obj\Debug\net10.0\ref\Billing.Domain.dll

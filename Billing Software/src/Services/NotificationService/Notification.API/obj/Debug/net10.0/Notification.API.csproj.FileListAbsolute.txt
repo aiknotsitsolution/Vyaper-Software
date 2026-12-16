@@ -64,3 +64,10 @@ C:\Users\adity\OneDrive\Desktop\New folder (8)\Billing Software\src\Services\Not
 C:\Users\adity\OneDrive\Desktop\New folder (8)\Billing Software\src\Services\NotificationService\Notification.API\obj\Debug\net10.0\Notification.API.pdb
 C:\Users\adity\OneDrive\Desktop\New folder (8)\Billing Software\src\Services\NotificationService\Notification.API\obj\Debug\net10.0\Notification.API.genruntimeconfig.cache
 C:\Users\adity\OneDrive\Desktop\New folder (8)\Billing Software\src\Services\NotificationService\Notification.API\obj\Debug\net10.0\ref\Notification.API.dll
+C:\Users\adity\.copilot\session-state\619ff26b-18fa-4635-84a3-fc925bbeb0db\build-output\Notification.API\appsettings.Development.json
+C:\Users\adity\.copilot\session-state\619ff26b-18fa-4635-84a3-fc925bbeb0db\build-output\Notification.API\appsettings.json
+C:\Users\adity\.copilot\session-state\619ff26b-18fa-4635-84a3-fc925bbeb0db\build-output\Notification.API\Notification.API.staticwebassets.endpoints.json
+C:\Users\adity\.copilot\session-state\619ff26b-18fa-4635-84a3-fc925bbeb0db\build-output\Notification.API\Notification.API.deps.json
+C:\Users\adity\.copilot\session-state\619ff26b-18fa-4635-84a3-fc925bbeb0db\build-output\Notification.API\Notification.API.runtimeconfig.json
+C:\Users\adity\.copilot\session-state\619ff26b-18fa-4635-84a3-fc925bbeb0db\build-output\Notification.API\Notification.API.dll
+C:\Users\adity\.copilot\session-state\619ff26b-18fa-4635-84a3-fc925bbeb0db\build-output\Notification.API\Notification.API.pdb

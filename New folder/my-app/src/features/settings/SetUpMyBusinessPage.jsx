@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { ArrowRight, Building2, X } from "lucide-react";
 import { useNavigate } from "react-router-dom";
+import { createBusiness } from "@/features/businesses/businessApi";
+import { saveActiveBusinessId } from "@/features/businesses/businessStorage";
 
 const businessCategories = [
   "Accounting & CA",
@@ -130,14 +132,37 @@ function TaxInvoicePreview({ businessName, phone }) {
   );
 }
 
-export default function SetUpMyBusinessPage() {
+export default function SetUpMyBusinessPage({ token, onBusinessCreated, canClose }) {
   const navigate = useNavigate();
-  const [companyName, setCompanyName] = useState("Aditya Events");
-  const [phone, setPhone] = useState("9876543210");
+  const [companyName, setCompanyName] = useState("");
+  const [phone, setPhone] = useState("");
   const [category, setCategory] = useState("Accounting & CA");
   const [notice, setNotice] = useState("");
+  const [saving, setSaving] = useState(false);
 
-  const closeSetup = () => navigate("/");
+  const closeSetup = () => {
+    if (canClose) navigate("/");
+  };
+
+  const submitBusiness = async (event) => {
+    event.preventDefault();
+    setNotice("");
+    setSaving(true);
+    try {
+      const business = await createBusiness({
+        name: companyName.trim(),
+        phone: phone.trim(),
+        category,
+      }, token);
+      saveActiveBusinessId(business.id);
+      onBusinessCreated(business);
+      navigate("/");
+    } catch (error) {
+      setNotice(error.message || "The business could not be saved.");
+    } finally {
+      setSaving(false);
+    }
+  };
 
   return (
     <section className="setup-business-page">
@@ -146,20 +171,17 @@ export default function SetUpMyBusinessPage() {
           Set Up My Business on
           <span className="setup-vyapar-wordmark"><i aria-hidden="true">V</i>Vyapar</span>
         </h1>
-        <button type="button" aria-label="Close setup" onClick={closeSetup}>
-          <X size={21} />
-        </button>
+        {canClose && (
+          <button type="button" aria-label="Close setup" onClick={closeSetup}>
+            <X size={21} />
+          </button>
+        )}
       </header>
 
       <div className="setup-business-content">
         <section className="setup-business-form-panel">
           <h2><Building2 size={17} />Enter Business Details</h2>
-          <form
-            onSubmit={(event) => {
-              event.preventDefault();
-              setNotice("Business setup cannot be completed because the setup service is not connected.");
-            }}
-          >
+          <form onSubmit={submitBusiness}>
             <div className="setup-business-fields">
               <label>
                 <span>Company Name<b>*</b></span>
@@ -181,10 +203,16 @@ export default function SetUpMyBusinessPage() {
                 </select>
               </label>
             </div>
-            {notice && <p className="setup-business-notice" role="status">{notice}</p>}
+            {notice && <p className="setup-business-notice" role="alert">{notice}</p>}
             <footer>
-              <button type="button" className="setup-cancel-button" onClick={closeSetup}>Cancel</button>
-              <button type="submit" className="setup-next-button">Next <ArrowRight size={17} /></button>
+              {canClose && (
+                <button type="button" className="setup-cancel-button" onClick={closeSetup}>
+                  Cancel
+                </button>
+              )}
+              <button type="submit" className="setup-next-button" disabled={saving}>
+                {saving ? "Saving..." : "Next"} <ArrowRight size={17} />
+              </button>
             </footer>
           </form>
         </section>

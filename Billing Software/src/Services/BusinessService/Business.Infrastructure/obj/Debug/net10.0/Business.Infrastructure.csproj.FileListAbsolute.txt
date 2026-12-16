@@ -9,3 +9,15 @@ C:\Users\adity\OneDrive\Desktop\Billing Software\src\Services\BusinessService\Bu
 C:\Users\adity\OneDrive\Desktop\Billing Software\src\Services\BusinessService\Business.Infrastructure\obj\Debug\net10.0\refint\Business.Infrastructure.dll
 C:\Users\adity\OneDrive\Desktop\Billing Software\src\Services\BusinessService\Business.Infrastructure\obj\Debug\net10.0\Business.Infrastructure.pdb
 C:\Users\adity\OneDrive\Desktop\Billing Software\src\Services\BusinessService\Business.Infrastructure\obj\Debug\net10.0\ref\Business.Infrastructure.dll
+C:\Users\adity\.copilot\session-state\619ff26b-18fa-4635-84a3-fc925bbeb0db\build-output\Business.Infrastructure\Business.Infrastructure.deps.json
+C:\Users\adity\.copilot\session-state\619ff26b-18fa-4635-84a3-fc925bbeb0db\build-output\Business.Infrastructure\Business.Infrastructure.dll
+C:\Users\adity\.copilot\session-state\619ff26b-18fa-4635-84a3-fc925bbeb0db\build-output\Business.Infrastructure\Business.Infrastructure.pdb
+C:\Users\adity\OneDrive\Desktop\New folder (8)\Billing Software\src\Services\BusinessService\Business.Infrastructure\obj\Debug\net10.0\Business.Infrastructure.GeneratedMSBuildEditorConfig.editorconfig
+C:\Users\adity\OneDrive\Desktop\New folder (8)\Billing Software\src\Services\BusinessService\Business.Infrastructure\obj\Debug\net10.0\Business.Infrastructure.AssemblyInfoInputs.cache
+C:\Users\adity\OneDrive\Desktop\New folder (8)\Billing Software\src\Services\BusinessService\Business.Infrastructure\obj\Debug\net10.0\Business.Infrastructure.AssemblyInfo.cs
+C:\Users\adity\OneDrive\Desktop\New folder (8)\Billing Software\src\Services\BusinessService\Business.Infrastructure\obj\Debug\net10.0\Business.Infrastructure.csproj.CoreCompileInputs.cache
+C:\Users\adity\OneDrive\Desktop\New folder (8)\Billing Software\src\Services\BusinessService\Business.Infrastructure\obj\Debug\net10.0\Business.Infrastructure.sourcelink.json
+C:\Users\adity\OneDrive\Desktop\New folder (8)\Billing Software\src\Services\BusinessService\Business.Infrastructure\obj\Debug\net10.0\Business.Infrastructure.dll
+C:\Users\adity\OneDrive\Desktop\New folder (8)\Billing Software\src\Services\BusinessService\Business.Infrastructure\obj\Debug\net10.0\refint\Business.Infrastructure.dll
+C:\Users\adity\OneDrive\Desktop\New folder (8)\Billing Software\src\Services\BusinessService\Business.Infrastructure\obj\Debug\net10.0\Business.Infrastructure.pdb
+C:\Users\adity\OneDrive\Desktop\New folder (8)\Billing Software\src\Services\BusinessService\Business.Infrastructure\obj\Debug\net10.0\ref\Business.Infrastructure.dll
