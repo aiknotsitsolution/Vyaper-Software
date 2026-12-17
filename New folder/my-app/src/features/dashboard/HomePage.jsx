@@ -9,6 +9,7 @@ import {
   MessageCircle,
   Plus,
 } from "lucide-react";
+import { getDashboardSummary, getSalesTrend } from "@/features/reports/reportsApi";
 
 const reports = ["Sale Report", "All Transactions", "Daybook Report", "Party Statement"];
 const periodOptions = [
@@ -83,8 +84,28 @@ function getChartLabels(period) {
   });
 }
 
-function SalesChart({ period }) {
+function localDateValue(date) {
+  const localDate = new Date(date.getTime() - date.getTimezoneOffset() * 60000);
+  return localDate.toISOString().slice(0, 10);
+}
+
+function formatCurrency(value) {
+  return new Intl.NumberFormat("en-IN", {
+    style: "currency",
+    currency: "INR",
+    maximumFractionDigits: 2,
+  }).format(Number(value) || 0);
+}
+
+function SalesChart({ period, trend }) {
   const chartLabels = getChartLabels(period);
+  const values = trend.map((entry) => Number(entry.total) || 0);
+  const maximum = Math.max(1, ...values);
+  const points = values.map((value, index) => {
+    const x = values.length < 2 ? 391 : 30 + (index * 722) / (values.length - 1);
+    const y = 239 - (value / maximum) * 190;
+    return `${x},${y}`;
+  }).join(" ");
 
   return (
     <svg
@@ -103,7 +124,9 @@ function SalesChart({ period }) {
         </g>
       ))}
       <line x1="30" x2="30" y1="24" y2="239" className="chart-axis-line" />
-      <line x1="30" x2="752" y1="239" y2="239" className="chart-sales-line" />
+      {points
+        ? <polyline points={points} className="chart-sales-line" fill="none" />
+        : <line x1="30" x2="752" y1="239" y2="239" className="chart-sales-line" />}
       {chartLabels.map((label, index) => (
         <text
           key={label}
@@ -165,19 +188,19 @@ function PeriodSelector({ period, onChange }) {
   );
 }
 
-function SummaryCard({ title, direction, tone }) {
+function SummaryCard({ title, direction, tone, value }) {
   const DirectionIcon = direction === "down" ? ArrowDown : ArrowUp;
 
   return (
     <section className="summary-card">
       <div>
         <p className="card-label">{title}</p>
-        <p className="summary-amount">₹ 0</p>
+        <p className="summary-amount">{formatCurrency(value)}</p>
       </div>
       <span className={`summary-icon ${tone}`} aria-hidden="true">
         <DirectionIcon size={25} strokeWidth={1.8} />
       </span>
-      <p className="summary-note">You don’t have any {title.toLowerCase().replace("total ", "")} as of now.</p>
+      <p className="summary-note">Current business balance</p>
     </section>
   );
 }
@@ -209,25 +232,48 @@ function ConnectionCard({ type }) {
 
 export default function HomePage() {
   const [salesPeriod, setSalesPeriod] = useState("This Month");
+  const [dashboard, setDashboard] = useState(null);
+  const [salesTrend, setSalesTrend] = useState([]);
+  const [loadError, setLoadError] = useState("");
+
+  useEffect(() => {
+    const { start, end } = getPeriodRange(salesPeriod);
+    const params = { from: localDateValue(start), to: localDateValue(end) };
+    const controller = new AbortController();
+    Promise.all([
+      getDashboardSummary(params, controller.signal),
+      getSalesTrend({ ...params, groupBy: salesPeriod === "This Month" || salesPeriod === "Last Month" ? "day" : "month" }, controller.signal),
+    ])
+      .then(([summary, trend]) => {
+        setDashboard(summary);
+        setSalesTrend(trend);
+        setLoadError("");
+      })
+      .catch((error) => {
+        if (error.name !== "AbortError") setLoadError(error.message);
+      });
+    return () => controller.abort();
+  }, [salesPeriod]);
 
   return (
     <div className="dashboard-grid">
       <div className="dashboard-main-column">
         <div className="summary-row">
-          <SummaryCard title="Total Receivable" direction="down" tone="green" />
-          <SummaryCard title="Total Payable" direction="up" tone="pink" />
+          <SummaryCard title="Total Receivable" direction="down" tone="green" value={dashboard?.receivables?.toCollect} />
+          <SummaryCard title="Total Payable" direction="up" tone="pink" value={dashboard?.receivables?.toPay} />
         </div>
+        {loadError && <p role="alert">{loadError}</p>}
 
         <section className="sales-card">
           <div className="sales-card-heading">
             <div>
               <h1 className="card-label">Total Sale</h1>
-              <p className="summary-amount">₹ 0</p>
+              <p className="summary-amount">{formatCurrency(dashboard?.sales?.total)}</p>
             </div>
             <PeriodSelector period={salesPeriod} onChange={setSalesPeriod} />
           </div>
           <div className="chart-container">
-            <SalesChart period={salesPeriod} />
+            <SalesChart period={salesPeriod} trend={salesTrend} />
           </div>
         </section>
 

@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   CalendarDays,
@@ -15,13 +15,8 @@ import {
 } from "lucide-react";
 import SystemCalculatorButton from "@/shared/components/SystemCalculatorButton";
 import { notify } from "@/shared/notifications/toastQueue";
-import {
-  getNextPurchaseNumber,
-  initialPurchaseBills,
-  loadPurchaseBills,
-  savePurchaseBill,
-  savePurchaseBills,
-} from "./purchaseBillStorage";
+import { createFinanceRecord } from "@/features/finance/financeApi";
+import { createPurchaseDocument, deletePurchaseDocument, listPurchaseDocuments } from "./purchasesApi";
 
 function localDateValue(date = new Date()) {
   return new Date(date.getTime() - date.getTimezoneOffset() * 60000)
@@ -107,7 +102,7 @@ function PaymentOutModal({ bill, onClose, onSave }) {
     setAddTypeOpen(false);
   };
 
-  const save = () => {
+  const save = async () => {
     if (!(Number(amount) > 0)) {
       setError("Enter an amount greater than zero.");
       return;
@@ -116,13 +111,15 @@ function PaymentOutModal({ bill, onClose, onSave }) {
       setError("Payment cannot exceed the balance due.");
       return;
     }
-    onSave({
+    const saved = await onSave({
       amount: Number(amount),
       date,
       description: description.trim(),
       number: receiptNumber,
       paymentType,
     });
+    if (saved === false) return;
+    onClose();
   };
 
   return (
@@ -322,13 +319,7 @@ function PurchaseHistory({ bill, onClose }) {
 
 export default function PurchaseBillsPage() {
   const navigate = useNavigate();
-  const [billState, setBillState] = useState(() => {
-    try {
-      return { bills: loadPurchaseBills(), error: "" };
-    } catch (loadError) {
-      return { bills: initialPurchaseBills, error: loadError.message };
-    }
-  });
+  const [billState, setBillState] = useState({ bills: [], error: "" });
   const [period, setPeriod] = useState("This Month");
   const [customStart, setCustomStart] = useState(localDateValue(new Date(new Date().getFullYear(), new Date().getMonth(), 1)));
   const [customEnd, setCustomEnd] = useState(localDateValue(new Date(new Date().getFullYear(), new Date().getMonth() + 1, 0)));
@@ -338,6 +329,24 @@ export default function PurchaseBillsPage() {
   const [paymentBill, setPaymentBill] = useState(null);
   const [previewBill, setPreviewBill] = useState(null);
   const [historyBill, setHistoryBill] = useState(null);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    listPurchaseDocuments("purchase-bill", { limit: 200 }, controller.signal)
+      .then((result) => setBillState({
+        bills: result.data.map((bill) => ({
+          ...bill,
+          party: bill.partyName || "",
+          paymentType: bill.paymentMode || "",
+          date: String(bill.date || "").slice(0, 10),
+        })),
+        error: "",
+      }))
+      .catch((error) => {
+        if (error.name !== "AbortError") setBillState((previous) => ({ ...previous, error: error.message }));
+      });
+    return () => controller.abort();
+  }, []);
 
   const firms = useMemo(
     () => [...new Set(["ALL FIRMS", ...billState.bills.map((bill) => bill.firm).filter(Boolean)])],
@@ -357,18 +366,7 @@ export default function PurchaseBillsPage() {
   const totalAmount = visibleBills.reduce((sum, bill) => sum + (Number(bill.total) || 0), 0);
   const selectedDateRange = dateRangeForPeriod(period, customStart, customEnd);
 
-  const persistBills = (bills) => {
-    try {
-      const saved = savePurchaseBill(bills);
-      setBillState({ bills: saved, error: "" });
-      return true;
-    } catch (saveError) {
-      setBillState((current) => ({ ...current, error: saveError.message }));
-      return false;
-    }
-  };
-
-  const handleAction = (action, bill) => {
+  const handleAction = async (action, bill) => {
     setMenuBillId("");
     if (action === "View/Edit") {
       navigate("/purchase", { state: { bill } });
@@ -380,26 +378,43 @@ export default function PurchaseBillsPage() {
       setHistoryBill(bill);
     } else if (action === "Delete") {
       if (window.confirm(`Delete purchase bill #${bill.number}?`)) {
-        const remaining = billState.bills.filter((entry) => entry.id !== bill.id);
         try {
-          savePurchaseBills(remaining);
-          setBillState({ bills: remaining, error: "" });
-        } catch {
-          setBillState((current) => ({ ...current, error: "The purchase bill could not be deleted from this browser." }));
+          await deletePurchaseDocument("purchase-bill", bill.id);
+          setBillState((current) => ({
+            bills: current.bills.filter((entry) => entry.id !== bill.id),
+            error: "",
+          }));
+        } catch (error) {
+          setBillState((current) => ({ ...current, error: error.message }));
         }
       }
     } else if (action === "Duplicate") {
-      const number = getNextPurchaseNumber(billState.bills);
-      const duplicate = {
-        ...bill,
-        id: `purchase-${Date.now()}`,
-        number,
-        paid: 0,
-        balance: Number(bill.total) || 0,
-        history: [{ action: "Purchase bill duplicated", date: localDateValue() }],
-      };
-      if (persistBills(duplicate)) {
-        notify("Purchase bill duplicated", `A copy was created as bill #${number}.`);
+      try {
+        const duplicate = await createPurchaseDocument("purchase-bill", {
+          partyId: bill.partyId,
+          partyName: bill.party,
+          phone: bill.phone,
+          date: localDateValue(),
+          stateOfSupply: bill.stateOfSupply,
+          paymentMode: bill.paymentMode,
+          roundOff: bill.roundOff,
+          items: bill.items.map((item) => ({
+            itemId: item.itemId,
+            name: item.name,
+            qty: item.qty,
+            price: item.price,
+            taxPct: item.taxPct,
+            hsn: item.hsn,
+            unit: item.unit,
+          })),
+        });
+        setBillState((current) => ({
+          bills: [{ ...duplicate, party: duplicate.partyName || "", paymentType: duplicate.paymentMode || "", date: String(duplicate.date || "").slice(0, 10) }, ...current.bills],
+          error: "",
+        }));
+        notify("Purchase bill duplicated", `A copy was created as bill #${duplicate.number}.`);
+      } catch (error) {
+        setBillState((current) => ({ ...current, error: error.message }));
       }
     } else if (action === "Print") {
       setPreviewBill(bill);
@@ -408,20 +423,33 @@ export default function PurchaseBillsPage() {
     }
   };
 
-  const savePayment = (payment) => {
-    const updatedBill = {
-      ...paymentBill,
-      paid: (Number(paymentBill.paid) || 0) + payment.amount,
-      balance: Math.max(0, (Number(paymentBill.balance) || 0) - payment.amount),
-      payments: [...(paymentBill.payments || []), payment],
-      history: [
-        ...(paymentBill.history || []),
-        { action: `Payment of ${formatCurrency(payment.amount)} recorded`, date: payment.date },
-      ],
-    };
-    if (persistBills(updatedBill)) {
+  const savePayment = async (payment) => {
+    try {
+      await createFinanceRecord("payment-out", {
+        partyId: paymentBill.partyId,
+        partyName: paymentBill.party,
+        amount: payment.amount,
+        date: payment.date,
+        paymentType: payment.paymentType,
+        description: payment.description,
+        allocations: [{ slug: "purchase-bill", docId: paymentBill.id, amount: payment.amount }],
+      });
+      const result = await listPurchaseDocuments("purchase-bill", { limit: 200 });
+      setBillState({
+        bills: result.data.map((bill) => ({
+          ...bill,
+          party: bill.partyName || "",
+          paymentType: bill.paymentMode || "",
+          date: String(bill.date || "").slice(0, 10),
+        })),
+        error: "",
+      });
       setPaymentBill(null);
       notify("Payment saved", `Payment for bill #${paymentBill.number} was recorded.`);
+      return true;
+    } catch (error) {
+      setBillState((current) => ({ ...current, error: error.message }));
+      return false;
     }
   };
 

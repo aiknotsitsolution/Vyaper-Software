@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   CalendarDays,
   ChevronDown,
@@ -15,7 +15,7 @@ import {
   Settings,
   X,
 } from "lucide-react";
-import { initialParties, loadParties, saveParty as savePartyRecord } from "./partyStorage";
+import { createParty, listParties } from "./partiesApi";
 
 const emptyParty = {
   name: "",
@@ -61,9 +61,10 @@ export function PartyModal({ onClose, onSave, error = "" }) {
     setParty((previous) => ({ ...previous, [key]: value }));
   };
 
-  const submit = (keepOpen = false) => {
+  const submit = async (keepOpen = false) => {
     if (!formRef.current.reportValidity()) return;
-    const saved = onSave(party, keepOpen);
+    const saved = await onSave(party, keepOpen);
+    if (saved === false) return;
     if (keepOpen && saved !== false) {
       setParty(emptyParty);
       setActiveTab("GST & Address");
@@ -373,23 +374,35 @@ export function PartyModal({ onClose, onSave, error = "" }) {
 }
 
 function PartiesPage() {
-  const [partyState, setPartyState] = useState(() => {
-    try {
-      const parties = loadParties();
-      return { parties, selectedId: parties[0]?.id ?? null, storageError: "" };
-    } catch (loadError) {
-      return {
-        parties: initialParties,
-        selectedId: initialParties[0].id,
-        storageError: loadError.message,
-      };
-    }
-  });
+  const [partyState, setPartyState] = useState({ parties: [], selectedId: null, storageError: "" });
   const { parties, selectedId, storageError: partyStorageError } = partyState;
   const [search, setSearch] = useState("");
   const [transactionSearch, setTransactionSearch] = useState("");
   const [isAddPartyOpen, setIsAddPartyOpen] = useState(false);
   const [partyModalError, setPartyModalError] = useState("");
+
+  useEffect(() => {
+    const controller = new AbortController();
+    listParties({}, controller.signal)
+      .then((result) => {
+        const loadedParties = result.data.map((party) => ({
+          ...party,
+          amount: Number(party.balance || 0).toFixed(2),
+          transactions: [],
+        }));
+        setPartyState({
+          parties: loadedParties,
+          selectedId: loadedParties[0]?.id ?? null,
+          storageError: "",
+        });
+      })
+      .catch((error) => {
+        if (error.name !== "AbortError") {
+          setPartyState((previous) => ({ ...previous, storageError: error.message }));
+        }
+      });
+    return () => controller.abort();
+  }, []);
 
   const visibleParties = useMemo(
     () => parties.filter((party) => party.name.toLowerCase().includes(search.toLowerCase())),
@@ -397,13 +410,24 @@ function PartiesPage() {
   );
   const selectedParty = parties.find((party) => party.id === selectedId);
 
-  const saveParty = (party, keepOpen) => {
+  const saveParty = async (party, keepOpen) => {
     try {
-      const result = savePartyRecord(party);
+      const payload = {
+        ...party,
+        additionalFields: party.additionalFields
+          .filter((field) => field.enabled && field.name.trim())
+          .map(({ name }) => ({ name: name.trim(), value: "" })),
+      };
+      const savedParty = await createParty(payload);
+      const newParty = {
+        ...savedParty,
+        amount: Number(savedParty.balance || 0).toFixed(2),
+        transactions: [],
+      };
       setPartyState((previous) => ({
         ...previous,
-        parties: result.parties,
-        selectedId: result.newParty.id,
+        parties: [...previous.parties, newParty],
+        selectedId: newParty.id,
         storageError: "",
       }));
       setPartyModalError("");

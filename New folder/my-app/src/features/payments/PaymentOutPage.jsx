@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   CalendarDays,
   Check,
@@ -12,10 +12,11 @@ import {
 } from "lucide-react";
 import SystemCalculatorButton from "@/shared/components/SystemCalculatorButton";
 import { PartyModal } from "@/features/parties/PartiesPage";
-import { initialParties, loadParties, saveParty as savePartyRecord } from "@/features/parties/partyStorage";
+import { createParty, listParties } from "@/features/parties/partiesApi";
+import { createFinanceRecord, listFinanceRecords } from "@/features/finance/financeApi";
 import { notify } from "@/shared/notifications/toastQueue";
+import { shareViaEmail, shareViaWhatsApp } from "@/shared/utils/sharing";
 
-const STORAGE_KEY = "vyapar-payment-out";
 const periodOptions = [
   "Today",
   "All Payment-Out",
@@ -26,21 +27,6 @@ const periodOptions = [
   "This Financial Year",
   "Custom",
 ];
-
-function readPayments() {
-  try {
-    const stored = window.localStorage.getItem(STORAGE_KEY);
-    if (!stored) return { payments: [], error: "" };
-    const payments = JSON.parse(stored);
-    if (!Array.isArray(payments)) throw new Error("Saved Payment-Out data is invalid.");
-    return { payments, error: "" };
-  } catch {
-    return {
-      payments: [],
-      error: "Saved Payment-Out data could not be loaded. Check this browser's storage.",
-    };
-  }
-}
 
 function localDateValue(date = new Date()) {
   return new Date(date.getTime() - date.getTimezoneOffset() * 60000)
@@ -94,7 +80,7 @@ function formatAmount(value) {
 }
 
 export default function PaymentOutPage() {
-  const [stored, setStored] = useState(readPayments);
+  const [stored, setStored] = useState({ payments: [], error: "" });
   const [period, setPeriod] = useState("This Month");
   const [firm, setFirm] = useState("All Firms");
   const [customStart, setCustomStart] = useState(localDateValue(getPeriodRange("This Month").start));
@@ -102,6 +88,23 @@ export default function PaymentOutPage() {
   const [periodOpen, setPeriodOpen] = useState(false);
   const [formOpen, setFormOpen] = useState(false);
   const allPaymentsLabel = "All Payment-Out";
+  useEffect(() => {
+    const controller = new AbortController();
+    listFinanceRecords("payment-out", { limit: 200 }, controller.signal)
+      .then((result) => setStored({
+        payments: result.data.map((payment) => ({
+          ...payment,
+          party: payment.partyName || "",
+          date: String(payment.date || "").slice(0, 10),
+        })),
+        error: "",
+      }))
+      .catch((error) => {
+        if (error.name !== "AbortError") setStored((previous) => ({ ...previous, error: error.message }));
+      });
+    return () => controller.abort();
+  }, []);
+
   const firms = useMemo(
     () => ["All Firms", ...new Set(stored.payments.map((payment) => payment.firm).filter(Boolean))],
     [stored.payments],
@@ -137,7 +140,7 @@ export default function PaymentOutPage() {
   const savePayment = (payment) => {
     setStored((current) => ({
       ...current,
-      payments: [payment, ...current.payments],
+      payments: [{ ...payment, party: payment.partyName || "", date: String(payment.date || "").slice(0, 10) }, ...current.payments],
       error: "",
     }));
     setFormOpen(false);
@@ -267,23 +270,24 @@ export default function PaymentOutPage() {
         <PaymentOutForm
           onClose={() => setFormOpen(false)}
           onSaved={savePayment}
+          nextNumber={stored.payments.reduce(
+            (largest, payment) => Math.max(largest, Number(payment.number) || 0),
+            0,
+          ) + 1}
         />
       )}
     </section>
   );
 }
 
-function PaymentOutForm({ onClose, onSaved }) {
+function PaymentOutForm({ onClose, onSaved, nextNumber }) {
   const [party, setParty] = useState("");
+  const [partyId, setPartyId] = useState("");
   const [partyOpen, setPartyOpen] = useState(false);
   const [partyModalOpen, setPartyModalOpen] = useState(false);
-  const [partyState, setPartyState] = useState(() => {
-    try {
-      return { parties: loadParties(), error: "" };
-    } catch (error) {
-      return { parties: initialParties, error: error.message };
-    }
-  });
+  const [partyState, setPartyState] = useState({ parties: [], error: "" });
+  const [bankAccounts, setBankAccounts] = useState([]);
+  const [bankAccountId, setBankAccountId] = useState("");
   const [partyModalError, setPartyModalError] = useState("");
   const [paymentType, setPaymentType] = useState("Cash");
   const [paymentTypes, setPaymentTypes] = useState(["Cash", "Cheque", "Bank Transfer", "UPI"]);
@@ -295,12 +299,24 @@ function PaymentOutForm({ onClose, onSaved }) {
   const [amount, setAmount] = useState("");
   const [shareOpen, setShareOpen] = useState(false);
   const [error, setError] = useState("");
-  const stored = readPayments();
-  const receiptNumber = stored.payments.reduce(
-    (largest, payment) => Math.max(largest, Number(payment.number) || 0),
-    0,
-  ) + 1;
-  const bankAccounts = partyState.parties.filter((savedParty) => savedParty.accountType === "Bank A/C");
+  const receiptNumber = nextNumber;
+  const shareTitle = `Payment-Out Receipt #${receiptNumber}`;
+  const shareMessage = `${shareTitle}\nParty: ${party.trim() || "Not selected"}\nDate: ${receiptDate}\nAmount: ${formatAmount(amount)}`;
+  useEffect(() => {
+    const controller = new AbortController();
+    Promise.all([
+      listParties({}, controller.signal),
+      listFinanceRecords("bank-accounts", { limit: 200 }, controller.signal),
+    ])
+      .then(([partyResult, bankResult]) => {
+        setPartyState({ parties: partyResult.data, error: "" });
+        setBankAccounts(bankResult.data);
+      })
+      .catch((loadError) => {
+        if (loadError.name !== "AbortError") setPartyState((previous) => ({ ...previous, error: loadError.message }));
+      });
+    return () => controller.abort();
+  }, []);
 
   const addPaymentType = () => {
     const value = newPaymentType.trim();
@@ -313,12 +329,19 @@ function PaymentOutForm({ onClose, onSaved }) {
     setAddTypeOpen(false);
   };
 
-  const addBankAccount = (newParty, keepOpen) => {
+  const addBankAccount = async (newParty, keepOpen) => {
     try {
-      const result = savePartyRecord({ ...newParty, accountType: "Bank A/C" });
-      setPartyState({ parties: result.parties, error: "" });
+      const payload = {
+        ...newParty,
+        additionalFields: newParty.additionalFields
+          .filter((field) => field.enabled && field.name.trim())
+          .map(({ name }) => ({ name: name.trim(), value: "" })),
+      };
+      const savedParty = await createParty(payload);
+      setPartyState((previous) => ({ ...previous, parties: [...previous.parties, savedParty], error: "" }));
       setPartyModalError("");
-      setParty(result.newParty.name);
+      setParty(savedParty.name);
+      setPartyId(savedParty.id);
       if (!keepOpen) setPartyModalOpen(false);
       return true;
     } catch (saveError) {
@@ -327,17 +350,13 @@ function PaymentOutForm({ onClose, onSaved }) {
     }
   };
 
-  const savePayment = () => {
-    if (stored.error) {
-      setError(stored.error);
-      return;
-    }
+  const savePayment = async () => {
     if (partyState.error) {
       setError(partyState.error);
       return;
     }
-    if (!party.trim()) {
-      setError("Select an account before saving the payment.");
+    if (!partyId) {
+      setError("Select a party from the list before saving the payment.");
       return;
     }
     if (!(Number(amount) > 0)) {
@@ -345,21 +364,19 @@ function PaymentOutForm({ onClose, onSaved }) {
       return;
     }
 
-    const payment = {
-      id: `payment-out-${receiptNumber}`,
-      number: receiptNumber,
-      party: party.trim(),
-      date: receiptDate,
-      paymentType,
-      description: description.trim(),
-      amount: Number(amount),
-      firm: "My Firm",
-    };
     try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify([payment, ...stored.payments]));
+      const payment = await createFinanceRecord("payment-out", {
+        partyId,
+        partyName: party.trim(),
+        date: receiptDate,
+        paymentType,
+        bankAccountId: bankAccountId || undefined,
+        description: description.trim(),
+        amount: Number(amount),
+      });
       onSaved(payment);
-    } catch {
-      setError("The Payment-Out could not be saved to this browser. Check available storage and try again.");
+    } catch (saveError) {
+      setError(saveError.message);
     }
   };
 
@@ -405,31 +422,32 @@ function PaymentOutForm({ onClose, onSaved }) {
                 <ChevronDown size={17} aria-hidden="true" />
               </label>
               {partyOpen && (
-                <div className="payment-out-party-menu" role="listbox" aria-label="Select account">
+                <div className="payment-out-party-menu" role="listbox" aria-label="Select party">
                   <button
                     type="button"
                     role="option"
-                    aria-label="Add Bank A/C"
+                    aria-label="Add party"
                     onClick={() => {
                       setPartyOpen(false);
                       setPartyModalError(partyState.error);
                       setPartyModalOpen(true);
                     }}
                   >
-                    <Plus size={15} /> Add Bank A/C
+                    <Plus size={15} /> Add Party
                   </button>
-                  {["Cash", "Cheque", ...bankAccounts.map((account) => account.name)].map((account) => (
+                  {partyState.parties.map((savedParty) => (
                     <button
                       type="button"
                       role="option"
-                      aria-selected={party === account}
-                      key={account}
+                      aria-selected={partyId === savedParty.id}
+                      key={savedParty.id}
                       onClick={() => {
-                        setParty(account);
+                        setParty(savedParty.name);
+                        setPartyId(savedParty.id);
                         setPartyOpen(false);
                       }}
                     >
-                      {account}
+                      {savedParty.name}
                     </button>
                   ))}
                 </div>
@@ -480,6 +498,17 @@ function PaymentOutForm({ onClose, onSaved }) {
                 </div>
               )}
             </div>
+            {paymentType !== "Cash" && (
+              <label className="payment-type-field">
+                <span>Bank account</span>
+                <select value={bankAccountId} onChange={(event) => setBankAccountId(event.target.value)}>
+                  <option value="">Select bank account</option>
+                  {bankAccounts.map((account) => (
+                    <option key={account.id} value={account.id}>{account.name}</option>
+                  ))}
+                </select>
+              </label>
+            )}
 
             <div className="payment-form-extra">
               <button
@@ -526,8 +555,8 @@ function PaymentOutForm({ onClose, onSaved }) {
                 </button>
                 {shareOpen && (
                   <div className="payment-share-menu">
-                    <button type="button" onClick={() => setShareOpen(false)}>Share by WhatsApp</button>
-                    <button type="button" onClick={() => setShareOpen(false)}>Share by email</button>
+                    <button type="button" onClick={() => { shareViaWhatsApp(shareMessage); setShareOpen(false); }}>Share by WhatsApp</button>
+                    <button type="button" onClick={() => { shareViaEmail(shareTitle, shareMessage); setShareOpen(false); }}>Share by email</button>
                   </div>
                 )}
               </div>

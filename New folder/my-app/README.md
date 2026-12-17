@@ -24,7 +24,7 @@ npm run dev
 ```
 
 In development, Vite proxies `/api/v1` requests to the API gateway at
-`http://localhost:5165`. Set `VITE_API_BASE_URL` when the gateway is hosted at a
+`http://localhost:5000`. Set `VITE_API_BASE_URL` when the gateway is hosted at a
 different URL:
 
 Create an optional `.env.local` file:

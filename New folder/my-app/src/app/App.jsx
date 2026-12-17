@@ -193,7 +193,7 @@ export default function App() {
                   <Route path="purchase" element={<PurchasePage />} />
                   <Route path="sale-invoice" element={<SalesPage />} />
                   <Route path="payment-in" element={<PaymentInPage />} />
-                  <Route path="*" element={<HomePage />} />
+                  <Route path="*" element={<NotFoundPage />} />
                 </Route>
               </Routes>
             </Suspense>
@@ -233,5 +233,20 @@ function AuthStatusScreen({ message, onRetry }) {
         )}
       </section>
     </div>
+  );
+}
+
+function NotFoundPage() {
+  const location = useLocation();
+  const navigate = useNavigate();
+
+  return (
+    <main role="status" style={{ maxWidth: 640, margin: "4rem auto", padding: "2rem" }}>
+      <h1>Page unavailable</h1>
+      <p>No screen is configured for <code>{location.pathname}</code> in this version.</p>
+      <button type="button" className="login-primary-button" onClick={() => navigate("/")}>
+        Return to dashboard
+      </button>
+    </main>
   );
 }

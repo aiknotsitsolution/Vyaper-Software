@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import SystemCalculatorButton from "@/shared/components/SystemCalculatorButton";
+import { shareViaEmail, shareViaWhatsApp } from "@/shared/utils/sharing";
 import {
   BadgeCheck,
   CalendarDays,
@@ -123,6 +124,8 @@ export function DeliveryChallanForm() {
   });
   const subtotal = rowAmounts.reduce((total, amount) => total + amount, 0);
   const total = roundOff ? Math.round(subtotal + (Number(roundOffValue) || 0)) : subtotal;
+  const shareTitle = `Delivery Challan #${challanNumber}`;
+  const shareMessage = `${shareTitle}\nParty: ${party.trim() || "Not selected"}\nTotal: ${formatAmount(total)}`;
 
   const updateRow = (rowIndex, field, value) => {
     setRows((current) => current.map((row, index) =>
@@ -322,8 +325,8 @@ export function DeliveryChallanForm() {
             </button>
             {shareOpen && (
               <div className="sale-share-menu">
-                <button type="button" onClick={() => setShareOpen(false)}>Share by WhatsApp</button>
-                <button type="button" onClick={() => setShareOpen(false)}>Share by email</button>
+                <button type="button" onClick={() => { shareViaWhatsApp(shareMessage); setShareOpen(false); }}>Share by WhatsApp</button>
+                <button type="button" onClick={() => { shareViaEmail(shareTitle, shareMessage); setShareOpen(false); }}>Share by email</button>
               </div>
             )}
           </div>

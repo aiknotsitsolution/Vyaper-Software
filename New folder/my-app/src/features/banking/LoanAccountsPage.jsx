@@ -1,23 +1,10 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Calculator, LayoutDashboard, ListChecks, Plus, X } from "lucide-react";
 import { notify } from "@/shared/notifications/toastQueue";
-
-const STORAGE_KEY = "vyapar-loan-accounts";
+import { createFinanceRecord, listFinanceRecords } from "@/features/finance/financeApi";
 
 function localDateValue(date = new Date()) {
   return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
-}
-
-function readLoanAccounts() {
-  try {
-    const stored = window.localStorage.getItem(STORAGE_KEY);
-    if (!stored) return { accounts: [], error: "" };
-    const accounts = JSON.parse(stored);
-    if (!Array.isArray(accounts)) throw new Error("Saved loan account data is invalid.");
-    return { accounts, error: "" };
-  } catch {
-    return { accounts: [], error: "Loan accounts could not be loaded from this browser." };
-  }
 }
 
 function emptyLoanAccount() {
@@ -120,10 +107,20 @@ function LoanAccountField({
 }
 
 export default function LoanAccountsPage() {
-  const [stored, setStored] = useState(readLoanAccounts);
+  const [stored, setStored] = useState({ accounts: [], error: "" });
   const [dialogOpen, setDialogOpen] = useState(false);
   const [form, setForm] = useState(emptyLoanAccount);
   const [error, setError] = useState("");
+
+  useEffect(() => {
+    const controller = new AbortController();
+    listFinanceRecords("loans", { limit: 200 }, controller.signal)
+      .then((result) => setStored({ accounts: result.data, error: "" }))
+      .catch((loadError) => {
+        if (loadError.name !== "AbortError") setStored((previous) => ({ ...previous, error: loadError.message }));
+      });
+    return () => controller.abort();
+  }, []);
 
   const updateForm = (key, value) => {
     setForm((current) => ({ ...current, [key]: value }));
@@ -141,7 +138,7 @@ export default function LoanAccountsPage() {
     setError("");
   };
 
-  const saveAccount = (event) => {
+  const saveAccount = async (event) => {
     event.preventDefault();
     const accountName = form.accountName.trim();
     const currentBalance = Number(form.currentBalance);
@@ -155,24 +152,25 @@ export default function LoanAccountsPage() {
       return;
     }
 
-    const account = {
-      ...form,
-      id: `${Date.now()}`,
-      accountName,
-      currentBalance,
-      interestRate: form.interestRate === "" ? "" : Number(form.interestRate),
-      termDuration: form.termDuration === "" ? "" : Number(form.termDuration),
-      processingFee: form.processingFee === "" ? "" : Number(form.processingFee),
-    };
-    const accounts = [account, ...stored.accounts];
-
     try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(accounts));
-      setStored({ accounts, error: "" });
+      const account = await createFinanceRecord("loans", {
+        accountName,
+        lenderBank: form.lenderBank,
+        accountNumber: form.accountNumber,
+        description: form.description,
+        loanAmount: currentBalance,
+        currentBalance,
+        balanceAsOf: form.balanceAsOf,
+        receivedIn: form.receivedIn,
+        interestRate: Number(form.interestRate) || 0,
+        termMonths: Number(form.termDuration) || 0,
+        processingFee: Number(form.processingFee) || 0,
+      });
+      setStored((current) => ({ accounts: [account, ...current.accounts], error: "" }));
       setDialogOpen(false);
       notify("Loan account saved", `${accountName} was added successfully.`);
-    } catch {
-      setError("Loan account could not be saved in this browser.");
+    } catch (saveError) {
+      setError(saveError.message);
     }
   };
 

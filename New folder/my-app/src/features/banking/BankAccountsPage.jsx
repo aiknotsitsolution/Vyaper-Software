@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   ArrowLeft,
@@ -17,24 +17,12 @@ import {
   X,
 } from "lucide-react";
 import { notify } from "@/shared/notifications/toastQueue";
+import { createFinanceRecord, listFinanceRecords } from "@/features/finance/financeApi";
 
-const BANK_ACCOUNTS_KEY = "vyapar-bank-accounts";
 const BANK_INTEGRATIONS_KEY = "vyapar-bank-integrations";
 
 function localDateValue(date = new Date()) {
   return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
-}
-
-function readBankAccounts() {
-  try {
-    const stored = window.localStorage.getItem(BANK_ACCOUNTS_KEY);
-    if (!stored) return { accounts: [], error: "" };
-    const accounts = JSON.parse(stored);
-    if (!Array.isArray(accounts)) throw new Error("Saved bank account data is invalid.");
-    return { accounts, error: "" };
-  } catch {
-    return { accounts: [], error: "Bank accounts could not be loaded from this browser." };
-  }
 }
 
 function readIntegrations() {
@@ -105,7 +93,16 @@ function RazorpayLogo({ className = "" }) {
 
 export default function BankAccountsPage() {
   const navigate = useNavigate();
-  const [stored] = useState(readBankAccounts);
+  const [stored, setStored] = useState({ accounts: [], error: "" });
+  useEffect(() => {
+    const controller = new AbortController();
+    listFinanceRecords("bank-accounts", { limit: 200 }, controller.signal)
+      .then((result) => setStored({ accounts: result.data, error: "" }))
+      .catch((error) => {
+        if (error.name !== "AbortError") setStored((previous) => ({ ...previous, error: error.message }));
+      });
+    return () => controller.abort();
+  }, []);
 
   return (
     <section className="bank-accounts-page">
@@ -163,7 +160,7 @@ export default function BankAccountsPage() {
                   <strong>{account.name}</strong>
                   <span>{[account.bankName, account.accountNumber && `A/C ${account.accountNumber}`].filter(Boolean).join(" · ") || "Bank account"}</span>
                 </div>
-                <strong>{formatCurrency(account.openingBalance)}</strong>
+                <strong>{formatCurrency(account.currentBalance)}</strong>
               </article>
             ))}
           </div>
@@ -200,26 +197,22 @@ export function BankAccountForm() {
     setError("");
   };
 
-  const saveAccount = (event) => {
+  const saveAccount = async (event) => {
     event.preventDefault();
     if (!form.name.trim()) {
       setError("Enter an account display name to continue.");
       return;
     }
 
-    const saved = readBankAccounts();
-    if (saved.error) {
-      setError(saved.error);
-      return;
-    }
-
-    const account = { ...form, name: form.name.trim(), id: `${Date.now()}` };
     try {
-      window.localStorage.setItem(BANK_ACCOUNTS_KEY, JSON.stringify([account, ...saved.accounts]));
+      const account = await createFinanceRecord("bank-accounts", {
+        ...form,
+        name: form.name.trim(),
+      });
       notify("Bank account saved", `${account.name} was added to your bank accounts.`);
       navigate("/bank-accounts");
-    } catch {
-      setError("Bank account could not be saved in this browser.");
+    } catch (saveError) {
+      setError(saveError.message);
     }
   };
 

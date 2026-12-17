@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import {
   CalendarDays,
@@ -7,8 +7,11 @@ import {
   Plus,
   Settings,
 } from "lucide-react";
-import { getNextPurchaseNumber, loadPurchaseBills, savePurchaseBill } from "./purchaseBillStorage";
 import { notify } from "@/shared/notifications/toastQueue";
+import { listParties } from "@/features/parties/partiesApi";
+import { listItems } from "@/features/items/itemsApi";
+import { createFinanceRecord } from "@/features/finance/financeApi";
+import { createPurchaseDocument, listPurchaseDocuments, updatePurchaseDocument } from "./purchasesApi";
 
 const columnOptions = [
   { key: "category", label: "Item Category", checked: true },
@@ -24,7 +27,7 @@ function localDateValue() {
 }
 
 function newItem() {
-  return { category: "ALL", item: "", hsn: "", expiry: "", qty: "", unit: "NONE", price: "", tax: "" };
+  return { category: "ALL", item: "", itemId: "", hsn: "", expiry: "", qty: "", unit: "NONE", price: "", tax: "" };
 }
 
 function itemTotal(item) {
@@ -49,7 +52,10 @@ export default function PurchasePage() {
   const [columns, setColumns] = useState(
     Object.fromEntries(columnOptions.map(({ key, checked }) => [key, checked])),
   );
-  const [party, setParty] = useState(bill?.party || "");
+  const [party, setParty] = useState(bill?.partyName || bill?.party || "");
+  const [partyId, setPartyId] = useState(bill?.partyId || "");
+  const [parties, setParties] = useState([]);
+  const [availableItems, setAvailableItems] = useState([]);
   const [phone, setPhone] = useState(bill?.phone || "");
   const [number, setNumber] = useState(bill?.number || "");
   const [date, setDate] = useState(bill?.date || localDateValue());
@@ -58,9 +64,41 @@ export default function PurchasePage() {
   const [paidAmount, setPaidAmount] = useState(bill?.paid ? String(bill.paid) : "");
   const [items, setItems] = useState(() => {
     const savedItems = bill?.items || [];
-    return [...savedItems.map((item) => ({ ...newItem(), ...item })), newItem(), newItem()];
+    return [...savedItems.map((item) => ({
+      ...newItem(),
+      ...item,
+      item: item.name || item.item || "",
+      tax: String(item.taxPct ?? item.tax ?? ""),
+      qty: String(item.qty ?? ""),
+      price: String(item.price ?? ""),
+    })), newItem(), newItem()];
   });
+  const [roundOff, setRoundOff] = useState(true);
   const [error, setError] = useState("");
+
+  useEffect(() => {
+    const controller = new AbortController();
+    Promise.all([
+      listParties({}, controller.signal),
+      listItems({ limit: 200 }, controller.signal),
+      listPurchaseDocuments("purchase-bill", { limit: 200 }, controller.signal),
+    ])
+      .then(([partyResult, itemResult, billResult]) => {
+        setParties(partyResult.data);
+        setAvailableItems(itemResult.data);
+        if (!bill) {
+          const nextNumber = billResult.data.reduce(
+            (largest, existing) => Math.max(largest, Number(existing.number) || 0),
+            0,
+          ) + 1;
+          setNumber(String(nextNumber));
+        }
+      })
+      .catch((loadError) => {
+        if (loadError.name !== "AbortError") setError(loadError.message);
+      });
+    return () => controller.abort();
+  }, [bill]);
 
   const total = items.reduce((sum, item) => sum + itemTotal(item), 0);
   const taxTotal = items.reduce((sum, item) => sum + itemTax(item), 0);
@@ -77,14 +115,25 @@ export default function PurchasePage() {
   };
 
   const updateItem = (index, key, value) => {
-    setItems((current) => current.map((item, itemIndex) => (
-      itemIndex === index ? { ...item, [key]: value } : item
-    )));
+    setItems((current) => current.map((item, itemIndex) => {
+      if (itemIndex !== index) return item;
+      if (key !== "item") return { ...item, [key]: value };
+      const selectedItem = availableItems.find((entry) => entry.name.toLowerCase() === value.trim().toLowerCase());
+      return {
+        ...item,
+        item: value,
+        itemId: selectedItem?.id || "",
+        hsn: selectedItem?.hsn || item.hsn,
+        unit: selectedItem?.unit || item.unit,
+        price: selectedItem ? String(selectedItem.purchasePrice || 0) : item.price,
+        tax: selectedItem ? String(selectedItem.taxPct || 0) : item.tax,
+      };
+    }));
   };
 
-  const save = () => {
-    if (!party.trim()) {
-      setError("Select or enter a party before saving this purchase.");
+  const save = async () => {
+    if (!partyId) {
+      setError("Select a saved party before saving this purchase.");
       return;
     }
     const savedItems = items.filter((item) => item.item.trim());
@@ -94,31 +143,46 @@ export default function PurchasePage() {
     }
 
     try {
-      const bills = loadPurchaseBills();
-      const billNumber = number.trim() || getNextPurchaseNumber(bills);
-      const paid = Number(paidAmount) || 0;
-      const updatedBill = {
-        ...bill,
-        id: bill?.id || `purchase-${date.replaceAll("-", "")}-${billNumber}-${party.trim().toLowerCase().replaceAll(/\s+/g, "-")}`,
-        number: billNumber,
+      const billBody = {
+        ...(number.trim() ? { number: number.trim() } : {}),
         date,
-        party: party.trim(),
+        partyId,
+        partyName: party.trim(),
         phone: phone.trim(),
-        paymentType,
-        total,
-        paid,
-        balance: Math.max(0, total - paid),
+        paymentMode: paymentType,
         stateOfSupply,
-        items: savedItems,
-        history: [
-          ...(bill?.history || []),
-          { action: bill ? "Purchase bill updated" : "Purchase bill created", date },
-        ],
+        roundOff,
+        items: savedItems.map((item) => ({
+          itemId: item.itemId || undefined,
+          name: item.item.trim(),
+          hsn: item.hsn,
+          unit: item.unit === "NONE" ? "" : item.unit,
+          qty: Number(item.qty),
+          price: Number(item.price) || 0,
+          taxPct: Number(item.tax) || 0,
+        })),
       };
-      savePurchaseBill(updatedBill);
+      const savedBill = bill
+        ? await updatePurchaseDocument("purchase-bill", bill.id, billBody)
+        : await createPurchaseDocument("purchase-bill", billBody);
+      const additionalPayment = Math.max(0, (Number(paidAmount) || 0) - (Number(bill?.paid) || 0));
+      if (additionalPayment > 0 && paymentType !== "Credit") {
+        try {
+          await createFinanceRecord("payment-out", {
+            partyId,
+            partyName: party.trim(),
+            amount: additionalPayment,
+            date,
+            paymentType,
+            allocations: [{ slug: "purchase-bill", docId: savedBill.id, amount: additionalPayment }],
+          });
+        } catch (paymentError) {
+          notify("Purchase saved; payment not recorded", paymentError.message);
+        }
+      }
       notify(
         bill ? "Purchase bill updated" : "Purchase saved",
-        `Purchase bill #${billNumber} was saved successfully.`,
+        `Purchase bill #${savedBill.number} was saved successfully.`,
       );
       navigate("/purchase-bills");
     } catch (saveError) {
@@ -140,10 +204,20 @@ export default function PurchasePage() {
               <input
                 className="purchase-party-select"
                 value={party}
-                onChange={(event) => setParty(event.target.value)}
+                onChange={(event) => {
+                  const value = event.target.value;
+                  const selectedParty = parties.find((entry) => entry.name === value);
+                  setParty(value);
+                  setPartyId(selectedParty?.id || "");
+                  setPhone(selectedParty?.phone || "");
+                }}
                 placeholder="Search by Name/Phone"
                 aria-label="Party name"
+                list="purchase-parties"
               />
+              <datalist id="purchase-parties">
+                {parties.map((entry) => <option key={entry.id} value={entry.name} />)}
+              </datalist>
               <span className="required-mark">*</span>
               <ChevronDown size={16} aria-hidden="true" />
             </label>
@@ -233,7 +307,12 @@ export default function PurchasePage() {
                   <td><select aria-label={`Category for row ${index + 1}`} value={item.category || "ALL"} onChange={(event) => updateItem(index, "category", event.target.value)}><option>ALL</option></select></td>
                 )}
                 {columns.code && <td />}
-                <td><input aria-label={`Item for row ${index + 1}`} value={item.item} onChange={(event) => updateItem(index, "item", event.target.value)} /></td>
+                <td>
+                  <input aria-label={`Item for row ${index + 1}`} list="purchase-items" value={item.item} onChange={(event) => updateItem(index, "item", event.target.value)} />
+                  <datalist id="purchase-items">
+                    {availableItems.map((entry) => <option key={entry.id} value={entry.name} />)}
+                  </datalist>
+                </td>
                 {columns.hsn && <td><input aria-label={`HSN code for row ${index + 1}`} value={item.hsn || ""} onChange={(event) => updateItem(index, "hsn", event.target.value)} /></td>}
                 <td><input aria-label={`Expiry date for row ${index + 1}`} type="date" value={item.expiry || ""} onChange={(event) => updateItem(index, "expiry", event.target.value)} /></td>
                 <td><input aria-label={`Quantity for row ${index + 1}`} type="number" value={item.qty} onChange={(event) => updateItem(index, "qty", event.target.value)} /></td>
@@ -275,7 +354,7 @@ export default function PurchasePage() {
           <button type="button" className="purchase-add-description"><FileUp size={15} /> ADD DESCRIPTION</button>
         </div>
         <div className="purchase-grand-total">
-          <label><input type="checkbox" defaultChecked /> Round Off</label>
+          <label><input type="checkbox" checked={roundOff} onChange={(event) => setRoundOff(event.target.checked)} /> Round Off</label>
           <input aria-label="Round off" />
           <strong>Total</strong>
           <input aria-label="Purchase total" value={displayAmount(total)} readOnly />

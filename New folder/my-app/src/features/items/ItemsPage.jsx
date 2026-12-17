@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowDown,
   ChevronDown,
@@ -14,32 +14,7 @@ import {
   TriangleAlert,
   X,
 } from "lucide-react";
-
-const initialItems = [
-  {
-    id: 1,
-    name: "chai pila do",
-    type: "Product",
-    category: "",
-    unit: "PCS",
-    code: "",
-    hsn: "",
-    salePrice: 0,
-    purchasePrice: 0,
-    stock: 0,
-    transactions: [
-      {
-        type: "Estimate",
-        invoice: "1",
-        name: "umar",
-        date: "09/12/2026",
-        quantity: "1",
-        price: "₹ 15.00",
-        status: "",
-      },
-    ],
-  },
-];
+import { createItem, listItems } from "./itemsApi";
 
 const todayDate = new Date();
 const localToday = `${todayDate.getFullYear()}-${String(todayDate.getMonth() + 1).padStart(2, "0")}-${String(todayDate.getDate()).padStart(2, "0")}`;
@@ -73,10 +48,11 @@ export function ItemModal({ onClose, onSave, variant = "default" }) {
     setForm((previous) => ({ ...previous, [key]: value }));
   };
 
-  const submit = (keepOpen = false) => {
+  const submit = async (keepOpen = false) => {
     if (!formRef.current.reportValidity()) return;
-    onSave(form, keepOpen);
-    if (keepOpen) {
+    const saved = await onSave(form, keepOpen);
+    if (saved === false) return;
+    if (keepOpen && saved !== false) {
       setForm(blankItem);
       setActiveTab("Pricing");
     }
@@ -336,12 +312,27 @@ export function ItemModal({ onClose, onSave, variant = "default" }) {
 }
 
 function ItemsPage() {
-  const [items, setItems] = useState(initialItems);
-  const [selectedId, setSelectedId] = useState(initialItems[0].id);
+  const [items, setItems] = useState([]);
+  const [selectedId, setSelectedId] = useState(null);
   const [activeTab, setActiveTab] = useState("Products");
   const [query, setQuery] = useState("");
   const [transactionQuery, setTransactionQuery] = useState("");
   const [modalOpen, setModalOpen] = useState(false);
+  const [loadingError, setLoadingError] = useState("");
+
+  useEffect(() => {
+    const controller = new AbortController();
+    listItems({ limit: 200 }, controller.signal)
+      .then((result) => {
+        const loadedItems = result.data.map((item) => ({ ...item, transactions: [] }));
+        setItems(loadedItems);
+        setSelectedId(loadedItems[0]?.id ?? null);
+      })
+      .catch((error) => {
+        if (error.name !== "AbortError") setLoadingError(error.message);
+      });
+    return () => controller.abort();
+  }, []);
 
   const visibleItems = useMemo(() => {
     return items.filter((item) => {
@@ -353,24 +344,30 @@ function ItemsPage() {
   }, [activeTab, items, query]);
   const selectedItem = items.find((item) => item.id === selectedId);
 
-  const saveItem = (form, keepOpen) => {
-    const newItem = {
-      ...form,
-      id: Date.now(),
-      salePrice: Number(form.salePrice) || 0,
-      purchasePrice: Number(form.purchasePrice) || 0,
-      stock: Number(form.stock) || 0,
-      unit: form.unit || "PCS",
-      transactions: [],
-    };
-    setItems((previous) => [...previous, newItem]);
-    setSelectedId(newItem.id);
-    setActiveTab(newItem.type === "Service" ? "Services" : "Products");
-    if (!keepOpen) setModalOpen(false);
+  const saveItem = async (form, keepOpen) => {
+    try {
+      const { stock, ...payload } = form;
+      const savedItem = await createItem({
+        ...payload,
+        openingQuantity: form.openingQuantity || stock || 0,
+        unit: form.unit || "PCS",
+      });
+      const newItem = { ...savedItem, transactions: [] };
+      setItems((previous) => [...previous, newItem]);
+      setSelectedId(newItem.id);
+      setActiveTab(newItem.type === "Service" ? "Services" : "Products");
+      setLoadingError("");
+      if (!keepOpen) setModalOpen(false);
+      return true;
+    } catch (error) {
+      setLoadingError(error.message);
+      return false;
+    }
   };
 
   return (
     <div className="items-page">
+      {loadingError && <p className="party-storage-error" role="alert">{loadingError}</p>}
       <nav className="items-tabs" aria-label="Item categories">
         {["Products", "Services", "Category", "Units"].map((tab) => (
           <button

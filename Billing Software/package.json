@@ -1,7 +1,0 @@
-{
-  "name": "vyapermp-backend",
-  "private": true,
-  "scripts": {
-    "dev:all": "node scripts/dev-all.mjs"
-  }
-}

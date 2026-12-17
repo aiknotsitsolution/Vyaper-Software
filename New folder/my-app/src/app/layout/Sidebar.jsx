@@ -131,12 +131,10 @@ const suggestedPages = [
 const searchablePages = [
   ...suggestedPages,
   ...menuItems.flatMap((item) => [
-    { label: item.name, page: item.name },
+    { label: item.name, page: item.children?.[0] || item.name },
     ...(item.children || []).map((child) => ({
       label: child,
-      page: ["Party details", "Whatsapp connect", "Vyapar network"].includes(child)
-        ? child
-        : item.name,
+      page: child,
       parent: item.name,
     })),
   ]),

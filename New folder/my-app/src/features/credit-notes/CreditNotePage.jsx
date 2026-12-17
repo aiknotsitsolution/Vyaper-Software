@@ -16,6 +16,7 @@ import {
 import SystemCalculatorButton from "@/shared/components/SystemCalculatorButton";
 import { PartyModal } from "@/features/parties/PartiesPage";
 import { loadParties, saveParty } from "@/features/parties/partyStorage";
+import { shareViaEmail, shareViaWhatsApp } from "@/shared/utils/sharing";
 
 const STORAGE_KEY = "vyapar-credit-notes";
 const DEBIT_NOTE_STORAGE_KEY = "vyapar-debit-notes";
@@ -342,6 +343,8 @@ export function CreditNoteForm({ kind = "credit" }) {
   const subtotal = rowAmounts.reduce((total, amount) => total + amount, 0);
   const total = roundOff ? Math.round(subtotal + (Number(roundOffValue) || 0)) : subtotal;
   const paymentTotal = debitPayments.reduce((sum, payment) => sum + (Number(payment.amount) || 0), 0);
+  const shareTitle = `${noteType} #${returnNumber}`;
+  const shareMessage = `${shareTitle}\nParty: ${party.trim() || "Not selected"}\nTotal: ${formatCurrency(total)}`;
 
   const updateRow = (rowIndex, field, value) => {
     setRows((current) => current.map((row, index) =>
@@ -751,8 +754,8 @@ export function CreditNoteForm({ kind = "credit" }) {
             </button>
             {shareOpen && (
               <div className="sale-share-menu">
-                <button type="button" onClick={() => setShareOpen(false)}>Share by WhatsApp</button>
-                <button type="button" onClick={() => setShareOpen(false)}>Share by email</button>
+                <button type="button" onClick={() => { shareViaWhatsApp(shareMessage); setShareOpen(false); }}>Share by WhatsApp</button>
+                <button type="button" onClick={() => { shareViaEmail(shareTitle, shareMessage); setShareOpen(false); }}>Share by email</button>
               </div>
             )}
           </div>

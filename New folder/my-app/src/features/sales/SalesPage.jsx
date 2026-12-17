@@ -2,7 +2,12 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import SystemCalculatorButton from "@/shared/components/SystemCalculatorButton";
 import { PartyModal } from "@/features/parties/PartiesPage";
-import { initialParties, loadParties, saveParty as savePartyRecord } from "@/features/parties/partyStorage";
+import { createParty, listParties } from "@/features/parties/partiesApi";
+import { listItems } from "@/features/items/itemsApi";
+import { createFinanceRecord } from "@/features/finance/financeApi";
+import { createSalesDocument, listSalesDocuments } from "./salesApi";
+import { notify } from "@/shared/notifications/toastQueue";
+import { shareViaEmail, shareViaWhatsApp } from "@/shared/utils/sharing";
 import {
   CalendarDays,
   Check,
@@ -16,11 +21,6 @@ import {
   X,
 } from "lucide-react";
 
-const STORAGE_KEYS = {
-  sale: "vyapar-sale-invoices",
-  proforma: "vyapar-proforma-invoices",
-  estimate: "vyapar-estimates",
-};
 const periodOptions = [
   "Today",
   "All Sale Invoices",
@@ -31,26 +31,6 @@ const periodOptions = [
   "This Financial Year",
   "Custom",
 ];
-
-function getStorageKey(kind) {
-  return STORAGE_KEYS[kind];
-}
-
-function getStoredInvoices(key) {
-  try {
-    const stored = window.localStorage.getItem(key);
-    if (!stored) return { invoices: [], error: "" };
-
-    const invoices = JSON.parse(stored);
-    if (!Array.isArray(invoices)) throw new Error("Saved sales data is invalid.");
-    return { invoices, error: "" };
-  } catch {
-    return {
-      invoices: [],
-      error: "Saved invoices could not be loaded. Please check this browser's storage.",
-    };
-  }
-}
 
 function formatCurrency(value, showPaise = false) {
   return new Intl.NumberFormat("en-IN", {
@@ -99,7 +79,8 @@ export default function SalesPage({ kind = "sale" }) {
   const isProforma = kind === "proforma";
   const isEstimate = kind === "estimate";
   const isQuotation = isProforma || isEstimate;
-  const [stored] = useState(() => getStoredInvoices(getStorageKey(kind)));
+  const documentType = kind === "proforma" ? "proforma-invoice" : kind === "estimate" ? "estimate-quotation" : "sale-invoice";
+  const [invoiceState, setInvoiceState] = useState({ invoices: [], error: "" });
   const [period, setPeriod] = useState("This Month");
   const [firm, setFirm] = useState("All Firms");
   const [customStart, setCustomStart] = useState(asDateInputValue(getRange("This Month").start));
@@ -113,7 +94,28 @@ export default function SalesPage({ kind = "sale" }) {
     isProforma ? "/proforma/add" : isEstimate ? "/estimate/add" : "/sale/add",
   );
 
-  const invoices = stored.invoices;
+  useEffect(() => {
+    const controller = new AbortController();
+    listSalesDocuments(documentType, { limit: 200 }, controller.signal)
+      .then((result) => {
+        setInvoiceState({
+          invoices: result.data.map((document) => ({
+            ...document,
+            customer: document.partyName || "",
+            received: Number(document.paid) || 0,
+            date: String(document.date || "").slice(0, 10),
+            firm: "",
+          })),
+          error: "",
+        });
+      })
+      .catch((error) => {
+        if (error.name !== "AbortError") setInvoiceState((previous) => ({ ...previous, error: error.message }));
+      });
+    return () => controller.abort();
+  }, [documentType]);
+
+  const invoices = invoiceState.invoices;
   const firms = useMemo(
     () => ["All Firms", ...new Set(invoices.map((invoice) => invoice.firm).filter(Boolean))],
     [invoices],
@@ -263,7 +265,7 @@ export default function SalesPage({ kind = "sale" }) {
       </section>
 
       <section className="sales-transactions-panel">
-        {stored.error && <p className="sales-storage-error" role="alert">{stored.error}</p>}
+        {invoiceState.error && <p className="sales-storage-error" role="alert">{invoiceState.error}</p>}
         {filteredInvoices.length === 0 ? (
           <div className="sales-empty-state">
             <span className="sales-empty-illustration" aria-hidden="true">
@@ -310,18 +312,15 @@ export function AddSalePage({ kind = "sale" }) {
   const isProforma = kind === "proforma";
   const isEstimate = kind === "estimate";
   const isQuotation = isProforma || isEstimate;
-  const storageKey = getStorageKey(kind);
+  const documentType = kind === "proforma" ? "proforma-invoice" : kind === "estimate" ? "estimate-quotation" : "sale-invoice";
   const [paymentMode, setPaymentMode] = useState("Cash");
   const [customer, setCustomer] = useState("");
+  const [partyId, setPartyId] = useState("");
   const [phone, setPhone] = useState("");
-  const [partyState, setPartyState] = useState(() => {
-    try {
-      return { parties: loadParties(), storageError: "" };
-    } catch (loadError) {
-      return { parties: initialParties, storageError: loadError.message };
-    }
-  });
+  const [partyState, setPartyState] = useState({ parties: [], storageError: "" });
   const { parties, storageError: partyStorageError } = partyState;
+  const [availableItems, setAvailableItems] = useState([]);
+  const [documents, setDocuments] = useState([]);
   const [partyMenuOpen, setPartyMenuOpen] = useState(false);
   const [isAddPartyOpen, setIsAddPartyOpen] = useState(false);
   const [partyModalError, setPartyModalError] = useState("");
@@ -336,6 +335,33 @@ export function AddSalePage({ kind = "sale" }) {
   const [termsOpen, setTermsOpen] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
   const [error, setError] = useState("");
+
+  useEffect(() => {
+    const controller = new AbortController();
+    Promise.all([
+      listParties({}, controller.signal),
+      listItems({ limit: 200 }, controller.signal),
+      listSalesDocuments(documentType, { limit: 200 }, controller.signal),
+    ])
+      .then(([partyResult, itemResult, documentResult]) => {
+        setPartyState({
+          parties: partyResult.data.map((party) => ({
+            ...party,
+            amount: Number(party.balance || 0).toFixed(2),
+          })),
+          storageError: "",
+        });
+        setAvailableItems(itemResult.data);
+        setDocuments(documentResult.data);
+      })
+      .catch((loadError) => {
+        if (loadError.name !== "AbortError") {
+          setPartyState((previous) => ({ ...previous, storageError: loadError.message }));
+          setError(loadError.message);
+        }
+      });
+    return () => controller.abort();
+  }, [documentType]);
 
   useEffect(() => {
     const closePartyMenu = (event) => {
@@ -353,11 +379,12 @@ export function AddSalePage({ kind = "sale" }) {
   const roundedTotal = !isQuotation && roundOff
     ? Math.round(total + (Number(roundOffValue) || 0))
     : total;
-  const stored = getStoredInvoices(storageKey);
-  const nextNumber = stored.invoices.reduce(
-    (largest, invoice) => Math.max(largest, Number(invoice.number) || 0),
+  const nextNumber = documents.reduce(
+    (largest, document) => Math.max(largest, Number(document.number) || 0),
     0,
   ) + 1;
+  const shareTitle = isProforma ? "Proforma Invoice" : isEstimate ? "Estimate" : "Sale Invoice";
+  const shareMessage = `${shareTitle} #${nextNumber}\nParty: ${customer.trim() || "Not selected"}\nTotal: ${formatCurrency(roundedTotal)}`;
   const visiblePartyOptions = parties.filter((party) =>
     party.name.toLowerCase().includes(customer.trim().toLowerCase()) ||
     (party.phone || "").includes(customer.trim()),
@@ -369,12 +396,22 @@ export function AddSalePage({ kind = "sale" }) {
     ));
   };
 
-  const saveNewParty = (party, keepOpen) => {
+  const saveNewParty = async (party, keepOpen) => {
     try {
-      const result = savePartyRecord(party);
-      setPartyState({ parties: result.parties, storageError: "" });
-      setCustomer(result.newParty.name);
-      setPhone(result.newParty.phone || "");
+      const payload = {
+        ...party,
+        additionalFields: party.additionalFields
+          .filter((field) => field.enabled && field.name.trim())
+          .map(({ name }) => ({ name: name.trim(), value: "" })),
+      };
+      const savedParty = await createParty(payload);
+      setPartyState((previous) => ({
+        parties: [...previous.parties, { ...savedParty, amount: Number(savedParty.balance || 0).toFixed(2) }],
+        storageError: "",
+      }));
+      setCustomer(savedParty.name);
+      setPartyId(savedParty.id);
+      setPhone(savedParty.phone || "");
       setPartyModalError("");
       if (!keepOpen) setIsAddPartyOpen(false);
       return true;
@@ -385,13 +422,24 @@ export function AddSalePage({ kind = "sale" }) {
     }
   };
 
-  const saveInvoice = () => {
-    if (stored.error) {
-      setError(stored.error);
-      return;
-    }
-    if (!customer.trim()) {
-      setError(`Enter a ${isQuotation ? "party" : "customer"} name before saving.`);
+  const updateSaleItem = (index, value) => {
+    const selectedItem = availableItems.find((item) => item.name.toLowerCase() === value.trim().toLowerCase());
+    setRows((current) => current.map((row, rowIndex) => rowIndex === index
+      ? {
+        ...row,
+        item: value,
+        itemId: selectedItem?.id || "",
+        hsn: selectedItem?.hsn || row.hsn,
+        unit: selectedItem?.unit || row.unit,
+        price: selectedItem ? String(selectedItem.salePrice || 0) : row.price,
+        tax: selectedItem ? String(selectedItem.taxPct || 0) : row.tax,
+      }
+      : row));
+  };
+
+  const saveInvoice = async () => {
+    if (!partyId) {
+      setError(`Select a saved ${isQuotation ? "party" : "customer"} before saving.`);
       return;
     }
     const items = rows.filter((row) => row.item.trim() && Number(row.qty) > 0);
@@ -400,26 +448,44 @@ export function AddSalePage({ kind = "sale" }) {
       return;
     }
 
-    const invoice = {
-      id: `${kind}-${nextNumber}`,
-      kind,
-      number: nextNumber,
-      customer: customer.trim(),
-      phone: phone.trim(),
-      date: invoiceDate,
-      stateOfSupply,
-      firm: "My Firm",
-      total: roundedTotal,
-      received: !isQuotation && paymentMode === "Cash" ? roundedTotal : 0,
-      description: description.trim(),
-      terms: terms.trim(),
-      items: items.map((row) => ({ ...row })),
-    };
     try {
-      window.localStorage.setItem(storageKey, JSON.stringify([invoice, ...stored.invoices]));
+      const savedDocument = await createSalesDocument(documentType, {
+        partyId,
+        partyName: customer.trim(),
+        phone: phone.trim(),
+        date: invoiceDate,
+        stateOfSupply,
+        paymentMode,
+        roundOff,
+        items: items.map((row) => ({
+          itemId: row.itemId || undefined,
+          name: row.item.trim(),
+          hsn: row.hsn,
+          unit: row.unit === "NONE" ? "" : row.unit,
+          qty: Number(row.qty),
+          price: Number(row.price) || 0,
+          taxPct: Number(row.tax) || 0,
+        })),
+        description: description.trim(),
+        terms: terms.trim(),
+      });
+      if (!isQuotation && paymentMode === "Cash" && savedDocument.total > 0) {
+        try {
+          await createFinanceRecord("payment-in", {
+            partyId,
+            partyName: customer.trim(),
+            amount: savedDocument.total,
+            date: invoiceDate,
+            paymentType: "Cash",
+            allocations: [{ slug: documentType, docId: savedDocument.id, amount: savedDocument.total }],
+          });
+        } catch (paymentError) {
+          notify("Invoice saved; payment not recorded", paymentError.message);
+        }
+      }
       navigate(isProforma ? "/proforma-invoice" : isEstimate ? "/estimate-quotation" : "/sale-invoice");
-    } catch {
-      setError("The invoice could not be saved to this browser. Check available storage and try again.");
+    } catch (saveError) {
+      setError(saveError.message);
     }
   };
 
@@ -481,6 +547,7 @@ export function AddSalePage({ kind = "sale" }) {
                 onFocus={() => setPartyMenuOpen(true)}
                 onChange={(event) => {
                   setCustomer(event.target.value);
+                  setPartyId("");
                   setPartyMenuOpen(true);
                 }}
                 placeholder={isQuotation ? "Party *" : "Search by Name/Phone *"}
@@ -515,6 +582,7 @@ export function AddSalePage({ kind = "sale" }) {
                     aria-selected={customer === party.name}
                     onClick={() => {
                       setCustomer(party.name);
+                      setPartyId(party.id);
                       setPhone(party.phone || "");
                       setPartyMenuOpen(false);
                     }}
@@ -603,7 +671,17 @@ export function AddSalePage({ kind = "sale" }) {
                     <option>ALL</option><option>Goods</option><option>Services</option>
                   </select>
                 </td>
-                <td><input value={row.item} onChange={(event) => updateRow(index, "item", event.target.value)} aria-label={`Item for row ${index + 1}`} /></td>
+                <td>
+                  <input
+                    list={`sale-items-${kind}`}
+                    value={row.item}
+                    onChange={(event) => updateSaleItem(index, event.target.value)}
+                    aria-label={`Item for row ${index + 1}`}
+                  />
+                  <datalist id={`sale-items-${kind}`}>
+                    {availableItems.map((item) => <option key={item.id} value={item.name} />)}
+                  </datalist>
+                </td>
                 <td><input value={row.hsn} onChange={(event) => updateRow(index, "hsn", event.target.value)} aria-label={`HSN code for row ${index + 1}`} /></td>
                 <td><input type="date" value={row.expiry} onChange={(event) => updateRow(index, "expiry", event.target.value)} aria-label={`Expiry date for row ${index + 1}`} /></td>
                 <td><input type="number" min="0" value={row.qty} onChange={(event) => updateRow(index, "qty", event.target.value)} aria-label={`Quantity for row ${index + 1}`} /></td>
@@ -693,8 +771,8 @@ export function AddSalePage({ kind = "sale" }) {
               </button>
               {shareOpen && (
                 <div className="sale-share-menu">
-                  <button type="button" onClick={() => setShareOpen(false)}>Share by WhatsApp</button>
-                  <button type="button" onClick={() => setShareOpen(false)}>Share by email</button>
+                  <button type="button" onClick={() => { shareViaWhatsApp(shareMessage); setShareOpen(false); }}>Share by WhatsApp</button>
+                  <button type="button" onClick={() => { shareViaEmail(`${shareTitle} #${nextNumber}`, shareMessage); setShareOpen(false); }}>Share by email</button>
                 </div>
               )}
             </div>

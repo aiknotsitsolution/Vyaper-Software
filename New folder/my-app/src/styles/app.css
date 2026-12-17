@@ -15812,6 +15812,32 @@ button {
   color: #69758b;
 }
 
+.cheques-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.cheques-actions button,
+.cheques-form button {
+  display: inline-flex;
+  min-height: 34px;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 0;
+  border-radius: 4px;
+  background: #1769d2;
+  padding: 0 12px;
+  color: #fff;
+  cursor: pointer;
+  font: inherit;
+}
+
+.cheques-actions button {
+  font-size: 13px;
+}
+
 .cheques-panel {
   display: flex;
   min-height: 0;
@@ -15822,6 +15848,72 @@ button {
   border: 1px solid #d5e0e9;
   border-radius: 5px;
   background: #fff;
+}
+
+.cheques-error {
+  margin: 12px 16px 0;
+  color: #b42318;
+  font-size: 13px;
+}
+
+.cheques-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  align-items: end;
+  gap: 12px;
+  border-bottom: 1px solid #e1e7ee;
+  padding: 16px;
+}
+
+.cheques-form label {
+  display: grid;
+  gap: 5px;
+  color: #53647b;
+  font-size: 12px;
+}
+
+.cheques-form input,
+.cheques-form select {
+  width: 100%;
+  min-height: 36px;
+  border: 1px solid #cbd5e1;
+  border-radius: 4px;
+  padding: 6px 8px;
+  color: #34445c;
+  font: inherit;
+}
+
+.cheques-form button:disabled {
+  cursor: wait;
+  opacity: 0.7;
+}
+
+.cheques-list {
+  padding: 0 16px;
+}
+
+.cheques-row {
+  display: flex;
+  min-height: 64px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  border-bottom: 1px solid #e7edf3;
+  color: #34445c;
+}
+
+.cheques-row > div {
+  display: grid;
+  gap: 4px;
+}
+
+.cheques-row > div:last-child {
+  text-align: right;
+}
+
+.cheques-row span {
+  color: #8795aa;
+  font-size: 12px;
 }
 
 .cheques-empty {

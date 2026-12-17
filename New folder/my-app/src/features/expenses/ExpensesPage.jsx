@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   CalendarDays,
@@ -13,11 +13,10 @@ import {
   Wallet,
 } from "lucide-react";
 import SystemCalculatorButton from "@/shared/components/SystemCalculatorButton";
-import { initialParties, loadParties } from "@/features/parties/partyStorage";
+import { listParties } from "@/features/parties/partiesApi";
+import { createFinanceRecord, listFinanceRecords } from "@/features/finance/financeApi";
 import { notify } from "@/shared/notifications/toastQueue";
 
-const EXPENSES_KEY = "vyapar-expenses";
-const CATEGORIES_KEY = "vyapar-expense-categories";
 const defaultCategories = ["Petrol", "Rent", "Salary", "Tea", "Transport"];
 const expenseTaxOptions = [
   "NONE",
@@ -39,53 +38,6 @@ const expenseTaxOptions = [
   "GST@40%",
   "Exempt",
 ];
-
-function readExpenses() {
-  try {
-    const stored = window.localStorage.getItem(EXPENSES_KEY);
-    if (!stored) return { expenses: [], error: "" };
-    const expenses = JSON.parse(stored);
-    if (!Array.isArray(expenses)) throw new Error("Saved expense data is invalid.");
-    return { expenses, error: "" };
-  } catch {
-    return { expenses: [], error: "Expenses could not be loaded from this browser." };
-  }
-}
-
-function readCategories() {
-  try {
-    const stored = window.localStorage.getItem(CATEGORIES_KEY);
-    const defaults = defaultCategories.map((name) => ({ name, type: "Indirect Expense" }));
-    if (!stored) return { categories: defaults, error: "" };
-    const savedCategories = JSON.parse(stored);
-    if (!Array.isArray(savedCategories)) {
-      throw new Error("Saved expense categories are invalid.");
-    }
-    const categories = savedCategories.map((category) => {
-      if (typeof category === "string") return { name: category, type: "Indirect Expense" };
-      if (
-        category
-        && typeof category.name === "string"
-        && ["Direct Expense", "Indirect Expense"].includes(category.type)
-      ) {
-        return category;
-      }
-      throw new Error("Saved expense categories are invalid.");
-    });
-    const merged = [...defaults];
-    categories.forEach((category) => {
-      if (!merged.some((existing) => existing.name.toLowerCase() === category.name.toLowerCase())) {
-        merged.push(category);
-      }
-    });
-    return { categories: merged, error: "" };
-  } catch {
-    return {
-      categories: defaultCategories.map((name) => ({ name, type: "Indirect Expense" })),
-      error: "Expense categories could not be loaded from this browser.",
-    };
-  }
-}
 
 function localDateValue(date = new Date()) {
   return new Date(date.getTime() - date.getTimezoneOffset() * 60000)
@@ -126,12 +78,28 @@ function nextExpenseNumber(expenses) {
 
 export default function ExpensesPage() {
   const navigate = useNavigate();
-  const [stored] = useState(readExpenses);
-  const expenses = stored.expenses;
+  const [expenseState, setExpenseState] = useState({ expenses: [], error: "" });
+  const expenses = expenseState.expenses;
+  useEffect(() => {
+    const controller = new AbortController();
+    listFinanceRecords("expenses", { limit: 200 }, controller.signal)
+      .then((result) => setExpenseState({
+        expenses: result.data.map((expense) => ({
+          ...expense,
+          party: expense.partyName || "",
+          date: String(expense.date || "").slice(0, 10),
+        })),
+        error: "",
+      }))
+      .catch((error) => {
+        if (error.name !== "AbortError") setExpenseState((previous) => ({ ...previous, error: error.message }));
+      });
+    return () => controller.abort();
+  }, []);
 
   return (
     <section className="expenses-page">
-      {stored.error && <p className="expenses-error" role="alert">{stored.error}</p>}
+      {expenseState.error && <p className="expenses-error" role="alert">{expenseState.error}</p>}
       {expenses.length === 0 ? (
         <div className="expenses-empty-state">
           <span className="expenses-empty-icon" aria-hidden="true">
@@ -172,24 +140,22 @@ export default function ExpensesPage() {
 
 export function ExpenseForm() {
   const navigate = useNavigate();
-  const stored = useMemo(() => readExpenses(), []);
+  const [expenses, setExpenses] = useState([]);
   const [gstEnabled, setGstEnabled] = useState(false);
   const [category, setCategory] = useState("");
   const [categoryOpen, setCategoryOpen] = useState(false);
   const [addCategoryOpen, setAddCategoryOpen] = useState(false);
   const [newCategory, setNewCategory] = useState("");
   const [newCategoryType, setNewCategoryType] = useState("Indirect Expense");
-  const [categoryState, setCategoryState] = useState(readCategories);
+  const [categoryState, setCategoryState] = useState({
+    categories: defaultCategories.map((name) => ({ name, type: "Indirect Expense" })),
+    error: "",
+  });
   const categories = categoryState.categories;
   const [categoryError, setCategoryError] = useState("");
   const [party, setParty] = useState("");
-  const [partyState] = useState(() => {
-    try {
-      return { parties: loadParties(), error: "" };
-    } catch {
-      return { parties: initialParties, error: "Party details could not be loaded from this browser." };
-    }
-  });
+  const [partyId, setPartyId] = useState("");
+  const [partyState, setPartyState] = useState({ parties: [], error: "" });
   const parties = partyState.parties;
   const [stateOfSupply, setStateOfSupply] = useState("");
   const [date, setDate] = useState(localDateValue());
@@ -204,10 +170,33 @@ export function ExpenseForm() {
   const [roundOff, setRoundOff] = useState("");
   const [error, setError] = useState("");
   const [showCloseConfirmation, setShowCloseConfirmation] = useState(false);
-  const expenseNumber = nextExpenseNumber(stored.expenses);
+  const expenseNumber = nextExpenseNumber(expenses);
   const subtotal = rows.reduce((sum, row) => sum + calculateExpenseItem(row, gstEnabled).subtotal, 0);
   const taxTotal = rows.reduce((sum, row) => sum + calculateExpenseItem(row, gstEnabled).tax, 0);
   const total = Math.max(0, subtotal + taxTotal + (roundOffEnabled ? Number(roundOff) || 0 : 0));
+
+  useEffect(() => {
+    const controller = new AbortController();
+    Promise.all([
+      listFinanceRecords("expenses", { limit: 200 }, controller.signal),
+      listFinanceRecords("expense-categories", { limit: 200 }, controller.signal),
+      listFinanceRecords("payment-types", { limit: 200 }, controller.signal),
+      listParties({}, controller.signal),
+    ])
+      .then(([expenseResult, categoryResult, paymentTypeResult, partyResult]) => {
+        setExpenses(expenseResult.data);
+        if (categoryResult.data.length) setCategoryState({ categories: categoryResult.data, error: "" });
+        if (paymentTypeResult.data.length) setPaymentTypes(paymentTypeResult.data.map((type) => type.name));
+        setPartyState({ parties: partyResult.data, error: "" });
+      })
+      .catch((loadError) => {
+        if (loadError.name !== "AbortError") {
+          setPartyState((previous) => ({ ...previous, error: loadError.message }));
+          setCategoryState((previous) => ({ ...previous, error: loadError.message }));
+        }
+      });
+    return () => controller.abort();
+  }, []);
 
   const updateRow = (index, key, value) => {
     setRows((current) => current.map((row, rowIndex) => (
@@ -217,7 +206,7 @@ export function ExpenseForm() {
 
   const requestClose = () => setShowCloseConfirmation(true);
 
-  const addCategory = () => {
+  const addCategory = async () => {
     const value = newCategory.trim();
     if (!value) {
       setCategoryError("Enter an expense category name.");
@@ -227,39 +216,44 @@ export function ExpenseForm() {
       setCategoryError("This expense category already exists.");
       return;
     }
-    const updatedCategories = [...categories, { name: value, type: newCategoryType }];
     try {
-      window.localStorage.setItem(CATEGORIES_KEY, JSON.stringify(updatedCategories));
-      setCategoryState({ categories: updatedCategories, error: "" });
+      const savedCategory = await createFinanceRecord("expense-categories", { name: value, type: newCategoryType });
+      setCategoryState((current) => ({ categories: [...current.categories, savedCategory], error: "" }));
       setCategory(value);
       setCategoryError("");
       setNewCategory("");
       setNewCategoryType("Indirect Expense");
       setAddCategoryOpen(false);
       setCategoryOpen(false);
-    } catch {
-      setCategoryError("The expense category could not be saved to this browser.");
+    } catch (saveError) {
+      setCategoryError(saveError.message);
     }
   };
 
-  const addPaymentType = () => {
+  const addPaymentType = async () => {
     const value = newPaymentType.trim();
     if (!value) return;
     if (!paymentTypes.some((type) => type.toLowerCase() === value.toLowerCase())) {
-      setPaymentTypes((current) => [...current, value]);
+      try {
+        const savedType = await createFinanceRecord("payment-types", { name: value });
+        setPaymentTypes((current) => [...current, savedType.name]);
+      } catch (saveError) {
+        setCategoryError(saveError.message);
+        return;
+      }
     }
     setPaymentType(value);
     setNewPaymentType("");
     setAddPaymentTypeOpen(false);
   };
 
-  const save = () => {
+  const save = async () => {
     if (!category) {
       setError("Select an expense category before saving.");
       return;
     }
-    if (gstEnabled && !party.trim()) {
-      setError("Select a party when GST is enabled.");
+    if (gstEnabled && !partyId) {
+      setError("Select a saved party when GST is enabled.");
       return;
     }
     if (gstEnabled && partyState.error) {
@@ -270,34 +264,30 @@ export function ExpenseForm() {
       setError("Enter an item and amount greater than zero.");
       return;
     }
-    if (stored.error) {
-      setError(stored.error);
-      return;
-    }
-
-    const expense = {
-      id: `expense-${date.replaceAll("-", "")}-${expenseNumber}`,
-      number: expenseNumber,
-      date,
-      category,
-      categoryType: categories.find((option) => option.name === category)?.type || "Indirect Expense",
-      party: gstEnabled ? party.trim() : "",
-      stateOfSupply: gstEnabled ? stateOfSupply : "",
-      gstEnabled,
-      items: rows.filter((row) => row.item.trim()),
-      paymentType,
-      description: description.trim(),
-      total,
-      subtotal,
-      tax: taxTotal,
-      firm: "My Firm",
-    };
     try {
-      window.localStorage.setItem(EXPENSES_KEY, JSON.stringify([expense, ...stored.expenses]));
-      notify("Expense saved", `Expense #${expenseNumber} was saved successfully.`);
+      const savedExpense = await createFinanceRecord("expenses", {
+        date,
+        category,
+        partyId: gstEnabled ? partyId : undefined,
+        partyName: gstEnabled ? party.trim() : undefined,
+        stateOfSupply: gstEnabled ? stateOfSupply : undefined,
+        gstEnabled,
+        items: rows.filter((row) => row.item.trim()).map((row) => ({
+          name: row.item.trim(),
+          hsn: row.hsn,
+          unit: row.unit === "NONE" ? "" : row.unit,
+          qty: Number(row.qty) || 1,
+          price: Number(row.price) || 0,
+          tax: row.tax,
+        })),
+        paymentType,
+        description: description.trim(),
+        roundOff: roundOffEnabled,
+      });
+      notify("Expense saved", `Expense #${savedExpense.number} was saved successfully.`);
       navigate("/expenses");
-    } catch {
-      setError("The expense could not be saved to this browser. Check available storage and try again.");
+    } catch (saveError) {
+      setError(saveError.message);
     }
   };
 
@@ -342,7 +332,12 @@ export function ExpenseForm() {
                 list="expense-party-options"
                 placeholder="Search by Name/Phone *"
                 value={party}
-                onChange={(event) => setParty(event.target.value)}
+                onChange={(event) => {
+                  const value = event.target.value;
+                  const selectedParty = parties.find((entry) => entry.name === value);
+                  setParty(value);
+                  setPartyId(selectedParty?.id || "");
+                }}
                 aria-label="Party"
               />
               <datalist id="expense-party-options">

@@ -1,5 +1,8 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import SystemCalculatorButton from "@/shared/components/SystemCalculatorButton";
+import { shareViaEmail, shareViaWhatsApp } from "@/shared/utils/sharing";
+import { createFinanceRecord, listFinanceRecords } from "@/features/finance/financeApi";
+import { listParties } from "@/features/parties/partiesApi";
 import {
   CalendarDays,
   Check,
@@ -12,7 +15,6 @@ import {
   X,
 } from "lucide-react";
 
-const STORAGE_KEY = "vyapar-payment-in";
 const periodOptions = [
   "Today",
   "All Payment-In",
@@ -23,22 +25,6 @@ const periodOptions = [
   "This Financial Year",
   "Custom",
 ];
-
-function readPayments() {
-  try {
-    const stored = window.localStorage.getItem(STORAGE_KEY);
-    if (!stored) return { payments: [], error: "" };
-
-    const payments = JSON.parse(stored);
-    if (!Array.isArray(payments)) throw new Error("Saved payment data is invalid.");
-    return { payments, error: "" };
-  } catch {
-    return {
-      payments: [],
-      error: "Saved payments could not be loaded. Please check this browser's storage.",
-    };
-  }
-}
 
 function getLocalDateValue(date) {
   const localDate = new Date(date.getTime() - date.getTimezoneOffset() * 60000);
@@ -91,7 +77,7 @@ function formatAmount(value) {
 }
 
 export default function PaymentInPage() {
-  const [stored, setStored] = useState(readPayments);
+  const [stored, setStored] = useState({ payments: [], error: "" });
   const [period, setPeriod] = useState("This Month");
   const [firm, setFirm] = useState("All Firms");
   const [customStart, setCustomStart] = useState(getLocalDateValue(getPeriodRange("This Month").start));
@@ -99,6 +85,23 @@ export default function PaymentInPage() {
   const [periodOpen, setPeriodOpen] = useState(false);
   const [formOpen, setFormOpen] = useState(false);
   const allPaymentsLabel = "All Payment-In";
+  useEffect(() => {
+    const controller = new AbortController();
+    listFinanceRecords("payment-in", { limit: 200 }, controller.signal)
+      .then((result) => setStored({
+        payments: result.data.map((payment) => ({
+          ...payment,
+          party: payment.partyName || "",
+          date: String(payment.date || "").slice(0, 10),
+        })),
+        error: "",
+      }))
+      .catch((error) => {
+        if (error.name !== "AbortError") setStored((previous) => ({ ...previous, error: error.message }));
+      });
+    return () => controller.abort();
+  }, []);
+
   const firms = useMemo(
     () => ["All Firms", ...new Set(stored.payments.map((payment) => payment.firm).filter(Boolean))],
     [stored.payments],
@@ -256,18 +259,24 @@ export default function PaymentInPage() {
           onSaved={(payment) => {
             setStored((current) => ({
               ...current,
-              payments: [payment, ...current.payments],
+              payments: [{ ...payment, party: payment.partyName || "", date: String(payment.date || "").slice(0, 10) }, ...current.payments],
             }));
             setFormOpen(false);
           }}
+          nextNumber={stored.payments.reduce(
+            (largest, payment) => Math.max(largest, Number(payment.number) || 0),
+            0,
+          ) + 1}
         />
       )}
     </section>
   );
 }
 
-function PaymentForm({ onClose, onSaved }) {
+function PaymentForm({ onClose, onSaved, nextNumber }) {
   const [party, setParty] = useState("");
+  const [partyId, setPartyId] = useState("");
+  const [parties, setParties] = useState([]);
   const [paymentType, setPaymentType] = useState("Cash");
   const [paymentTypes, setPaymentTypes] = useState(["Cash", "Bank Transfer", "UPI"]);
   const [newPaymentType, setNewPaymentType] = useState("");
@@ -278,11 +287,19 @@ function PaymentForm({ onClose, onSaved }) {
   const [amount, setAmount] = useState("");
   const [shareOpen, setShareOpen] = useState(false);
   const [error, setError] = useState("");
-  const stored = readPayments();
-  const receiptNumber = stored.payments.reduce(
-    (largest, payment) => Math.max(largest, Number(payment.number) || 0),
-    0,
-  ) + 1;
+  const receiptNumber = nextNumber;
+  const shareTitle = `Payment-In Receipt #${receiptNumber}`;
+  const shareMessage = `${shareTitle}\nParty: ${party.trim() || "Not selected"}\nDate: ${receiptDate}\nAmount: ${formatAmount(amount)}`;
+
+  useEffect(() => {
+    const controller = new AbortController();
+    listParties({}, controller.signal)
+      .then((result) => setParties(result.data))
+      .catch((loadError) => {
+        if (loadError.name !== "AbortError") setError(loadError.message);
+      });
+    return () => controller.abort();
+  }, []);
 
   const addPaymentType = () => {
     const value = newPaymentType.trim();
@@ -295,13 +312,9 @@ function PaymentForm({ onClose, onSaved }) {
     setAddTypeOpen(false);
   };
 
-  const savePayment = () => {
-    if (stored.error) {
-      setError(stored.error);
-      return;
-    }
-    if (!party.trim()) {
-      setError("Enter a party name before saving the payment.");
+  const savePayment = async () => {
+    if (!partyId) {
+      setError("Select a party from the list before saving the payment.");
       return;
     }
     if (!(Number(amount) > 0)) {
@@ -309,21 +322,18 @@ function PaymentForm({ onClose, onSaved }) {
       return;
     }
 
-    const payment = {
-      id: `payment-in-${receiptNumber}`,
-      number: receiptNumber,
-      party: party.trim(),
-      date: receiptDate,
-      paymentType,
-      description: description.trim(),
-      amount: Number(amount),
-      firm: "My Firm",
-    };
     try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify([payment, ...stored.payments]));
+      const payment = await createFinanceRecord("payment-in", {
+        partyId,
+        partyName: party.trim(),
+        date: receiptDate,
+        paymentType,
+        description: description.trim(),
+        amount: Number(amount),
+      });
       onSaved(payment);
-    } catch {
-      setError("The payment could not be saved to this browser. Check available storage and try again.");
+    } catch (saveError) {
+      setError(saveError.message);
     }
   };
 
@@ -349,10 +359,18 @@ function PaymentForm({ onClose, onSaved }) {
             <span>Party <b>*</b></span>
             <input
               value={party}
-              onChange={(event) => setParty(event.target.value)}
+              onChange={(event) => {
+                const value = event.target.value;
+                setParty(value);
+                setPartyId(parties.find((savedParty) => savedParty.name === value)?.id || "");
+              }}
               aria-label="Party"
               autoFocus
+              list="payment-in-parties"
             />
+            <datalist id="payment-in-parties">
+              {parties.map((savedParty) => <option key={savedParty.id} value={savedParty.name} />)}
+            </datalist>
             <ChevronDown size={17} aria-hidden="true" />
           </label>
 
@@ -446,8 +464,8 @@ function PaymentForm({ onClose, onSaved }) {
               </button>
               {shareOpen && (
                 <div className="payment-share-menu">
-                  <button type="button" onClick={() => setShareOpen(false)}>Share by WhatsApp</button>
-                  <button type="button" onClick={() => setShareOpen(false)}>Share by email</button>
+                  <button type="button" onClick={() => { shareViaWhatsApp(shareMessage); setShareOpen(false); }}>Share by WhatsApp</button>
+                  <button type="button" onClick={() => { shareViaEmail(shareTitle, shareMessage); setShareOpen(false); }}>Share by email</button>
                 </div>
               )}
             </div>

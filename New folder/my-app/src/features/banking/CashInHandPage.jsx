@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Banknote,
   HandCoins,
@@ -6,32 +6,10 @@ import {
   X,
 } from "lucide-react";
 import { notify } from "@/shared/notifications/toastQueue";
-
-const STORAGE_KEY = "vyapar-cash-adjustments";
+import { adjustCash, listFinanceRecords } from "@/features/finance/financeApi";
 
 function localDateValue(date = new Date()) {
   return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
-}
-
-function readAdjustments() {
-  try {
-    const stored = window.localStorage.getItem(STORAGE_KEY);
-    if (!stored) return { adjustments: [], error: "" };
-    const adjustments = JSON.parse(stored);
-    if (
-      !Array.isArray(adjustments) ||
-      adjustments.some((adjustment) => !Number.isFinite(Number(adjustment.delta)))
-    ) {
-      throw new Error("Saved cash adjustment data is invalid.");
-    }
-    return { adjustments, error: "" };
-  } catch {
-    return { adjustments: [], error: "Cash balance could not be loaded from this browser." };
-  }
-}
-
-function getCashBalance(adjustments) {
-  return adjustments.reduce((balance, adjustment) => balance + Number(adjustment.delta || 0), 0);
 }
 
 function formatCurrency(value) {
@@ -43,16 +21,26 @@ function formatCurrency(value) {
 }
 
 export default function CashInHandPage() {
-  const [stored, setStored] = useState(readAdjustments);
+  const [stored, setStored] = useState({ balance: 0, adjustments: [], error: "" });
   const [dialogOpen, setDialogOpen] = useState(false);
   const [adjustmentType, setAdjustmentType] = useState("add");
   const [amount, setAmount] = useState("");
   const [adjustmentDate, setAdjustmentDate] = useState(localDateValue());
   const [description, setDescription] = useState("");
   const [error, setError] = useState("");
-  const balance = getCashBalance(stored.adjustments);
+  const balance = stored.balance;
   const numericAmount = Number(amount) || 0;
   const updatedCash = balance + (adjustmentType === "add" ? numericAmount : -numericAmount);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    listFinanceRecords("cash", { limit: 200 }, controller.signal)
+      .then((result) => setStored({ balance: result.balance, adjustments: result.data, error: "" }))
+      .catch((error) => {
+        if (error.name !== "AbortError") setStored((previous) => ({ ...previous, error: error.message }));
+      });
+    return () => controller.abort();
+  }, []);
 
   const openDialog = () => {
     setAdjustmentType("add");
@@ -68,7 +56,7 @@ export default function CashInHandPage() {
     setError("");
   };
 
-  const saveAdjustment = (event) => {
+  const saveAdjustment = async (event) => {
     event.preventDefault();
     if (!Number.isFinite(numericAmount) || numericAmount <= 0) {
       setError("Enter an amount greater than zero.");
@@ -83,26 +71,21 @@ export default function CashInHandPage() {
       return;
     }
 
-    const adjustment = {
-      id: `${Date.now()}`,
-      type: adjustmentType,
-      delta: adjustmentType === "add" ? numericAmount : -numericAmount,
-      amount: numericAmount,
-      date: adjustmentDate,
-      description: description.trim(),
-    };
-    const adjustments = [adjustment, ...stored.adjustments];
-
     try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(adjustments));
-      setStored({ adjustments, error: "" });
+      const result = await adjustCash({
+        type: adjustmentType,
+        amount: numericAmount,
+        date: adjustmentDate,
+        description: description.trim(),
+      });
+      setStored((current) => ({ ...current, balance: result.balance, error: "" }));
       setDialogOpen(false);
       notify(
         adjustmentType === "add" ? "Cash added" : "Cash reduced",
         `${formatCurrency(numericAmount)} ${adjustmentType === "add" ? "was added to" : "was reduced from"} cash in hand.`,
       );
-    } catch {
-      setError("Cash adjustment could not be saved in this browser.");
+    } catch (saveError) {
+      setError(saveError.message);
     }
   };
 

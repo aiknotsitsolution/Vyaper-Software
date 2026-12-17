@@ -1,5 +1,6 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { FileSpreadsheet, Filter, Printer, Search } from "lucide-react";
+import { getDashboardSummary, getGstSummary } from "./reportsApi";
 
 const reportGroups = [
   {
@@ -141,8 +142,46 @@ export default function ReportsPage() {
   const [firm, setFirm] = useState("ALL FIRMS");
   const [showZero, setShowZero] = useState(false);
   const [search, setSearch] = useState("");
+  const [dashboard, setDashboard] = useState(null);
+  const [gstSummary, setGstSummary] = useState(null);
+  const [reportError, setReportError] = useState("");
   const isCashFlow = selectedReport === "Cash flow";
   const columns = isCashFlow ? cashFlowColumns : generalColumns;
+
+  useEffect(() => {
+    const controller = new AbortController();
+    Promise.all([
+      getDashboardSummary({ from: dateRange.start, to: dateRange.end }, controller.signal),
+      getGstSummary({ from: dateRange.start, to: dateRange.end }, controller.signal),
+    ])
+      .then(([summary, gst]) => {
+        setDashboard(summary);
+        setGstSummary(gst);
+        setReportError("");
+      })
+      .catch((error) => {
+        if (error.name !== "AbortError") setReportError(error.message);
+      });
+    return () => controller.abort();
+  }, [dateRange.end, dateRange.start]);
+
+  const gstReport = ["GSTR 1", "GSTR 2", "GSTR 3 B", "GSTR 9", "GST Report"].includes(selectedReport);
+  const reportValue = (() => {
+    if (gstReport) return gstSummary?.netPayable;
+    if (!dashboard) return undefined;
+    if (selectedReport === "Cash flow") return dashboard.cash.inHand;
+    if (selectedReport === "Sale" || selectedReport === "Sale Report") return dashboard.sales.total;
+    if (selectedReport === "Purchase") return dashboard.purchases.total;
+    if (selectedReport === "Profit And Loss") return dashboard.estimatedProfit;
+    if (selectedReport === "Party Statement" || selectedReport === "All parties") {
+      return dashboard.receivables.toCollect + dashboard.receivables.toPay;
+    }
+    if (selectedReport === "Stock summary") return dashboard.stock.stockValue;
+    if (selectedReport === "Low Stock Summary") return dashboard.stock.lowStockCount;
+    if (selectedReport === "Expense") return dashboard.expenses.total;
+    if (selectedReport === "Sale Orders") return dashboard.openOrders.saleOrders;
+    return undefined;
+  })();
 
   const updatePeriod = (value) => {
     setPeriod(value);
@@ -198,6 +237,15 @@ export default function ReportsPage() {
 
       <section className="reports-workspace" aria-label={`${selectedReport} report`}>
         {!isCashFlow && <h1 className="reports-selected-title">{selectedReport}</h1>}
+        {reportError && <p role="alert">{reportError}</p>}
+        {reportValue !== undefined && (
+          <p className="reports-selected-title">
+            {gstReport ? "Net GST payable" : selectedReport}:
+            {" "}{typeof reportValue === "number" && (selectedReport === "Low Stock Summary" || selectedReport === "Sale Orders")
+              ? reportValue
+              : new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 2 }).format(reportValue)}
+          </p>
+        )}
         <div className="reports-toolbar">
           <label className="reports-period">
             <span className="visually-hidden">Report date range</span>
@@ -248,7 +296,7 @@ export default function ReportsPage() {
 
         {isCashFlow && (
           <div className="reports-cash-options">
-            <span>Opening Cash-in Hand: ₹ 0.00</span>
+            <span>Opening Cash-in Hand: {new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" }).format(0)}</span>
             <label>
               <input type="checkbox" checked={showZero} onChange={(event) => setShowZero(event.target.checked)} />
               Show zero amount transaction
@@ -279,7 +327,11 @@ export default function ReportsPage() {
             </thead>
             <tbody>
               <tr>
-                <td colSpan={columns.length}>No transactions to show</td>
+                <td colSpan={columns.length}>
+                  {reportValue === undefined
+                    ? "This report is not available from the backend yet."
+                    : "Summary loaded from the backend. Detailed transaction rows are not available in this report API."}
+                </td>
               </tr>
             </tbody>
           </table>
@@ -287,9 +339,9 @@ export default function ReportsPage() {
 
         {isCashFlow && (
           <footer className="reports-cash-totals">
-            <span>Total Cash-in: ₹ 0.00</span>
-            <span>Total Cash-out: ₹ 0.00</span>
-            <span>Closing Cash-in Hand: ₹ 0.00</span>
+            <span>Total Cash-in: {new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" }).format(dashboard?.payments?.received || 0)}</span>
+            <span>Total Cash-out: {new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" }).format(dashboard?.payments?.paid || 0)}</span>
+            <span>Closing Cash-in Hand: {new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" }).format(dashboard?.cash?.inHand || 0)}</span>
           </footer>
         )}
       </section>
