@@ -16,13 +16,14 @@ export function currentFinancialYear(now = new Date()) {
 }
 
 const addressSchema = z.object({
-  line1: text(200), line2: text(200), city: text(100), state: text(100), pincode: text(12), country: text(60),
+  line1: text(500), line2: text(200), city: text(100), state: text(100), pincode: text(12), country: text(60),
 }).optional();
 
 const businessSchema = z.object({
   name: reqText("Business name", 120),
-  phone: text(20), email: text(120), category: text(80),
-  gstin: text(20), pan: text(12), address: addressSchema, logoUrl: text(500),
+  phone: text(20), email: text(120), businessType: text(80), category: text(80),
+  gstin: text(20), pan: text(12), address: addressSchema,
+  logoUrl: text(600_000), signatureUrl: text(600_000),
   settings: z.object({
     currency: text(5), gstEnabled: bool, invoicePrefix: text(10), roundOffDefault: bool, stockEnabled: bool,
   }).optional(),

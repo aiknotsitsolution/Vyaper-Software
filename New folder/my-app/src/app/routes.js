@@ -24,6 +24,7 @@ const fixedRoutes = {
   "Import Items": "/import-items",
   "Barcode Generator": "/barcode-generator",
   "Set Up My Business": "/set-up-my-business",
+  "Edit Profile": "/edit-profile",
   "Purchase Order": "/purchase-order",
   Expenses: "/expenses",
   Purchase: "/purchase",

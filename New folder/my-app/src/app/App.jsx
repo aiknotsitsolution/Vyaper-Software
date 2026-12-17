@@ -45,6 +45,7 @@ const ImportFromTallyPage = lazy(() => import("@/features/items/ImportFromTallyP
 const BulkUpdateItemsPage = lazy(() => import("@/features/items/BulkUpdateItemsPage"));
 const BarcodeGeneratorPage = lazy(() => import("@/features/items/BarcodeGeneratorPage"));
 const SetUpMyBusinessPage = lazy(() => import("@/features/settings/SetUpMyBusinessPage"));
+const BusinessProfilePage = lazy(() => import("@/features/settings/BusinessProfilePage"));
 const ToastNotifications = lazy(() => import("@/shared/notifications/ToastNotifications"));
 const GoogleProfileManagerPage = lazy(() => import("@/features/integrations/GoogleProfileManagerPage"));
 const TrackSalesmenPage = lazy(() => import("@/features/integrations/TrackSalesmenPage"));
@@ -147,6 +148,7 @@ export default function App() {
                 </Route>
                 <Route element={<DashboardLayout />}>
                   <Route path="settings" element={<SettingsRoute />} />
+                  <Route path="edit-profile" element={<BusinessProfilePage token={accessToken} />} />
                   <Route path="google-profile-manager" element={<GoogleProfileManagerPage />} />
                   <Route path="track-your-salesmen" element={<TrackSalesmenPage />} />
                   <Route path="sale/add" element={<AddSalePage />} />

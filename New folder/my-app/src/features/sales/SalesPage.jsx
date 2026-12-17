@@ -313,7 +313,11 @@ function InvoicePreviewModal({ invoice, business, theme, onThemeChange, onSaveCl
               </section>
             </div>
             {invoice.terms && <section className="invoice-preview-terms"><strong>{invoice.termsTitle || "Terms & Conditions"}:</strong><p>{invoice.terms}</p></section>}
-            <footer className="invoice-preview-signature"><strong>For {business?.name || "Your Business Name"}:</strong><span>Authorized Signatory</span></footer>
+            <footer className="invoice-preview-signature">
+              <strong>For {business?.name || "Your Business Name"}:</strong>
+              {business?.signatureUrl && <img src={business.signatureUrl} alt="Authorized signature" />}
+              <span>Authorized Signatory</span>
+            </footer>
           </article>
         </main>
         <aside className="invoice-preview-actions">

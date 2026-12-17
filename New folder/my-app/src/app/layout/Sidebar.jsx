@@ -23,6 +23,8 @@ import {
   ArrowRight,
 } from "lucide-react";
 import { getPagePath } from "../routes";
+import { useSelector } from "react-redux";
+import { getActiveBusinessId } from "@/features/businesses/businessStorage";
 
 const menuItems = [
   { name: "Home", icon: Home },
@@ -154,6 +156,9 @@ function isMenuDefaultExpanded(item, active) {
 
 export default function Sidebar({ activePage, onNavigate, onClose, mobileNavOpen = false }) {
   const active = activePage || "Home";
+  const businesses = useSelector((state) => state.businesses);
+  const activeBusinessId = getActiveBusinessId();
+  const activeBusiness = businesses.find((business) => business.id === activeBusinessId) || businesses[0];
   const [expandedMenus, setExpandedMenus] = useState(() => ({ active, groups: {} }));
   const expanded = expandedMenus.active === active ? expandedMenus.groups : {};
   const [searchOpen, setSearchOpen] = useState(false);
@@ -429,17 +434,22 @@ export default function Sidebar({ activePage, onNavigate, onClose, mobileNavOpen
       </div>
 
       {/* Company Footer */}
-      <div className="mx-[10px] mb-2 bg-[#292A4D] rounded-xl px-3 py-3 flex items-center gap-3 cursor-pointer hover:bg-[#34365D]">
+      <button
+        type="button"
+        onClick={() => onNavigate("Edit Profile")}
+        aria-label={`Edit business profile${activeBusiness?.name ? ` for ${activeBusiness.name}` : ""}`}
+        className="mx-[10px] mb-2 w-[calc(100%-20px)] bg-[#292A4D] rounded-xl px-3 py-3 flex items-center gap-3 cursor-pointer hover:bg-[#34365D] text-left"
+      >
         <div className="w-7 h-7 bg-white rounded-full flex items-center justify-center">
           <Plus size={20} className="text-blue-500" />
         </div>
 
         <span className="flex-1 text-[13px]">
-          Aditya Software
+          {activeBusiness?.name || "Edit Business Profile"}
         </span>
 
         <ChevronRight size={20} />
-      </div>
+      </button>
 
     </aside>
   );

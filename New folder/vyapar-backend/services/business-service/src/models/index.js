@@ -9,7 +9,9 @@ const businessSchema = new Schema({
   gstin: String,
   pan: String,
   address: { line1: String, line2: String, city: String, state: String, pincode: String, country: { type: String, default: "India" } },
+  businessType: String,
   logoUrl: String,
+  signatureUrl: String,
   ownerId: { type: Schema.Types.ObjectId, required: true, index: true },
   settings: {
     currency: { type: String, default: "INR" },
