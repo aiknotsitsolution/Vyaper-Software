@@ -145,6 +145,7 @@ export default function App() {
                       canClose={businesses.length > 0}
                     />
                   } />
+                  
                 </Route>
                 <Route element={<DashboardLayout />}>
                   <Route path="settings" element={<SettingsRoute />} />
