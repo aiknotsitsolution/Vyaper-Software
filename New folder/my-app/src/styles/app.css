@@ -5558,13 +5558,17 @@ button {
   position: absolute;
   top: calc(100% + 8px);
   left: 0;
-  z-index: 5;
+  z-index: 20;
   width: 198px;
+  max-height: min(360px, calc(100vh - 120px));
+  overflow-y: auto;
   border: 1px solid #dbe2ea;
   border-radius: 8px;
   background: #fff;
   padding: 5px;
   box-shadow: 0 4px 12px rgb(36 51 71 / 18%);
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
 }
 
 .sales-period-menu button {
@@ -5651,9 +5655,10 @@ button {
 .sales-transactions-panel {
   position: relative;
   display: flex;
-  min-height: 260px;
+  min-height: 0;
   flex: 1;
   flex-direction: column;
+  overflow: hidden;
   border: 1px solid #dce5ed;
   border-radius: 5px;
   background: #fff;
@@ -5712,13 +5717,45 @@ button {
 
 .sales-invoice-table-wrap {
   width: 100%;
+  min-width: 0;
+  min-height: 0;
+  flex: 1;
   overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-color: #aab8c8 #f0f3f6;
+  scrollbar-width: thin;
+}
+
+.sales-invoice-table-wrap::-webkit-scrollbar,
+.sale-entry-table-scroll::-webkit-scrollbar,
+.sales-row-menu::-webkit-scrollbar,
+.sale-party-dropdown::-webkit-scrollbar {
+  width: 9px;
+  height: 9px;
+}
+
+.sales-invoice-table-wrap::-webkit-scrollbar-track,
+.sale-entry-table-scroll::-webkit-scrollbar-track,
+.sales-row-menu::-webkit-scrollbar-track,
+.sale-party-dropdown::-webkit-scrollbar-track {
+  border-radius: 8px;
+  background: #f0f3f6;
+}
+
+.sales-invoice-table-wrap::-webkit-scrollbar-thumb,
+.sale-entry-table-scroll::-webkit-scrollbar-thumb,
+.sales-row-menu::-webkit-scrollbar-thumb,
+.sale-party-dropdown::-webkit-scrollbar-thumb {
+  border: 2px solid #f0f3f6;
+  border-radius: 8px;
+  background: #aab8c8;
 }
 
 .sales-invoice-table {
   width: 100%;
   min-width: 850px;
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
   color: #34445c;
   font-size: 12px;
 }
@@ -5733,6 +5770,9 @@ button {
 }
 
 .sales-invoice-table th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
   height: 40px;
   background: #fafbfd;
   color: #75839a;
@@ -5767,19 +5807,20 @@ button {
 }
 
 .sales-row-menu {
-  position: absolute;
-  top: 34px;
-  right: 8px;
-  z-index: 15;
+  position: fixed;
+  z-index: 1100;
   width: 205px;
-  max-height: min(460px, 70vh);
-  overflow: auto;
+  max-height: min(460px, calc(100vh - 16px));
+  overflow-y: auto;
   border: 1px solid #dce3eb;
   border-radius: 7px;
   background: #fff;
   padding: 5px;
   box-shadow: 0 5px 16px rgb(34 49 69 / 20%);
   text-align: left;
+  overscroll-behavior: contain;
+  scrollbar-color: #aab8c8 #f0f3f6;
+  scrollbar-width: thin;
 }
 
 .sales-row-menu button {
@@ -6047,7 +6088,7 @@ button {
   left: 0;
   z-index: 12;
   width: min(390px, calc(100vw - 32px));
-  max-height: 280px;
+  max-height: min(280px, calc(100vh - 180px));
   overflow: auto;
   border: 1px solid #d5dbe3;
   border-radius: 4px;

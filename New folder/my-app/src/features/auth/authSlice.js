@@ -1,5 +1,5 @@
 import { createSlice } from "@reduxjs/toolkit";
-import { readAccessToken } from "./authStorage";
+import { readAccessToken } from "./authStorage.js";
 
 const initialState = {
   status: readAccessToken() ? "checking" : "unauthenticated",

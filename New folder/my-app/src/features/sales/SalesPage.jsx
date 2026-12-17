@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { useLocation, useNavigate, useOutletContext } from "react-router-dom";
 import SystemCalculatorButton from "@/shared/components/SystemCalculatorButton";
 import { PartyModal } from "@/features/parties/PartiesPage";
@@ -393,6 +394,7 @@ export default function SalesPage({ kind = "sale" }) {
   const [customEnd, setCustomEnd] = useState(asDateInputValue(getRange("This Month").end));
   const [periodOpen, setPeriodOpen] = useState(false);
   const [activeInvoiceMenu, setActiveInvoiceMenu] = useState("");
+  const [invoiceMenuPosition, setInvoiceMenuPosition] = useState(null);
   const [previewInvoice, setPreviewInvoice] = useState(null);
   const [printingInvoiceList, setPrintingInvoiceList] = useState(false);
   const [receivePaymentInvoice, setReceivePaymentInvoice] = useState(null);
@@ -412,6 +414,9 @@ export default function SalesPage({ kind = "sale" }) {
   const [historyInvoice, setHistoryInvoice] = useState(null);
   const [invoiceSettingsOpen, setInvoiceSettingsOpen] = useState(false);
   const [showPreviewAfterSave, setShowPreviewAfterSave] = useState(() => !readPreviewPreference());
+  const periodWrapRef = useRef(null);
+  const invoiceMenuRef = useRef(null);
+  const invoiceMenuTriggerRef = useRef(null);
   const [theme, setTheme] = useState(readInvoiceTheme);
   const allInvoicesLabel = isProforma
     ? "All Proforma Invoices"
@@ -430,6 +435,61 @@ export default function SalesPage({ kind = "sale" }) {
       firm: "",
     }));
   }, [documentType]);
+
+  useEffect(() => {
+    if (!periodOpen) return undefined;
+    const closeOnOutsideClick = (event) => {
+      if (!periodWrapRef.current?.contains(event.target)) setPeriodOpen(false);
+    };
+    const closeOnEscape = (event) => {
+      if (event.key === "Escape") setPeriodOpen(false);
+    };
+    document.addEventListener("pointerdown", closeOnOutsideClick);
+    document.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.removeEventListener("pointerdown", closeOnOutsideClick);
+      document.removeEventListener("keydown", closeOnEscape);
+    };
+  }, [periodOpen]);
+
+  useEffect(() => {
+    if (!activeInvoiceMenu) return undefined;
+    const closeOnOutsideClick = (event) => {
+      if (
+        !invoiceMenuRef.current?.contains(event.target) &&
+        !invoiceMenuTriggerRef.current?.contains(event.target)
+      ) {
+        setActiveInvoiceMenu("");
+        setInvoiceMenuPosition(null);
+      }
+    };
+    const closeOnEscape = (event) => {
+      if (event.key === "Escape") {
+        setActiveInvoiceMenu("");
+        setInvoiceMenuPosition(null);
+      }
+    };
+    const closeOnResize = () => {
+      setActiveInvoiceMenu("");
+      setInvoiceMenuPosition(null);
+    };
+    const closeOnScroll = (event) => {
+      if (!invoiceMenuRef.current?.contains(event.target)) {
+        setActiveInvoiceMenu("");
+        setInvoiceMenuPosition(null);
+      }
+    };
+    document.addEventListener("pointerdown", closeOnOutsideClick);
+    document.addEventListener("keydown", closeOnEscape);
+    window.addEventListener("scroll", closeOnScroll, true);
+    window.addEventListener("resize", closeOnResize);
+    return () => {
+      document.removeEventListener("pointerdown", closeOnOutsideClick);
+      document.removeEventListener("keydown", closeOnEscape);
+      window.removeEventListener("scroll", closeOnScroll, true);
+      window.removeEventListener("resize", closeOnResize);
+    };
+  }, [activeInvoiceMenu]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -520,13 +580,33 @@ export default function SalesPage({ kind = "sale" }) {
 
   const openInvoiceEditor = (invoice, duplicate = false) => {
     setActiveInvoiceMenu("");
+    setInvoiceMenuPosition(null);
     navigate(isProforma ? "/proforma/add" : isEstimate ? "/estimate/add" : "/sale/add", {
       state: duplicate ? { duplicateDocument: invoice } : { editDocument: invoice },
     });
   };
 
+  const toggleInvoiceMenu = (event, invoiceId) => {
+    if (activeInvoiceMenu === invoiceId) {
+      setActiveInvoiceMenu("");
+      setInvoiceMenuPosition(null);
+      return;
+    }
+    const rect = event.currentTarget.getBoundingClientRect();
+    const menuWidth = 205;
+    const menuHeight = Math.min(460, window.innerHeight * 0.7);
+    const top = rect.bottom + menuHeight <= window.innerHeight - 8
+      ? rect.bottom + 4
+      : Math.max(8, rect.top - menuHeight - 4);
+    const left = Math.max(8, Math.min(rect.right - menuWidth, window.innerWidth - menuWidth - 8));
+    invoiceMenuTriggerRef.current = event.currentTarget;
+    setInvoiceMenuPosition({ top, left });
+    setActiveInvoiceMenu(invoiceId);
+  };
+
   const runInvoiceAction = async (action, invoice) => {
     setActiveInvoiceMenu("");
+    setInvoiceMenuPosition(null);
     if (action === "edit" || action === "duplicate") {
       openInvoiceEditor(invoice, action === "duplicate");
       return;
@@ -698,7 +778,7 @@ export default function SalesPage({ kind = "sale" }) {
 
       <div className="sales-filter-bar">
         <span className="sales-filter-label">Filter by:</span>
-        <div className="sales-period-wrap">
+        <div className="sales-period-wrap" ref={periodWrapRef}>
           <button
             type="button"
             className="sales-filter-pill"
@@ -819,25 +899,9 @@ export default function SalesPage({ kind = "sale" }) {
                     <td>{formatCurrency(invoice.total)}</td>
                     <td>{formatCurrency(invoice.balance ?? Number(invoice.total) - invoice.received)}</td>
                     <td className="sales-row-menu-cell">
-                      <button type="button" className="sales-row-menu-button" aria-label={`Actions for invoice ${invoice.number}`} aria-expanded={activeInvoiceMenu === invoice.id} onClick={() => setActiveInvoiceMenu((current) => current === invoice.id ? "" : invoice.id)}>
+                      <button type="button" className="sales-row-menu-button" aria-label={`Actions for invoice ${invoice.number}`} aria-expanded={activeInvoiceMenu === invoice.id} onClick={(event) => toggleInvoiceMenu(event, invoice.id)}>
                         <MoreVertical size={18} />
                       </button>
-                      {activeInvoiceMenu === invoice.id && (
-                        <div className="sales-row-menu" role="menu">
-                          <button type="button" role="menuitem" disabled={["converted", "cancelled"].includes(invoice.status)} onClick={() => runInvoiceAction("edit", invoice)}>View/Edit</button>
-                          {!isQuotation && <button type="button" role="menuitem" disabled={invoice.status === "cancelled"} onClick={() => runInvoiceAction("e-invoice", invoice)}>Generate e-Invoice</button>}
-                          {!isQuotation && <button type="button" role="menuitem" disabled={invoice.status === "cancelled" || Number(invoice.balance ?? invoice.total - invoice.received) <= 0} onClick={() => runInvoiceAction("receive", invoice)}>Receive Payment</button>}
-                          {!isQuotation && <button type="button" role="menuitem" disabled={["converted", "cancelled"].includes(invoice.status)} onClick={() => runInvoiceAction("return", invoice)}>{invoice.status === "converted" ? "Already Returned" : "Convert to Return"}</button>}
-                          {!isQuotation && <button type="button" role="menuitem" disabled={invoice.status === "cancelled"} onClick={() => runInvoiceAction("delivery-challan", invoice)}>Preview Delivery Challan</button>}
-                          {!isQuotation && <button type="button" role="menuitem" disabled={["converted", "cancelled"].includes(invoice.status)} onClick={() => runInvoiceAction("cancel", invoice)}>{invoice.status === "cancelled" ? "Cancelled" : "Cancel Invoice"}</button>}
-                          <button type="button" role="menuitem" onClick={() => runInvoiceAction("delete", invoice)}>Delete</button>
-                          <button type="button" role="menuitem" onClick={() => runInvoiceAction("duplicate", invoice)}>Duplicate</button>
-                          <button type="button" role="menuitem" onClick={() => runInvoiceAction("pdf", invoice)}>Open PDF</button>
-                          <button type="button" role="menuitem" onClick={() => runInvoiceAction("preview", invoice)}>Preview</button>
-                          <button type="button" role="menuitem" onClick={() => runInvoiceAction("print", invoice)}>Print</button>
-                          <button type="button" role="menuitem" onClick={() => runInvoiceAction("history", invoice)}>View History</button>
-                        </div>
-                      )}
                     </td>
                   </tr>
                 ))}
@@ -846,6 +910,36 @@ export default function SalesPage({ kind = "sale" }) {
           </div>
         )}
       </section>
+      {activeInvoiceMenu && invoiceMenuPosition && createPortal(
+        <div
+          ref={invoiceMenuRef}
+          className="sales-row-menu"
+          role="menu"
+          style={{ top: invoiceMenuPosition.top, left: invoiceMenuPosition.left }}
+        >
+          {(() => {
+            const invoice = invoices.find((entry) => entry.id === activeInvoiceMenu);
+            if (!invoice) return null;
+            return (
+              <>
+                <button type="button" role="menuitem" disabled={["converted", "cancelled"].includes(invoice.status)} onClick={() => runInvoiceAction("edit", invoice)}>View/Edit</button>
+                {!isQuotation && <button type="button" role="menuitem" disabled={invoice.status === "cancelled"} onClick={() => runInvoiceAction("e-invoice", invoice)}>Generate e-Invoice</button>}
+                {!isQuotation && <button type="button" role="menuitem" disabled={invoice.status === "cancelled" || Number(invoice.balance ?? invoice.total - invoice.received) <= 0} onClick={() => runInvoiceAction("receive", invoice)}>Receive Payment</button>}
+                {!isQuotation && <button type="button" role="menuitem" disabled={["converted", "cancelled"].includes(invoice.status)} onClick={() => runInvoiceAction("return", invoice)}>{invoice.status === "converted" ? "Already Returned" : "Convert to Return"}</button>}
+                {!isQuotation && <button type="button" role="menuitem" disabled={invoice.status === "cancelled"} onClick={() => runInvoiceAction("delivery-challan", invoice)}>Preview Delivery Challan</button>}
+                {!isQuotation && <button type="button" role="menuitem" disabled={["converted", "cancelled"].includes(invoice.status)} onClick={() => runInvoiceAction("cancel", invoice)}>{invoice.status === "cancelled" ? "Cancelled" : "Cancel Invoice"}</button>}
+                <button type="button" role="menuitem" onClick={() => runInvoiceAction("delete", invoice)}>Delete</button>
+                <button type="button" role="menuitem" onClick={() => runInvoiceAction("duplicate", invoice)}>Duplicate</button>
+                <button type="button" role="menuitem" onClick={() => runInvoiceAction("pdf", invoice)}>Open PDF</button>
+                <button type="button" role="menuitem" onClick={() => runInvoiceAction("preview", invoice)}>Preview</button>
+                <button type="button" role="menuitem" onClick={() => runInvoiceAction("print", invoice)}>Print</button>
+                <button type="button" role="menuitem" onClick={() => runInvoiceAction("history", invoice)}>View History</button>
+              </>
+            );
+          })()}
+        </div>,
+        document.body,
+      )}
       {previewInvoice && (
         <InvoicePreviewModal
           invoice={previewInvoice}
