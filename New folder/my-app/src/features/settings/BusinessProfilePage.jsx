@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { useNavigate } from "react-router-dom";
 import { ImagePlus, PenTool, Upload, X } from "lucide-react";
@@ -20,20 +20,6 @@ const states = [
   "Dadra and Nagar Haveli and Daman and Diu", "Delhi", "Jammu and Kashmir", "Ladakh",
   "Lakshadweep", "Puducherry",
 ];
-
-const emptyFields = {
-  name: "",
-  phone: "",
-  gstin: "",
-  email: "",
-  businessType: "",
-  category: "",
-  state: "",
-  pincode: "",
-  address: "",
-  logoUrl: "",
-  signatureUrl: "",
-};
 
 function initialFields(business) {
   return {
@@ -87,21 +73,26 @@ async function readResizedImage(file, maxWidth, maxHeight) {
 }
 
 export default function BusinessProfilePage({ token }) {
-  const dispatch = useDispatch();
-  const navigate = useNavigate();
   const businesses = useSelector((state) => state.businesses);
   const activeBusinessId = getActiveBusinessId();
   const business = businesses.find((entry) => entry.id === activeBusinessId) || businesses[0];
-  const [fields, setFields] = useState(emptyFields);
+
+  if (!business) {
+    return <section className="business-profile-page"><p role="alert">No business profile is available to edit.</p></section>;
+  }
+
+  return <BusinessProfileEditor key={business.id} business={business} token={token} />;
+}
+
+function BusinessProfileEditor({ business, token }) {
+  const dispatch = useDispatch();
+  const navigate = useNavigate();
+  const [fields, setFields] = useState(() => initialFields(business));
   const [notice, setNotice] = useState("");
   const [noticeType, setNoticeType] = useState("error");
   const [saving, setSaving] = useState(false);
   const logoInput = useRef(null);
   const signatureInput = useRef(null);
-
-  useEffect(() => {
-    if (business) setFields(initialFields(business));
-  }, [business?.id]);
 
   const updateField = (field, value) => {
     setFields((current) => ({ ...current, [field]: value }));
@@ -157,10 +148,6 @@ export default function BusinessProfilePage({ token }) {
       setSaving(false);
     }
   };
-
-  if (!business) {
-    return <section className="business-profile-page"><p role="alert">No business profile is available to edit.</p></section>;
-  }
 
   return (
     <section className="business-profile-page">
@@ -227,6 +214,7 @@ export default function BusinessProfilePage({ token }) {
                 <span>Business Type</span>
                 <select value={fields.businessType} onChange={(event) => updateField("businessType", event.target.value)}>
                   <option value="">Select business type</option>
+                  {fields.businessType && !businessTypes.includes(fields.businessType) && <option>{fields.businessType}</option>}
                   {businessTypes.map((option) => <option key={option}>{option}</option>)}
                 </select>
               </label>
@@ -234,6 +222,7 @@ export default function BusinessProfilePage({ token }) {
                 <span>Business Category</span>
                 <select value={fields.category} onChange={(event) => updateField("category", event.target.value)}>
                   <option value="">Select business category</option>
+                  {fields.category && !businessCategories.includes(fields.category) && <option>{fields.category}</option>}
                   {businessCategories.map((option) => <option key={option}>{option}</option>)}
                 </select>
               </label>

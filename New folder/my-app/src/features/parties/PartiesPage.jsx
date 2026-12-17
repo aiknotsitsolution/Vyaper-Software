@@ -16,6 +16,8 @@ import {
   X,
 } from "lucide-react";
 import { createParty, listParties } from "./partiesApi";
+import { listSalesDocuments } from "@/features/sales/salesApi";
+import { listPurchaseDocuments } from "@/features/purchases/purchasesApi";
 
 const emptyParty = {
   name: "",
@@ -48,6 +50,15 @@ const emptyParty = {
     { enabled: false, name: "", type: "Date" },
   ],
 };
+
+const transactionColumns = [
+  { key: "type", label: "Type", inputType: "search" },
+  { key: "number", label: "Number", inputType: "search" },
+  { key: "date", label: "Date", inputType: "date" },
+  { key: "items", label: "Items", inputType: "search" },
+  { key: "total", label: "Total", inputType: "number" },
+  { key: "balance", label: "Balance", inputType: "number" },
+];
 
 export function PartyModal({ onClose, onSave, error = "" }) {
   const [party, setParty] = useState(emptyParty);
@@ -377,7 +388,12 @@ function PartiesPage() {
   const [partyState, setPartyState] = useState({ parties: [], selectedId: null, storageError: "" });
   const { parties, selectedId, storageError: partyStorageError } = partyState;
   const [search, setSearch] = useState("");
+  const [partyBalanceFilter, setPartyBalanceFilter] = useState("all");
+  const [isPartyFilterOpen, setIsPartyFilterOpen] = useState(false);
   const [transactionSearch, setTransactionSearch] = useState("");
+  const [columnFilters, setColumnFilters] = useState({});
+  const [openColumnFilter, setOpenColumnFilter] = useState(null);
+  const [transactionState, setTransactionState] = useState({ partyId: null, rows: [], loading: false, error: "" });
   const [isAddPartyOpen, setIsAddPartyOpen] = useState(false);
   const [partyModalError, setPartyModalError] = useState("");
 
@@ -405,10 +421,69 @@ function PartiesPage() {
   }, []);
 
   const visibleParties = useMemo(
-    () => parties.filter((party) => party.name.toLowerCase().includes(search.toLowerCase())),
-    [parties, search],
+    () => parties.filter((party) => {
+      const matchesName = party.name.toLowerCase().includes(search.toLowerCase());
+      const balance = Number(party.balance || 0);
+      const matchesBalance = partyBalanceFilter === "all"
+        || (partyBalanceFilter === "toCollect" && balance > 0)
+        || (partyBalanceFilter === "toPay" && balance < 0)
+        || (partyBalanceFilter === "settled" && balance === 0);
+      return matchesName && matchesBalance;
+    }),
+    [parties, partyBalanceFilter, search],
   );
   const selectedParty = parties.find((party) => party.id === selectedId);
+  const selectedPartyId = selectedParty?.id;
+
+  useEffect(() => {
+    if (!selectedPartyId) return undefined;
+
+    const controller = new AbortController();
+    Promise.all([
+      listSalesDocuments("sale-invoice", { partyId: selectedPartyId, limit: 100 }, controller.signal),
+      listPurchaseDocuments("purchase-bill", { partyId: selectedPartyId, limit: 100 }, controller.signal),
+    ])
+      .then(([sales, purchases]) => {
+        const rows = [
+          ...sales.data.map((document) => ({ ...document, type: "Sale Invoice" })),
+          ...purchases.data.map((document) => ({ ...document, type: "Purchase Bill" })),
+        ].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+        setTransactionState({ partyId: selectedPartyId, rows, loading: false, error: "" });
+      })
+      .catch((error) => {
+        if (error.name !== "AbortError") {
+          setTransactionState({ partyId: selectedPartyId, rows: [], loading: false, error: error.message });
+        }
+      });
+
+    return () => controller.abort();
+  }, [selectedPartyId]);
+
+  const currentTransactionState = transactionState.partyId === selectedPartyId
+    ? transactionState
+    : { rows: [], loading: Boolean(selectedPartyId), error: "" };
+  const visibleTransactions = useMemo(() => {
+    const query = transactionSearch.trim().toLowerCase();
+    return currentTransactionState.rows.filter((transaction) => {
+      const itemNames = (transaction.items || []).map((item) => item.name).join(" ");
+      const searchableText = `${transaction.type} ${transaction.number} ${itemNames} ${transaction.date}`.toLowerCase();
+      if (query && !searchableText.includes(query)) return false;
+
+      return Object.entries(columnFilters).every(([column, value]) => {
+        if (!value) return true;
+        if (column === "total" || column === "balance") {
+          return Number(transaction[column] || 0) >= Number(value);
+        }
+        const content = column === "items"
+          ? itemNames
+          : column === "date"
+            ? String(transaction.date || "").slice(0, 10)
+            : String(transaction[column] || "");
+        return content.toLowerCase().includes(value.toLowerCase());
+      });
+    });
+  }, [columnFilters, transactionSearch, currentTransactionState.rows]);
+  const activeFilterColumn = transactionColumns.find((column) => column.key === openColumnFilter);
 
   const saveParty = async (party, keepOpen) => {
     try {
@@ -468,7 +543,32 @@ function PartiesPage() {
           </label>
           <div className="party-list-table-heading">
             <span>Party Name</span>
-            <button type="button" aria-label="Filter parties"><Filter size={14} /></button>
+            <button
+              type="button"
+              aria-label="Filter parties by balance"
+              aria-expanded={isPartyFilterOpen}
+              className={partyBalanceFilter !== "all" ? "active" : ""}
+              onClick={() => setIsPartyFilterOpen((open) => !open)}
+            >
+              <Filter size={14} />
+            </button>
+            {isPartyFilterOpen && (
+              <label className="party-balance-filter">
+                <span>Balance status</span>
+                <select
+                  value={partyBalanceFilter}
+                  onChange={(event) => {
+                    setPartyBalanceFilter(event.target.value);
+                    setIsPartyFilterOpen(false);
+                  }}
+                >
+                  <option value="all">All parties</option>
+                  <option value="toCollect">To collect</option>
+                  <option value="toPay">To pay</option>
+                  <option value="settled">Settled</option>
+                </select>
+              </label>
+            )}
             <span>Amount</span>
           </div>
           <div className="party-list-rows">
@@ -522,23 +622,98 @@ function PartiesPage() {
               <table className="party-transactions-table">
                 <thead>
                   <tr>
-                    {["Type", "Number", "Date", "Total", "Balance"].map((heading) => (
-                      <th key={heading}>
-                        {heading}
-                        <Filter size={13} />
+                    {transactionColumns.map((column) => (
+                      <th key={column.key}>
+                        <span>{column.label}</span>
+                        <button
+                          type="button"
+                          className={columnFilters[column.key] ? "active" : ""}
+                          aria-label={`Filter by ${column.label.toLowerCase()}`}
+                          aria-expanded={openColumnFilter === column.key}
+                          onClick={() => setOpenColumnFilter((current) => current === column.key ? null : column.key)}
+                        >
+                          <Filter size={13} />
+                        </button>
                       </th>
                     ))}
                   </tr>
+                  {activeFilterColumn && (
+                    <tr className="party-column-filter-row">
+                      <td colSpan={transactionColumns.length}>
+                        <label>
+                          <span>{activeFilterColumn.inputType === "number" ? `Minimum ${activeFilterColumn.label.toLowerCase()}` : `Search ${activeFilterColumn.label.toLowerCase()}`}</span>
+                          <input
+                            autoFocus
+                            type={activeFilterColumn.inputType}
+                            min={activeFilterColumn.inputType === "number" ? "0" : undefined}
+                            value={columnFilters[activeFilterColumn.key] || ""}
+                            onChange={(event) => setColumnFilters((current) => ({
+                              ...current,
+                              [activeFilterColumn.key]: event.target.value,
+                            }))}
+                            onKeyDown={(event) => {
+                              if (event.key === "Escape") setOpenColumnFilter(null);
+                            }}
+                          />
+                        </label>
+                        {columnFilters[activeFilterColumn.key] && (
+                          <button
+                            type="button"
+                            className="party-column-filter-clear"
+                            onClick={() => setColumnFilters((current) => ({ ...current, [activeFilterColumn.key]: "" }))}
+                          >
+                            Clear filter
+                          </button>
+                        )}
+                      </td>
+                    </tr>
+                  )}
                 </thead>
+                <tbody>
+                  {visibleTransactions.map((transaction) => {
+                    const itemNames = (transaction.items || []).map((item) => item.name).filter(Boolean);
+                    return (
+                      <tr key={`${transaction.id}-${transaction.type}`}>
+                        <td>{transaction.type}</td>
+                        <td>{transaction.number || "—"}</td>
+                        <td>{transaction.date ? new Date(transaction.date).toLocaleDateString("en-IN") : "—"}</td>
+                        <td className="party-transaction-items" title={itemNames.join(", ")}>
+                          {itemNames.length ? itemNames.join(", ") : "No item details"}
+                        </td>
+                        <td>₹{Number(transaction.total || 0).toFixed(2)}</td>
+                        <td>₹{Math.max(0, Number(transaction.balance || 0)).toFixed(2)}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
               </table>
             </div>
-            <div className="party-no-transactions">
-              <div className="party-empty-illustration">
-                <FileSpreadsheet size={37} />
+            {currentTransactionState.loading ? (
+              <p className="party-transaction-status" role="status">Loading party transactions...</p>
+            ) : currentTransactionState.error ? (
+              <p className="party-transaction-status error" role="alert">{currentTransactionState.error}</p>
+            ) : visibleTransactions.length === 0 ? (
+              <div className="party-no-transactions">
+                <div className="party-empty-illustration">
+                  <FileSpreadsheet size={37} />
+                </div>
+                <h3>{currentTransactionState.rows.length ? "No transactions match these filters" : "No Transactions to show"}</h3>
+                <p>{currentTransactionState.rows.length ? "Try changing the search or filters." : "You haven’t added any transactions yet."}</p>
+                {currentTransactionState.rows.length > 0 && (
+                  <button
+                    type="button"
+                    className="party-clear-all-filters"
+                    onClick={() => {
+                      setTransactionSearch("");
+                      setColumnFilters({});
+                      setOpenColumnFilter(null);
+                    }}
+                  >
+                    Clear filters
+                  </button>
+                )}
               </div>
-              <h3>No Transactions to show</h3>
-              <p>You haven’t added any transactions yet.</p>
-            </div>
+            ) : null}
           </section>
         </section>
       </div>

@@ -3254,6 +3254,7 @@ button {
 }
 
 .party-list-table-heading {
+  position: relative;
   display: grid;
   min-height: 39px;
   grid-template-columns: minmax(0, 1fr) 24px 80px;
@@ -3273,6 +3274,39 @@ button {
   border: 0;
   background: transparent;
   color: #f04453;
+  cursor: pointer;
+}
+
+.party-list-table-heading button.active {
+  border-radius: 4px;
+  background: #fff0f1;
+}
+
+.party-list-table-heading .party-balance-filter {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 3px);
+  left: 25%;
+  display: grid;
+  width: 170px;
+  gap: 7px;
+  padding: 10px;
+  border: 1px solid #dfe4eb;
+  border-radius: 7px;
+  background: #fff;
+  box-shadow: 0 7px 20px rgb(26 39 61 / 15%);
+  color: #536176;
+  font-size: 11px;
+}
+
+.party-list-table-heading .party-balance-filter select {
+  min-height: 32px;
+  border: 1px solid #d8dee8;
+  border-radius: 4px;
+  padding: 4px 6px;
+  background: #fff;
+  color: #263248;
+  font-size: 12px;
 }
 
 .party-list-rows {
@@ -3491,6 +3525,7 @@ button {
 }
 
 .party-transactions-table th {
+  position: relative;
   height: 36px;
   border: 1px solid #e1e5e9;
   background: #fafafa;
@@ -3500,8 +3535,87 @@ button {
 }
 
 .party-transactions-table th svg {
-  float: right;
   color: #8490a0;
+}
+
+.party-transactions-table th > button {
+  float: right;
+  display: grid;
+  width: 20px;
+  height: 20px;
+  place-items: center;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.party-transactions-table th > button:hover,
+.party-transactions-table th > button.active {
+  background: #e7eefb;
+}
+
+.party-transactions-table th > button.active svg {
+  color: #315eb8;
+}
+
+.party-column-filter-row td {
+  border: 1px solid #e1e5e9;
+  padding: 9px 10px;
+  background: #f9fbfe;
+}
+
+.party-column-filter-row label {
+  display: inline-grid;
+  width: min(300px, 100%);
+  gap: 6px;
+  color: #536176;
+  font-size: 11px;
+}
+
+.party-column-filter-row input {
+  width: 100%;
+  min-width: 0;
+  min-height: 32px;
+  padding: 5px 7px;
+  border: 1px solid #d8dee8;
+  border-radius: 4px;
+  font-size: 12px;
+}
+
+.party-column-filter-row .party-column-filter-clear {
+  margin: 0 0 0 10px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #315eb8;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.party-transactions-table td {
+  max-width: 240px;
+  border: 1px solid #e1e5e9;
+  padding: 9px 10px;
+  color: #465166;
+}
+
+.party-transactions-table .party-transaction-items {
+  max-width: 300px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.party-transaction-status {
+  margin: 20px;
+  color: #65748a;
+  font-size: 13px;
+  text-align: center;
+}
+
+.party-transaction-status.error {
+  color: #b42335;
 }
 
 .party-no-transactions {
@@ -3513,6 +3627,17 @@ button {
   justify-content: center;
   color: #8d9ab0;
   text-align: center;
+}
+
+.party-clear-all-filters {
+  margin-top: 9px;
+  padding: 7px 12px;
+  border: 1px solid #d6deea;
+  border-radius: 5px;
+  background: #fff;
+  color: #315eb8;
+  font-size: 12px;
+  cursor: pointer;
 }
 
 .party-empty-illustration {
