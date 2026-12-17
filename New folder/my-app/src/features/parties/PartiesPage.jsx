@@ -7,6 +7,7 @@ import {
   Info,
   MessageCircle,
   MoreVertical,
+  Package,
   Pencil,
   Phone,
   Plus,
@@ -18,6 +19,7 @@ import {
 import { createParty, listParties } from "./partiesApi";
 import { listSalesDocuments } from "@/features/sales/salesApi";
 import { listPurchaseDocuments } from "@/features/purchases/purchasesApi";
+import { getItemImages } from "@/features/items/itemsApi";
 
 const emptyParty = {
   name: "",
@@ -443,12 +445,26 @@ function PartiesPage() {
       listSalesDocuments("sale-invoice", { partyId: selectedPartyId, limit: 100 }, controller.signal),
       listPurchaseDocuments("purchase-bill", { partyId: selectedPartyId, limit: 100 }, controller.signal),
     ])
-      .then(([sales, purchases]) => {
+      .then(async ([sales, purchases]) => {
         const rows = [
           ...sales.data.map((document) => ({ ...document, type: "Sale Invoice" })),
           ...purchases.data.map((document) => ({ ...document, type: "Purchase Bill" })),
         ].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
-        setTransactionState({ partyId: selectedPartyId, rows, loading: false, error: "" });
+        const itemIds = [...new Set(rows.flatMap((transaction) => (
+          transaction.items || []
+        ).map((item) => item.itemId).filter(Boolean)))].slice(0, 100);
+        const images = itemIds.length
+          ? await getItemImages(itemIds, controller.signal)
+          : { data: [] };
+        const imageById = new Map(images.data.map((item) => [item.id, item.imageUrl]));
+        const rowsWithImages = rows.map((transaction) => ({
+          ...transaction,
+          items: (transaction.items || []).map((item) => ({
+            ...item,
+            imageUrl: item.imageUrl || imageById.get(item.itemId) || "",
+          })),
+        }));
+        setTransactionState({ partyId: selectedPartyId, rows: rowsWithImages, loading: false, error: "" });
       })
       .catch((error) => {
         if (error.name !== "AbortError") {
@@ -678,7 +694,18 @@ function PartiesPage() {
                         <td>{transaction.number || "—"}</td>
                         <td>{transaction.date ? new Date(transaction.date).toLocaleDateString("en-IN") : "—"}</td>
                         <td className="party-transaction-items" title={itemNames.join(", ")}>
-                          {itemNames.length ? itemNames.join(", ") : "No item details"}
+                          {transaction.items?.length ? (
+                            <div className="party-transaction-item-list">
+                              {transaction.items.map((item, index) => (
+                                <span className="party-transaction-item" key={`${item.itemId || item.name}-${index}`}>
+                                  {item.imageUrl
+                                    ? <img src={item.imageUrl} alt="" />
+                                    : <span className="party-transaction-item-placeholder"><Package size={15} aria-hidden="true" /></span>}
+                                  <span>{item.name}</span>
+                                </span>
+                              ))}
+                            </div>
+                          ) : "No item details"}
                         </td>
                         <td>₹{Number(transaction.total || 0).toFixed(2)}</td>
                         <td>₹{Math.max(0, Number(transaction.balance || 0)).toFixed(2)}</td>

@@ -9,6 +9,7 @@ export const itemSchema = z.object({
   type: z.enum(["Product", "Service"]).optional(),
   name: reqText("Item name"),
   category: text(100), unit: text(40), code: text(60), hsn: text(30), barcode: text(60),
+  imageUrl: text(50_000),
   salePrice: money, salePriceTaxInclusive: bool,
   purchasePrice: money, purchasePriceTaxInclusive: bool,
   tax: text(40), taxPct: money,
@@ -46,6 +47,16 @@ function businessOf(req) {
 }
 
 export const inventoryController = {
+  async getItemImages(req, res) {
+    const ids = typeof req.query.ids === "string" ? [...new Set(req.query.ids.split(",").filter(Boolean))] : [];
+    if (!ids.length || ids.length > 100 || ids.some((id) => !mongoose.isValidObjectId(id))) {
+      throw badRequest("Provide between 1 and 100 valid item ids.");
+    }
+    const items = await Item.find({ businessId: req.businessId, _id: { $in: ids } }).select("_id imageUrl");
+    res.json({
+      data: items.map((item) => ({ id: String(item._id), imageUrl: item.imageUrl || "" })),
+    });
+  },
   async moveStock(req, res) {
     const body = z.object({
       lines: z.array(z.object({ itemId: z.string(), delta: z.coerce.number().finite() })).min(1).max(500),

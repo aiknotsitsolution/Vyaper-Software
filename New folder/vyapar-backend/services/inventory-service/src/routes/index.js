@@ -27,6 +27,7 @@ export function inventoryRoutes() {
   const guard = [requireAuth, requireBusiness];
 
   router.get("/low-stock", guard, asyncHandler(inventoryController.lowStock));
+  router.get("/images", guard, asyncHandler(inventoryController.getItemImages));
   router.post("/import", guard, requireWrite, asyncHandler(inventoryController.importItems));
 
   // Bulk price/tax/category edits: { updates: [{ id, salePrice?, purchasePrice?, tax?, ... }] }
@@ -37,6 +38,7 @@ export function inventoryRoutes() {
   router.use(crudRouter({
     Model: Item,
     createSchema: itemSchema,
+    select: "-imageUrl",
     searchFields: ["name", "code", "hsn", "barcode"],
     filterFields: ["category", "type"],
     defaultSort: "name",

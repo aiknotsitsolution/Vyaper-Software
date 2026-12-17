@@ -8,6 +8,7 @@ const itemSchema = new Schema({
   name: { type: String, required: true, trim: true },
   nameKey: { type: String, required: true },
   category: String, unit: String, code: String, hsn: String, barcode: String,
+  imageUrl: String,
   salePrice: { type: Number, default: 0 }, salePriceTaxInclusive: Boolean,
   purchasePrice: { type: Number, default: 0 }, purchasePriceTaxInclusive: Boolean,
   tax: { type: String, default: "None" },

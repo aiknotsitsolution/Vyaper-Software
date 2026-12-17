@@ -14,13 +14,17 @@ import {
   TriangleAlert,
   X,
 } from "lucide-react";
-import { createItem, listItems } from "./itemsApi";
+import {
+  createItem, createItemCategory, listItemCategories, listItems, updateItem,
+} from "./itemsApi";
+import { resizeImageForUpload } from "@/shared/utils/imageUpload";
 
 const todayDate = new Date();
 const localToday = `${todayDate.getFullYear()}-${String(todayDate.getMonth() + 1).padStart(2, "0")}-${String(todayDate.getDate()).padStart(2, "0")}`;
 
 const blankItem = {
   name: "",
+  imageUrl: "",
   type: "Product",
   category: "",
   unit: "",
@@ -38,14 +42,34 @@ const blankItem = {
   onlinePrice: "",
   onlineDescription: "",
 };
+const uncategorizedKey = "__uncategorized__";
+const uncategorizedLabel = "Items not in any Category";
 
-export function ItemModal({ onClose, onSave, variant = "default" }) {
+export function ItemModal({ onClose, onSave, categories = [], variant = "default" }) {
   const [form, setForm] = useState(blankItem);
   const [activeTab, setActiveTab] = useState("Pricing");
+  const [imageError, setImageError] = useState("");
   const formRef = useRef(null);
 
   const update = (key, value) => {
     setForm((previous) => ({ ...previous, [key]: value }));
+  };
+
+  const selectImage = async (event) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    setImageError("");
+    try {
+      const imageUrl = await resizeImageForUpload(file, {
+        maxWidth: 480,
+        maxHeight: 480,
+        maxDataUrlLength: 45_000,
+      });
+      update("imageUrl", imageUrl);
+    } catch (error) {
+      setImageError(error.message || "The selected image could not be processed.");
+    }
   };
 
   const submit = async (keepOpen = false) => {
@@ -55,6 +79,7 @@ export function ItemModal({ onClose, onSave, variant = "default" }) {
     if (keepOpen && saved !== false) {
       setForm(blankItem);
       setActiveTab("Pricing");
+      setImageError("");
     }
   };
 
@@ -132,18 +157,24 @@ export function ItemModal({ onClose, onSave, variant = "default" }) {
                 <option value="BOX">Box</option>
               </select>
             </label>
-            <button className="add-image-button" type="button">
-              <ImagePlus size={20} />
-              Add Item Image
-              <input type="file" accept="image/*" aria-label="Add item image" />
-            </button>
+            <label className="add-image-button">
+              {form.imageUrl
+                ? <img className="item-image-upload-preview" src={form.imageUrl} alt="Item preview" />
+                : <ImagePlus size={20} />}
+              {form.imageUrl ? "Change Item Image" : "Add Item Image"}
+              <input type="file" accept="image/png,image/jpeg,image/webp" aria-label="Add item image" onChange={selectImage} />
+            </label>
+            {form.imageUrl && (
+              <button type="button" className="remove-item-image" onClick={() => update("imageUrl", "")}>
+                Remove image
+              </button>
+            )}
+            {imageError && <p className="item-image-error" role="alert">{imageError}</p>}
             <label className="select-field">
               <span className="visually-hidden">Category</span>
               <select value={form.category} onChange={(event) => update("category", event.target.value)}>
                 <option value="">Category</option>
-                <option value="General">General</option>
-                <option value="Beverages">Beverages</option>
-                <option value="Other">Other</option>
+                {categories.map((category) => <option key={category}>{category}</option>)}
               </select>
             </label>
             <div className="code-field">
@@ -313,19 +344,35 @@ export function ItemModal({ onClose, onSave, variant = "default" }) {
 
 function ItemsPage() {
   const [items, setItems] = useState([]);
+  const [categories, setCategories] = useState([]);
   const [selectedId, setSelectedId] = useState(null);
+  const [selectedCategory, setSelectedCategory] = useState(uncategorizedKey);
   const [activeTab, setActiveTab] = useState("Products");
   const [query, setQuery] = useState("");
   const [transactionQuery, setTransactionQuery] = useState("");
+  const [categorySearch, setCategorySearch] = useState("");
+  const [categoryItemSearch, setCategoryItemSearch] = useState("");
+  const [moveItemSearch, setMoveItemSearch] = useState("");
   const [modalOpen, setModalOpen] = useState(false);
+  const [categoryModalOpen, setCategoryModalOpen] = useState(false);
+  const [moveItemsModalOpen, setMoveItemsModalOpen] = useState(false);
+  const [categoryName, setCategoryName] = useState("");
+  const [selectedMoveItemIds, setSelectedMoveItemIds] = useState([]);
+  const [categoryError, setCategoryError] = useState("");
+  const [categorySaving, setCategorySaving] = useState(false);
+  const [movingItems, setMovingItems] = useState(false);
   const [loadingError, setLoadingError] = useState("");
 
   useEffect(() => {
     const controller = new AbortController();
-    listItems({ limit: 200 }, controller.signal)
-      .then((result) => {
+    Promise.all([
+      listItems({ limit: 200 }, controller.signal),
+      listItemCategories(controller.signal),
+    ])
+      .then(([result, categoryResult]) => {
         const loadedItems = result.data.map((item) => ({ ...item, transactions: [] }));
         setItems(loadedItems);
+        setCategories(categoryResult.data);
         setSelectedId(loadedItems[0]?.id ?? null);
       })
       .catch((error) => {
@@ -343,6 +390,95 @@ function ItemsPage() {
     });
   }, [activeTab, items, query]);
   const selectedItem = items.find((item) => item.id === selectedId);
+
+  const categoryNames = useMemo(() => {
+    const names = new Map();
+    categories.forEach((category) => names.set(category.name.toLowerCase(), category.name));
+    items.forEach((item) => {
+      if (item.category?.trim()) names.set(item.category.toLowerCase(), item.category);
+    });
+    return [...names.values()].sort((a, b) => a.localeCompare(b));
+  }, [categories, items]);
+
+  const categoryCounts = useMemo(() => {
+    const counts = new Map();
+    items.forEach((item) => {
+      const key = item.category?.trim() || uncategorizedKey;
+      counts.set(key, (counts.get(key) || 0) + 1);
+    });
+    return counts;
+  }, [items]);
+
+  const visibleCategories = categoryNames.filter((name) =>
+    name.toLowerCase().includes(categorySearch.trim().toLowerCase()),
+  );
+  const currentCategoryItems = items.filter((item) => (
+    selectedCategory === uncategorizedKey ? !item.category?.trim() : item.category === selectedCategory
+  ));
+  const filteredCategoryItems = currentCategoryItems.filter((item) =>
+    item.name.toLowerCase().includes(categoryItemSearch.trim().toLowerCase()),
+  );
+  const moveCandidates = items.filter((item) => (
+    selectedCategory === uncategorizedKey
+      ? Boolean(item.category?.trim())
+      : item.category !== selectedCategory
+  ) && item.name.toLowerCase().includes(moveItemSearch.trim().toLowerCase()));
+
+  const openCategoryDialog = () => {
+    setCategoryName("");
+    setCategoryError("");
+    setCategoryModalOpen(true);
+  };
+
+  const saveCategory = async (event) => {
+    event.preventDefault();
+    const name = categoryName.trim();
+    if (!name) {
+      setCategoryError("Enter a category name.");
+      return;
+    }
+
+    setCategorySaving(true);
+    setCategoryError("");
+    try {
+      const savedCategory = await createItemCategory(name);
+      setCategories((previous) => [...previous, savedCategory]);
+      setSelectedCategory(savedCategory.name);
+      setCategorySearch("");
+      setCategoryModalOpen(false);
+    } catch (error) {
+      setCategoryError(error.message || "The category could not be created.");
+    } finally {
+      setCategorySaving(false);
+    }
+  };
+
+  const moveSelectedItems = async () => {
+    const selectedItems = items.filter((item) => selectedMoveItemIds.includes(item.id));
+    if (!selectedItems.length) {
+      setCategoryError("Select at least one item to move.");
+      return;
+    }
+
+    setMovingItems(true);
+    setCategoryError("");
+    const targetCategory = selectedCategory === uncategorizedKey ? "" : selectedCategory;
+    try {
+      for (const item of selectedItems) {
+        const updatedItem = await updateItem(item.id, { category: targetCategory });
+        setItems((previous) => previous.map((entry) => (
+          entry.id === updatedItem.id ? { ...entry, ...updatedItem } : entry
+        )));
+      }
+      setSelectedMoveItemIds([]);
+      setMoveItemSearch("");
+      setMoveItemsModalOpen(false);
+    } catch (error) {
+      setCategoryError(error.message || "Some items could not be moved.");
+    } finally {
+      setMovingItems(false);
+    }
+  };
 
   const saveItem = async (form, keepOpen) => {
     try {
@@ -380,11 +516,117 @@ function ItemsPage() {
         ))}
       </nav>
 
-      {activeTab === "Category" || activeTab === "Units" ? (
+      {activeTab === "Category" ? (
+        <section className="item-category-workspace">
+          <aside className="item-category-list-panel">
+            <div className="item-category-toolbar">
+              <label className={`item-category-search${categorySearch ? " expanded" : ""}`}>
+                <Search size={17} />
+                <input
+                  aria-label="Search categories"
+                  placeholder="Search category"
+                  value={categorySearch}
+                  onChange={(event) => setCategorySearch(event.target.value)}
+                />
+              </label>
+              <button className="item-category-add" type="button" onClick={openCategoryDialog}>
+                <Plus size={16} /> Add Category
+              </button>
+            </div>
+            <div className="item-category-list-heading">
+              <span>CATEGORY</span>
+              <span>ITEM</span>
+            </div>
+            <div className="item-category-list">
+              <button
+                type="button"
+                className={`item-category-row${selectedCategory === uncategorizedKey ? " selected" : ""}`}
+                onClick={() => setSelectedCategory(uncategorizedKey)}
+              >
+                <span>{uncategorizedLabel}</span>
+                <strong>{categoryCounts.get(uncategorizedKey) || 0}</strong>
+                <MoreVertical size={16} />
+              </button>
+              {visibleCategories.map((name) => (
+                <button
+                  type="button"
+                  className={`item-category-row${selectedCategory === name ? " selected" : ""}`}
+                  key={name}
+                  onClick={() => setSelectedCategory(name)}
+                >
+                  <span>{name}</span>
+                  <strong>{categoryCounts.get(name) || 0}</strong>
+                  <MoreVertical size={16} />
+                </button>
+              ))}
+              {visibleCategories.length === 0 && categorySearch && (
+                <p className="item-category-empty">No categories match your search.</p>
+              )}
+            </div>
+          </aside>
+
+          <section className="item-category-detail-panel">
+            <header className="item-category-detail-header">
+              <div>
+                <h1>{selectedCategory === uncategorizedKey ? "ITEMS NOT IN ANY CATEGORY" : selectedCategory.toUpperCase()}</h1>
+                <span>{currentCategoryItems.length}</span>
+              </div>
+              <button
+                type="button"
+                className="item-category-move-button"
+                onClick={() => {
+                  setCategoryError("");
+                  setSelectedMoveItemIds([]);
+                  setMoveItemSearch("");
+                  setMoveItemsModalOpen(true);
+                }}
+              >
+                Move To This Category
+              </button>
+            </header>
+            <div className="item-category-items-panel">
+              <div className="item-category-items-heading">
+                <h2>ITEMS</h2>
+                <label>
+                  <Search size={16} />
+                  <input
+                    aria-label="Search items in category"
+                    placeholder="Search items"
+                    value={categoryItemSearch}
+                    onChange={(event) => setCategoryItemSearch(event.target.value)}
+                  />
+                </label>
+              </div>
+              {categoryError && !categoryModalOpen && !moveItemsModalOpen && (
+                <p className="item-category-error" role="alert">{categoryError}</p>
+              )}
+              <div className="item-category-table-wrap">
+                <table className="item-category-table">
+                  <thead>
+                    <tr><th>NAME <Filter size={13} /></th><th>QUANTITY <Filter size={13} /></th><th>STOCK VALUE <Filter size={13} /></th></tr>
+                  </thead>
+                  <tbody>
+                    {filteredCategoryItems.map((item) => (
+                      <tr key={item.id}>
+                        <td>{item.name}</td>
+                        <td>{Number(item.stock || 0)}</td>
+                        <td>₹ {(Number(item.stock || 0) * Number(item.purchasePrice || 0)).toFixed(2)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+                {filteredCategoryItems.length === 0 && (
+                  <p className="item-category-empty">
+                    {categoryItemSearch ? "No items match your search." : "There are no items in this category."}
+                  </p>
+                )}
+              </div>
+            </div>
+          </section>
+        </section>
+      ) : activeTab === "Units" ? (
         <section className="item-auxiliary-page">
-          <div className="item-auxiliary-heading">
-            <h1>{activeTab}</h1>
-          </div>
+          <div className="item-auxiliary-heading"><h1>{activeTab}</h1></div>
           <p>No {activeTab.toLowerCase()} added yet.</p>
         </section>
       ) : (
@@ -518,7 +760,97 @@ function ItemsPage() {
         </div>
       )}
 
-      {modalOpen && <ItemModal onClose={() => setModalOpen(false)} onSave={saveItem} />}
+      {modalOpen && <ItemModal categories={categoryNames} onClose={() => setModalOpen(false)} onSave={saveItem} />}
+      {categoryModalOpen && (
+        <AddCategoryModal
+          name={categoryName}
+          error={categoryError}
+          saving={categorySaving}
+          onNameChange={setCategoryName}
+          onClose={() => setCategoryModalOpen(false)}
+          onSubmit={saveCategory}
+        />
+      )}
+      {moveItemsModalOpen && (
+        <MoveItemsModal
+          category={selectedCategory === uncategorizedKey ? uncategorizedLabel : selectedCategory}
+          candidates={moveCandidates}
+          search={moveItemSearch}
+          selectedIds={selectedMoveItemIds}
+          error={categoryError}
+          moving={movingItems}
+          onSearch={setMoveItemSearch}
+          onToggle={(id) => setSelectedMoveItemIds((current) => (
+            current.includes(id) ? current.filter((entry) => entry !== id) : [...current, id]
+          ))}
+          onClose={() => {
+            if (!movingItems) setMoveItemsModalOpen(false);
+          }}
+          onMove={moveSelectedItems}
+        />
+      )}
+    </div>
+  );
+}
+
+function AddCategoryModal({ name, error, saving, onNameChange, onClose, onSubmit }) {
+  return (
+    <div className="item-category-modal-backdrop" role="presentation" onMouseDown={(event) => {
+      if (event.target === event.currentTarget && !saving) onClose();
+    }}>
+      <form className="item-category-dialog" role="dialog" aria-modal="true" aria-labelledby="item-category-dialog-title" onSubmit={onSubmit}>
+        <header>
+          <h2 id="item-category-dialog-title">Add Category</h2>
+          <button type="button" aria-label="Close dialog" disabled={saving} onClick={onClose}><X size={20} /></button>
+        </header>
+        <label>
+          <span>Enter Category Name</span>
+          <input autoFocus required maxLength={80} placeholder="e.g., Grocery" value={name} onChange={(event) => onNameChange(event.target.value)} />
+        </label>
+        {error && <p role="alert">{error}</p>}
+        <button className="item-category-dialog-create" type="submit" disabled={saving}>
+          {saving ? "Creating..." : "Create"}
+        </button>
+      </form>
+    </div>
+  );
+}
+
+function MoveItemsModal({
+  category, candidates, search, selectedIds, error, moving, onSearch, onToggle, onClose, onMove,
+}) {
+  return (
+    <div className="item-category-modal-backdrop" role="presentation" onMouseDown={(event) => {
+      if (event.target === event.currentTarget && !moving) onClose();
+    }}>
+      <section className="item-category-dialog item-move-items-dialog" role="dialog" aria-modal="true" aria-labelledby="move-items-title">
+        <header>
+          <h2 id="move-items-title">Move Items</h2>
+          <button type="button" aria-label="Close dialog" disabled={moving} onClick={onClose}><X size={20} /></button>
+        </header>
+        <p>Select items to move to “{category}”.</p>
+        <label>
+          <span>Search items</span>
+          <input value={search} onChange={(event) => onSearch(event.target.value)} />
+        </label>
+        <div className="item-move-candidates">
+          {candidates.map((item) => (
+            <label key={item.id}>
+              <input type="checkbox" checked={selectedIds.includes(item.id)} onChange={() => onToggle(item.id)} />
+              <span>{item.name}</span>
+              <small>{item.category || "Uncategorized"}</small>
+            </label>
+          ))}
+          {candidates.length === 0 && <p>No items are available to move.</p>}
+        </div>
+        {error && <p role="alert">{error}</p>}
+        <footer>
+          <button type="button" disabled={moving} onClick={onClose}>Cancel</button>
+          <button className="item-category-dialog-create" type="button" disabled={moving || candidates.length === 0} onClick={onMove}>
+            {moving ? "Moving..." : `Move ${selectedIds.length} Item${selectedIds.length === 1 ? "" : "s"}`}
+          </button>
+        </footer>
+      </section>
     </div>
   );
 }

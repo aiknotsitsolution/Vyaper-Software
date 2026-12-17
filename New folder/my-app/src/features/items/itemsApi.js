@@ -13,6 +13,19 @@ export function listItems(params, signal) {
   return apiRequest(`items${query ? `?${query}` : ""}`, { signal });
 }
 
+export function listItemCategories(signal) {
+  return apiRequest("items/categories", { signal });
+}
+
+export function createItemCategory(name, signal) {
+  return apiRequest("items/categories", { method: "POST", body: { name }, signal });
+}
+
+export function getItemImages(ids, signal) {
+  const query = new URLSearchParams({ ids: ids.join(",") });
+  return apiRequest(`items/images?${query}`, { signal });
+}
+
 export function createItem(item, signal) {
   return apiRequest("items", { method: "POST", body: item, signal });
 }

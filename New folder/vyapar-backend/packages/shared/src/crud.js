@@ -50,7 +50,7 @@ export function findScoped(Model, req, extra = {}) {
  *        afterUpdate(req,doc) | beforeDelete(req,doc) | decorate(req,docs) -> plain objects
  */
 export function crudRouter({
-  Model, createSchema, updateSchema, searchFields = [], filterFields = [], dateField,
+  Model, createSchema, updateSchema, searchFields = [], filterFields = [], dateField, select,
   defaultSort = "-createdAt", fixed = {}, hooks = {},
 }) {
   const router = express.Router();
@@ -71,8 +71,10 @@ export function crudRouter({
       filter.$or = searchFields.map((f) => ({ [f]: rx }));
     }
     const sort = parseSort(req.query.sort, defaultSort, Model);
+    const listQuery = Model.find(filter);
+    if (select) listQuery.select(select);
     const [docs, total] = await Promise.all([
-      Model.find(filter).sort(sort).skip(skip).limit(limit),
+      listQuery.sort(sort).skip(skip).limit(limit),
       Model.countDocuments(filter),
     ]);
     res.json({ data: await decorate(req, docs), pagination: { page, limit, total, pages: Math.ceil(total / limit) } });
