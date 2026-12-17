@@ -1,11 +1,15 @@
-import { useEffect, useMemo, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useLocation, useNavigate, useOutletContext } from "react-router-dom";
 import SystemCalculatorButton from "@/shared/components/SystemCalculatorButton";
 import { PartyModal } from "@/features/parties/PartiesPage";
 import { createParty, listParties } from "@/features/parties/partiesApi";
 import { listItems } from "@/features/items/itemsApi";
-import { createFinanceRecord } from "@/features/finance/financeApi";
-import { createSalesDocument, listSalesDocuments } from "./salesApi";
+import { createFinanceRecord, listFinanceRecords } from "@/features/finance/financeApi";
+import { getBusinesses } from "@/features/businesses/businessApi";
+import { getActiveBusinessId } from "@/features/businesses/businessStorage";
+import {
+  cancelSalesDocument, convertSalesDocument, createSalesDocument, deleteSalesDocument, listSalesDocuments, updateSalesDocument,
+} from "./salesApi";
 import { notify } from "@/shared/notifications/toastQueue";
 import { shareViaEmail, shareViaWhatsApp } from "@/shared/utils/sharing";
 import {
@@ -13,10 +17,17 @@ import {
   Check,
   ChevronDown,
   ClipboardList,
+  CreditCard,
+  Download,
+  Eye,
   FileText,
   Image,
   List,
+  Mail,
+  MessageCircle,
+  MoreVertical,
   Plus,
+  Printer,
   Settings,
   X,
 } from "lucide-react";
@@ -31,6 +42,27 @@ const periodOptions = [
   "This Financial Year",
   "Custom",
 ];
+
+const invoiceThemes = [
+  { id: "tally", label: "Tally Theme" },
+  { id: "gst-one", label: "GST Theme 1" },
+  { id: "gst-three", label: "GST Theme 3" },
+  { id: "double-divine", label: "Double Divine" },
+  { id: "french-elite", label: "French Elite" },
+  { id: "landscape-one", label: "Landscape Theme 1" },
+  { id: "landscape-two", label: "Landscape Theme 2" },
+  { id: "vintage", label: "Vintage Theme" },
+];
+
+const invoiceColumnOptions = [
+  ["category", "Item Category"],
+  ["code", "Item Code"],
+  ["hsn", "HSN/SAC Code"],
+  ["description", "Description"],
+];
+
+const previewPreferenceKey = "vyapar-hide-invoice-preview";
+const invoiceThemeKey = "vyapar-invoice-theme";
 
 function formatCurrency(value, showPaise = false) {
   return new Intl.NumberFormat("en-IN", {
@@ -74,8 +106,282 @@ function toLocalDate(value) {
   return new Date(year, month - 1, day);
 }
 
+function wordsUnderThousand(value) {
+  const ones = ["Zero", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine"];
+  const teens = ["Ten", "Eleven", "Twelve", "Thirteen", "Fourteen", "Fifteen", "Sixteen", "Seventeen", "Eighteen", "Nineteen"];
+  const tens = ["", "", "Twenty", "Thirty", "Forty", "Fifty", "Sixty", "Seventy", "Eighty", "Ninety"];
+  const number = Math.floor(value);
+  if (number < 10) return ones[number];
+  if (number < 20) return teens[number - 10];
+  if (number < 100) return `${tens[Math.floor(number / 10)]}${number % 10 ? ` ${ones[number % 10]}` : ""}`;
+  return `${ones[Math.floor(number / 100)]} Hundred${number % 100 ? ` ${wordsUnderThousand(number % 100)}` : ""}`;
+}
+
+function amountInWords(value) {
+  let amount = Math.round(Number(value) || 0);
+  if (!amount) return "Zero Rupees only";
+  const parts = [];
+  for (const [size, label] of [[10_000_000, "Crore"], [100_000, "Lakh"], [1_000, "Thousand"], [1, ""]]) {
+    const group = Math.floor(amount / size);
+    amount %= size;
+    if (group) parts.push(`${wordsUnderThousand(group)}${label ? ` ${label}` : ""}`);
+  }
+  return `${parts.join(" ")} Rupees only`;
+}
+
+function formatInvoiceDate(value) {
+  if (!value) return "";
+  const date = new Date(`${String(value).slice(0, 10)}T00:00:00`);
+  return Number.isNaN(date.getTime()) ? String(value).slice(0, 10) : date.toLocaleDateString("en-IN");
+}
+
+function readPreviewPreference() {
+  try {
+    return window.localStorage.getItem(previewPreferenceKey) === "true";
+  } catch {
+    return false;
+  }
+}
+
+function readInvoiceTheme() {
+  try {
+    const savedTheme = window.localStorage.getItem(invoiceThemeKey);
+    return invoiceThemes.some(({ id }) => id === savedTheme) ? savedTheme : "tally";
+  } catch {
+    return "tally";
+  }
+}
+
+function useBusinessProfile() {
+  const [business, setBusiness] = useState(null);
+  useEffect(() => {
+    let active = true;
+    getBusinesses()
+      .then((businesses) => {
+        if (!active) return;
+        const activeId = getActiveBusinessId();
+        setBusiness(businesses.find((entry) => entry.id === activeId) || businesses[0] || null);
+      })
+      .catch((error) => {
+        if (active) notify("Business details could not be loaded", error.message);
+      });
+    return () => { active = false; };
+  }, []);
+  return business;
+}
+
+function InvoicePreviewModal({ invoice, business, theme, onThemeChange, onSaveClose, saved = true }) {
+  const [doNotShowAgain, setDoNotShowAgain] = useState(false);
+  const [thermalPrint, setThermalPrint] = useState(false);
+  const items = invoice.items || [];
+  const calculatedSubtotal = items.reduce(
+    (sum, item) => sum + (Number(item.qty) || 0) * (Number(item.price) || 0),
+    0,
+  );
+  const calculatedTax = items.reduce((sum, item) => {
+    const taxable = (Number(item.qty) || 0) * (Number(item.price) || 0);
+    return sum + (Number(item.taxAmt) || taxable * ((Number(item.taxPct) || 0) / 100));
+  }, 0);
+  const subtotal = Number(invoice.subTotal) || calculatedSubtotal;
+  const taxTotal = Number(invoice.taxTotal) || calculatedTax;
+  const invoiceTotal = Number(invoice.total) || subtotal + taxTotal;
+  const received = Number(invoice.paid ?? invoice.received) || 0;
+  const roundOff = Number(invoice.roundOffAmount) || invoiceTotal - subtotal - taxTotal;
+  const isInterState = Boolean(
+    business?.address?.state &&
+    invoice.stateOfSupply &&
+    business.address.state.trim().toLowerCase() !== invoice.stateOfSupply.trim().toLowerCase(),
+  );
+  const taxRows = items.reduce((summary, item) => {
+    const rate = Number(item.taxPct) || 0;
+    const taxable = (Number(item.qty) || 0) * (Number(item.price) || 0);
+    const key = `${item.hsn || "—"}:${rate}`;
+    const current = summary.get(key) || { hsn: item.hsn || "—", rate, taxable: 0, tax: 0 };
+    current.taxable += taxable;
+    current.tax += Number(item.taxAmt) || taxable * rate / 100;
+    summary.set(key, current);
+    return summary;
+  }, new Map());
+  const message = `Sale Invoice #${invoice.number}\nParty: ${invoice.partyName || invoice.customer || "Customer"}\nTotal: ${formatCurrency(invoiceTotal)}`;
+
+  const printInvoice = (thermal = false) => {
+    setThermalPrint(thermal);
+    window.setTimeout(() => window.print(), 50);
+  };
+
+  const shareMessage = async () => {
+    if (!navigator.share) {
+      notify("Sharing is not supported", "Use WhatsApp or email to share this invoice.");
+      return;
+    }
+    try {
+      await navigator.share({ title: `Sale Invoice #${invoice.number}`, text: message });
+    } catch (error) {
+      if (error.name !== "AbortError") notify("Could not share invoice", error.message);
+    }
+  };
+
+  return (
+    <div className={`invoice-preview-overlay${thermalPrint ? " thermal-print" : ""}`} role="dialog" aria-modal="true" aria-label="Invoice preview">
+      <div className="invoice-preview-dialog">
+        <header className="invoice-preview-toolbar">
+          <h2>Preview</h2>
+          <label className="invoice-preview-theme">
+            Theme
+            <select value={theme} onChange={(event) => onThemeChange(event.target.value)} aria-label="Invoice theme">
+              {invoiceThemes.map((option) => <option key={option.id} value={option.id}>{option.label}</option>)}
+            </select>
+          </label>
+          <button type="button" className="invoice-preview-close" aria-label="Close preview" onClick={() => onSaveClose(null, theme)}>
+            <X size={19} />
+          </button>
+        </header>
+        <div className="invoice-preview-layout">
+        <main className="invoice-preview-main">
+          <article className={`invoice-preview-paper theme-${theme}`}>
+            <h1>Tax Invoice</h1>
+            <div className="invoice-preview-company">
+              {business?.logoUrl
+                ? <img src={business.logoUrl} alt={`${business.name || "Business"} logo`} />
+                : <div className="invoice-preview-logo">LOGO</div>}
+              <div>
+                <h2>{business?.name || "Your Business Name"}</h2>
+                {business?.phone && <p>Phone: {business.phone}</p>}
+                {business?.email && <p>Email: {business.email}</p>}
+                {business?.gstin && <p>GSTIN: {business.gstin}</p>}
+                {business?.address && (
+                  <p>{[business.address.line1, business.address.city, business.address.state, business.address.pincode].filter(Boolean).join(", ")}</p>
+                )}
+              </div>
+            </div>
+            <div className="invoice-preview-parties">
+              <section><strong>Bill To:</strong><span>{invoice.partyName || invoice.customer || "Customer"}</span>{invoice.phone && <span>{invoice.phone}</span>}</section>
+              <section>
+                <strong>Invoice Details:</strong>
+                <span>Invoice No.: {invoice.number}</span>
+                <span>Date: {formatInvoiceDate(invoice.date)}</span>
+                {invoice.stateOfSupply && <span>State of supply: {invoice.stateOfSupply}</span>}
+              </section>
+            </div>
+            <table className="invoice-preview-items">
+              <thead><tr><th>#</th><th>Item name</th><th>HSN/SAC</th><th>Quantity</th><th>Price/Unit</th><th>GST</th><th>Amount</th></tr></thead>
+              <tbody>
+                {items.map((item, index) => {
+                  const amount = Number(item.amount) || (Number(item.qty) || 0) * (Number(item.price) || 0) * (1 + (Number(item.taxPct) || 0) / 100);
+                  return (
+                    <tr key={`${item.name}-${index}`}>
+                      <td>{index + 1}</td><td>{item.name}{item.code && <small className="invoice-item-code">Code: {item.code}</small>}{item.description && <small className="invoice-item-description">{item.description}</small>}</td><td>{item.hsn || "—"}</td>
+                      <td>{item.qty} {item.unit || ""}</td><td>{formatCurrency(item.price, true)}</td>
+                      <td>{Number(item.taxPct) || 0}%</td><td>{formatCurrency(amount, true)}</td>
+                    </tr>
+                  );
+                })}
+                <tr className="invoice-preview-total-row">
+                  <td colSpan="3"><strong>Total</strong></td>
+                  <td>{items.reduce((sum, item) => sum + (Number(item.qty) || 0), 0)}</td>
+                  <td /><td>{formatCurrency(taxTotal, true)}</td><td>{formatCurrency(invoiceTotal, true)}</td>
+                </tr>
+              </tbody>
+            </table>
+            <div className="invoice-preview-summary">
+              <section className="invoice-tax-summary">
+                <strong>Tax Summary:</strong>
+                <table>
+                  <thead><tr><th rowSpan="2">HSN/SAC</th><th rowSpan="2">Taxable amount</th><th colSpan={isInterState ? 2 : 4}>{isInterState ? "IGST" : "CGST / SGST"}</th><th rowSpan="2">Total Tax</th></tr><tr>{isInterState ? <><th>Rate</th><th>Amount</th></> : <><th>CGST Rate</th><th>Amt</th><th>SGST Rate</th><th>Amt</th></>}</tr></thead>
+                  <tbody>
+                    {[...taxRows.values()].map((row) => (
+                      <tr key={`${row.hsn}-${row.rate}`}>
+                        <td>{row.hsn}</td><td>{formatCurrency(row.taxable, true)}</td>
+                        {isInterState
+                          ? <><td>{row.rate}%</td><td>{formatCurrency(row.tax, true)}</td></>
+                          : <><td>{row.rate / 2}%</td><td>{formatCurrency(row.tax / 2, true)}</td><td>{row.rate / 2}%</td><td>{formatCurrency(row.tax / 2, true)}</td></>}
+                        <td>{formatCurrency(row.tax, true)}</td>
+                      </tr>
+                    ))}
+                    <tr><th colSpan={isInterState ? 1 : 1}>TOTAL</th><td>{formatCurrency(subtotal, true)}</td><td colSpan={isInterState ? 2 : 4} /><th>{formatCurrency(taxTotal, true)}</th></tr>
+                  </tbody>
+                </table>
+              </section>
+              <section className="invoice-total-summary">
+                <div><span>Sub Total</span><strong>{formatCurrency(subtotal, true)}</strong></div>
+                <div><span>Round Off</span><strong>{formatCurrency(roundOff, true)}</strong></div>
+                <div className="invoice-grand-total"><span>Total</span><strong>{formatCurrency(invoiceTotal, true)}</strong></div>
+                <strong className="invoice-amount-words">Invoice Amount in Words:<span>{amountInWords(invoiceTotal)}</span></strong>
+                <div><span>Received</span><strong>{formatCurrency(received, true)}</strong></div>
+                <div><span>Balance</span><strong>{formatCurrency(Number(invoice.balance ?? invoiceTotal - received), true)}</strong></div>
+              </section>
+            </div>
+            {invoice.terms && <section className="invoice-preview-terms"><strong>{invoice.termsTitle || "Terms & Conditions"}:</strong><p>{invoice.terms}</p></section>}
+            <footer className="invoice-preview-signature"><strong>For {business?.name || "Your Business Name"}:</strong><span>Authorized Signatory</span></footer>
+          </article>
+        </main>
+        <aside className="invoice-preview-actions">
+          <button type="button" onClick={() => printInvoice(false)}><Eye size={18} /> Open PDF</button>
+          <button type="button" onClick={() => printInvoice(false)}><Printer size={18} /> Print</button>
+          <button type="button" onClick={() => printInvoice(false)}><Download size={18} /> Save PDF</button>
+          <button type="button" onClick={() => shareViaEmail(`Sale Invoice #${invoice.number}`, `${message}\n\nAttach the PDF after saving it from this preview.`)}><Mail size={18} /> Email PDF</button>
+          <button type="button" onClick={() => shareViaWhatsApp(message)}><MessageCircle size={18} /> WhatsApp</button>
+          <button type="button" onClick={shareMessage}><MessageCircle size={18} /> Share</button>
+          <label><input type="checkbox" checked={doNotShowAgain} onChange={(event) => setDoNotShowAgain(event.target.checked)} /> Do not show invoice preview again</label>
+          <button
+            type="button"
+            className="invoice-preview-save"
+            onClick={() => onSaveClose(doNotShowAgain, theme)}
+          >
+            {saved ? "Close" : "Save & Close"}
+          </button>
+        </aside>
+      </div>
+      </div>
+    </div>
+  );
+}
+
+function InvoiceHistoryModal({ invoice, onClose }) {
+  return (
+    <div className="sales-payment-overlay" role="dialog" aria-modal="true" aria-labelledby="invoice-history-title">
+      <section className="invoice-history-dialog">
+        <button type="button" className="sales-payment-close" aria-label="Close history" onClick={onClose}><X size={18} /></button>
+        <h2 id="invoice-history-title">Invoice History</h2>
+        <p>Invoice #{invoice.number}</p>
+        <dl>
+          <div><dt>Status</dt><dd>{invoice.status || "Open"}</dd></div>
+          <div><dt>Created</dt><dd>{invoice.createdAt ? new Date(invoice.createdAt).toLocaleString("en-IN") : "Not available"}</dd></div>
+          <div><dt>Last updated</dt><dd>{invoice.updatedAt ? new Date(invoice.updatedAt).toLocaleString("en-IN") : "Not available"}</dd></div>
+        </dl>
+        <p className="invoice-history-note">Detailed field-by-field changes are not recorded yet.</p>
+        <button type="button" className="sales-add-button" onClick={onClose}>Close</button>
+      </section>
+    </div>
+  );
+}
+
+function InvoiceSettingsModal({ theme, showPreview, onThemeChange, onShowPreviewChange, onSave, onClose }) {
+  return (
+    <div className="sales-payment-overlay" role="dialog" aria-modal="true" aria-labelledby="invoice-settings-title">
+      <section className="invoice-history-dialog">
+        <button type="button" className="sales-payment-close" aria-label="Close settings" onClick={onClose}><X size={18} /></button>
+        <h2 id="invoice-settings-title">Invoice Settings</h2>
+        <label className="invoice-settings-field">
+          Invoice theme
+          <select value={theme} onChange={(event) => onThemeChange(event.target.value)}>
+            {invoiceThemes.map((option) => <option key={option.id} value={option.id}>{option.label}</option>)}
+          </select>
+        </label>
+        <label className="invoice-settings-checkbox">
+          <input type="checkbox" checked={showPreview} onChange={(event) => onShowPreviewChange(event.target.checked)} />
+          Show invoice preview after saving
+        </label>
+        <button type="button" className="sales-add-button" onClick={onSave}>Save Settings</button>
+      </section>
+    </div>
+  );
+}
+
 export default function SalesPage({ kind = "sale" }) {
   const navigate = useNavigate();
+  const { globalSearch = "" } = useOutletContext();
+  const business = useBusinessProfile();
   const isProforma = kind === "proforma";
   const isEstimate = kind === "estimate";
   const isQuotation = isProforma || isEstimate;
@@ -86,6 +392,27 @@ export default function SalesPage({ kind = "sale" }) {
   const [customStart, setCustomStart] = useState(asDateInputValue(getRange("This Month").start));
   const [customEnd, setCustomEnd] = useState(asDateInputValue(getRange("This Month").end));
   const [periodOpen, setPeriodOpen] = useState(false);
+  const [activeInvoiceMenu, setActiveInvoiceMenu] = useState("");
+  const [previewInvoice, setPreviewInvoice] = useState(null);
+  const [printingInvoiceList, setPrintingInvoiceList] = useState(false);
+  const [receivePaymentInvoice, setReceivePaymentInvoice] = useState(null);
+  const [paymentAmount, setPaymentAmount] = useState("");
+  const [paymentType, setPaymentType] = useState("Cash");
+  const [paymentError, setPaymentError] = useState("");
+  const [paymentSaving, setPaymentSaving] = useState(false);
+  const [paymentTypes, setPaymentTypes] = useState(["Cash", "UPI", "Bank Transfer", "Cheque", "Other"]);
+  const [newPaymentType, setNewPaymentType] = useState("");
+  const [addPaymentTypeOpen, setAddPaymentTypeOpen] = useState(false);
+  const [paymentDate, setPaymentDate] = useState(asDateInputValue(new Date()));
+  const [paymentDescription, setPaymentDescription] = useState("");
+  const [paymentDescriptionOpen, setPaymentDescriptionOpen] = useState(false);
+  const [paymentLinked, setPaymentLinked] = useState(true);
+  const [paymentShareOpen, setPaymentShareOpen] = useState(false);
+  const [paymentAttachmentName, setPaymentAttachmentName] = useState("");
+  const [historyInvoice, setHistoryInvoice] = useState(null);
+  const [invoiceSettingsOpen, setInvoiceSettingsOpen] = useState(false);
+  const [showPreviewAfterSave, setShowPreviewAfterSave] = useState(() => !readPreviewPreference());
+  const [theme, setTheme] = useState(readInvoiceTheme);
   const allInvoicesLabel = isProforma
     ? "All Proforma Invoices"
     : isEstimate ? "All Estimates" : "All Sale Invoices";
@@ -93,29 +420,69 @@ export default function SalesPage({ kind = "sale" }) {
   const openNewSale = () => navigate(
     isProforma ? "/proforma/add" : isEstimate ? "/estimate/add" : "/sale/add",
   );
+  const loadInvoices = useCallback(async (signal) => {
+    const result = await listSalesDocuments(documentType, { limit: 200 }, signal);
+    return result.data.map((document) => ({
+      ...document,
+      customer: document.partyName || "",
+      received: Number(document.paid) || 0,
+      date: String(document.date || "").slice(0, 10),
+      firm: "",
+    }));
+  }, [documentType]);
 
   useEffect(() => {
     const controller = new AbortController();
-    listSalesDocuments(documentType, { limit: 200 }, controller.signal)
-      .then((result) => {
-        setInvoiceState({
-          invoices: result.data.map((document) => ({
-            ...document,
-            customer: document.partyName || "",
-            received: Number(document.paid) || 0,
-            date: String(document.date || "").slice(0, 10),
-            firm: "",
-          })),
-          error: "",
-        });
-      })
+    loadInvoices(controller.signal)
+      .then((invoices) => setInvoiceState({ invoices, error: "" }))
       .catch((error) => {
         if (error.name !== "AbortError") setInvoiceState((previous) => ({ ...previous, error: error.message }));
       });
     return () => controller.abort();
-  }, [documentType]);
+  }, [loadInvoices]);
+
+  useEffect(() => {
+    if (!receivePaymentInvoice) return undefined;
+    const controller = new AbortController();
+    listFinanceRecords("payment-types", { limit: 100 }, controller.signal)
+      .then((result) => {
+        const savedTypes = result.data.map((entry) => entry.name).filter(Boolean);
+        setPaymentTypes([...new Set(["Cash", "UPI", "Bank Transfer", "Cheque", "Other", ...savedTypes])]);
+      })
+      .catch((error) => {
+        if (error.name !== "AbortError") setPaymentError(error.message);
+      });
+    return () => controller.abort();
+  }, [receivePaymentInvoice]);
+
+  const refreshInvoices = async () => {
+    try {
+      setInvoiceState({ invoices: await loadInvoices(), error: "" });
+    } catch (error) {
+      setInvoiceState((previous) => ({ ...previous, error: error.message }));
+    }
+  };
+
+  const printInvoiceList = () => {
+    setPrintingInvoiceList(true);
+    window.setTimeout(() => {
+      window.print();
+      setPrintingInvoiceList(false);
+    }, 50);
+  };
+
+  const saveInvoiceSettings = () => {
+    try {
+      window.localStorage.setItem(invoiceThemeKey, theme);
+      window.localStorage.setItem(previewPreferenceKey, String(!showPreviewAfterSave));
+      setInvoiceSettingsOpen(false);
+    } catch (error) {
+      notify("Invoice settings could not be saved", error.message);
+    }
+  };
 
   const invoices = invoiceState.invoices;
+  const search = globalSearch;
   const firms = useMemo(
     () => ["All Firms", ...new Set(invoices.map((invoice) => invoice.firm).filter(Boolean))],
     [invoices],
@@ -132,23 +499,181 @@ export default function SalesPage({ kind = "sale" }) {
 
     return invoices.filter((invoice) => {
       const date = toLocalDate(invoice.date);
+      const matchesSearch = `${invoice.number} ${invoice.customer} ${invoice.paymentMode || ""}`
+        .toLowerCase()
+        .includes(search.trim().toLowerCase());
       return (
+        matchesSearch &&
         (firm === "All Firms" || invoice.firm === firm) &&
         (!start || (date && date >= start)) &&
         (!end || (date && date <= end))
       );
     });
-  }, [allInvoicesLabel, customEnd, customStart, firm, invoices, period]);
+  }, [allInvoicesLabel, customEnd, customStart, firm, invoices, period, search]);
   const totals = filteredInvoices.reduce(
-    (result, invoice) => ({
+    (result, invoice) => invoice.status === "cancelled" ? result : ({
       amount: result.amount + (Number(invoice.total) || 0),
       received: result.received + (Number(invoice.received) || 0),
     }),
     { amount: 0, received: 0 },
   );
 
+  const openInvoiceEditor = (invoice, duplicate = false) => {
+    setActiveInvoiceMenu("");
+    navigate(isProforma ? "/proforma/add" : isEstimate ? "/estimate/add" : "/sale/add", {
+      state: duplicate ? { duplicateDocument: invoice } : { editDocument: invoice },
+    });
+  };
+
+  const runInvoiceAction = async (action, invoice) => {
+    setActiveInvoiceMenu("");
+    if (action === "edit" || action === "duplicate") {
+      openInvoiceEditor(invoice, action === "duplicate");
+      return;
+    }
+    if (action === "preview" || action === "pdf" || action === "print") {
+      setPreviewInvoice(invoice);
+      return;
+    }
+    if (action === "receive") {
+      setReceivePaymentInvoice(invoice);
+      setPaymentAmount(String(Math.max(0, Number(invoice.balance ?? invoice.total - invoice.received))));
+      setPaymentType("Cash");
+      setPaymentError("");
+      setPaymentDate(asDateInputValue(new Date()));
+      setPaymentDescription("");
+      setPaymentDescriptionOpen(false);
+      setPaymentLinked(true);
+      setPaymentShareOpen(false);
+      setPaymentAttachmentName("");
+      setAddPaymentTypeOpen(false);
+      return;
+    }
+    if (action === "e-invoice") {
+      notify("GST e-Invoice provider required", "Connect an authorized IRP/GSP provider to generate an official IRN. No e-Invoice has been filed.");
+      return;
+    }
+    if (action === "delivery-challan") {
+      navigate("/delivery-challan/add", { state: { sourceInvoice: invoice } });
+      return;
+    }
+    if (action === "history") {
+      setHistoryInvoice(invoice);
+      return;
+    }
+    if (action === "cancel") {
+      if (!window.confirm(`Cancel sale invoice #${invoice.number}? This will reverse its stock and party-balance effects.`)) return;
+      try {
+        await cancelSalesDocument(documentType, invoice.id);
+        notify("Invoice cancelled", `Sale Invoice #${invoice.number} was cancelled.`);
+        await refreshInvoices();
+      } catch (error) {
+        setInvoiceState((previous) => ({ ...previous, error: error.message }));
+      }
+      return;
+    }
+    if (action === "delete") {
+      if (!window.confirm(`Delete sale invoice #${invoice.number}? This cannot be undone.`)) return;
+      try {
+        await deleteSalesDocument(documentType, invoice.id);
+        await refreshInvoices();
+      } catch (error) {
+        setInvoiceState((previous) => ({ ...previous, error: error.message }));
+      }
+      return;
+    }
+    if (action === "return") {
+      if (!window.confirm(`Convert sale invoice #${invoice.number} to a credit note?`)) return;
+      try {
+        const creditNote = await convertSalesDocument(documentType, invoice.id, "credit-note");
+        notify("Return created", `Credit Note #${creditNote.number} was created.`);
+        await refreshInvoices();
+      } catch (error) {
+        setInvoiceState((previous) => ({ ...previous, error: error.message }));
+      }
+      return;
+    }
+    notify("Action not available", "This action needs an integration that is not configured yet.");
+  };
+
+  const savePayment = async (event) => {
+    event.preventDefault();
+    const amount = Number(paymentAmount);
+    const balance = Number(receivePaymentInvoice?.balance ?? receivePaymentInvoice?.total - receivePaymentInvoice?.received);
+    if (!receivePaymentInvoice?.partyId) {
+      setPaymentError("This invoice does not have a linked customer.");
+      return;
+    }
+    if (!Number.isFinite(amount) || amount <= 0 || amount > balance) {
+      setPaymentError(`Enter an amount greater than zero and no more than ${formatCurrency(balance)}.`);
+      return;
+    }
+    setPaymentSaving(true);
+    setPaymentError("");
+    try {
+      await createFinanceRecord("payment-in", {
+        partyId: receivePaymentInvoice.partyId,
+        partyName: receivePaymentInvoice.partyName,
+        amount,
+        date: paymentDate,
+        paymentType,
+        description: paymentDescription.trim(),
+        ...(paymentLinked ? { allocations: [{ slug: documentType, docId: receivePaymentInvoice.id, amount }] } : {}),
+      });
+      setReceivePaymentInvoice(null);
+      await refreshInvoices();
+    } catch (error) {
+      setPaymentError(error.message);
+    } finally {
+      setPaymentSaving(false);
+    }
+  };
+
+  const addPaymentType = async () => {
+    const name = newPaymentType.trim();
+    if (!name) return;
+    const existing = paymentTypes.find((type) => type.toLowerCase() === name.toLowerCase());
+    if (existing) {
+      setPaymentType(existing);
+      setNewPaymentType("");
+      setAddPaymentTypeOpen(false);
+      return;
+    }
+    try {
+      const savedType = await createFinanceRecord("payment-types", { name });
+      const savedName = savedType.name || name;
+      setPaymentTypes((current) => [...current, savedName]);
+      setPaymentType(savedName);
+      setNewPaymentType("");
+      setAddPaymentTypeOpen(false);
+      setPaymentError("");
+    } catch (error) {
+      setPaymentError(error.message);
+    }
+  };
+
+  const closePreview = (hideAgain, selectedTheme) => {
+    if (hideAgain === null) {
+      setPreviewInvoice(null);
+      return;
+    }
+    try {
+      window.localStorage.setItem(invoiceThemeKey, selectedTheme);
+      window.localStorage.setItem(previewPreferenceKey, String(hideAgain));
+      setTheme(selectedTheme);
+      setPreviewInvoice(null);
+    } catch (error) {
+      notify("Preview preferences could not be saved", error.message);
+    }
+  };
+  const paymentBalanceDue = Number(
+    receivePaymentInvoice?.balance ?? receivePaymentInvoice?.total - receivePaymentInvoice?.received,
+  );
+  const remainingPaymentBalance = Math.max(0, paymentBalanceDue - (Number(paymentAmount) || 0));
+  const paymentShareMessage = `Payment-In for Sale Invoice #${receivePaymentInvoice?.number}\nParty: ${receivePaymentInvoice?.partyName || "Customer"}\nDate: ${paymentDate}\nReceived: ${formatCurrency(paymentAmount)}`;
+
   return (
-    <section className="sales-list-page">
+    <section className={`sales-list-page${printingInvoiceList ? " printing-invoices" : ""}`}>
       <header className="sales-list-heading">
         <div className="sales-title-wrap">
           <h1>{isProforma ? "Proforma Invoice" : isEstimate ? "Estimate/Quotation" : "Sale Invoices"}</h1>
@@ -157,12 +682,14 @@ export default function SalesPage({ kind = "sale" }) {
         <button type="button" className="sales-add-button" onClick={openNewSale}>
           <Plus size={16} /> {addButtonLabel}
         </button>
+        <button type="button" className="sales-icon-button" aria-label="Print invoices" onClick={printInvoiceList}><Printer size={18} /></button>
         {!isQuotation && (
           <button
             type="button"
             className="sales-settings-button"
             aria-label="Sales invoice settings"
             title="Sales invoice settings"
+            onClick={() => setInvoiceSettingsOpen(true)}
           >
             <Settings size={19} />
           </button>
@@ -278,45 +805,206 @@ export default function SalesPage({ kind = "sale" }) {
             </button>
           </div>
         ) : (
-          <div className="sales-invoice-list">
-            {filteredInvoices.map((invoice) => (
-              <article className="sales-invoice-row" key={invoice.id}>
-                <div>
-                  <strong>
-                    {isProforma ? "Proforma Invoice" : isEstimate ? "Estimate" : "Sale"} #{invoice.number}
-                  </strong>
-                  <span>{invoice.customer} · {invoice.date}</span>
-                </div>
-                <span className={`sales-payment-status ${invoice.received ? "paid" : ""}`}>
-                  {isQuotation ? "Open" : invoice.received >= invoice.total ? "Paid" : "Unpaid"}
-                </span>
-                <strong>{formatCurrency(invoice.total)}</strong>
-              </article>
-            ))}
+          <div className="sales-invoice-table-wrap">
+            <table className="sales-invoice-table">
+              <thead><tr><th>Date</th><th>Invoice no</th><th>Party Name</th><th>Transaction</th><th>Payment Type</th><th>Amount</th><th>Balance</th><th /></tr></thead>
+              <tbody>
+                {filteredInvoices.map((invoice) => (
+                  <tr key={invoice.id}>
+                    <td>{formatInvoiceDate(invoice.date)}</td>
+                    <td>{invoice.number}</td>
+                    <td>{invoice.customer || "—"}</td>
+                    <td>{invoice.status === "cancelled" ? "Cancelled" : isProforma ? "Proforma Invoice" : isEstimate ? "Estimate" : "Sale"}</td>
+                    <td>{invoice.paymentMode || "Credit"}</td>
+                    <td>{formatCurrency(invoice.total)}</td>
+                    <td>{formatCurrency(invoice.balance ?? Number(invoice.total) - invoice.received)}</td>
+                    <td className="sales-row-menu-cell">
+                      <button type="button" className="sales-row-menu-button" aria-label={`Actions for invoice ${invoice.number}`} aria-expanded={activeInvoiceMenu === invoice.id} onClick={() => setActiveInvoiceMenu((current) => current === invoice.id ? "" : invoice.id)}>
+                        <MoreVertical size={18} />
+                      </button>
+                      {activeInvoiceMenu === invoice.id && (
+                        <div className="sales-row-menu" role="menu">
+                          <button type="button" role="menuitem" disabled={["converted", "cancelled"].includes(invoice.status)} onClick={() => runInvoiceAction("edit", invoice)}>View/Edit</button>
+                          {!isQuotation && <button type="button" role="menuitem" disabled={invoice.status === "cancelled"} onClick={() => runInvoiceAction("e-invoice", invoice)}>Generate e-Invoice</button>}
+                          {!isQuotation && <button type="button" role="menuitem" disabled={invoice.status === "cancelled" || Number(invoice.balance ?? invoice.total - invoice.received) <= 0} onClick={() => runInvoiceAction("receive", invoice)}>Receive Payment</button>}
+                          {!isQuotation && <button type="button" role="menuitem" disabled={["converted", "cancelled"].includes(invoice.status)} onClick={() => runInvoiceAction("return", invoice)}>{invoice.status === "converted" ? "Already Returned" : "Convert to Return"}</button>}
+                          {!isQuotation && <button type="button" role="menuitem" disabled={invoice.status === "cancelled"} onClick={() => runInvoiceAction("delivery-challan", invoice)}>Preview Delivery Challan</button>}
+                          {!isQuotation && <button type="button" role="menuitem" disabled={["converted", "cancelled"].includes(invoice.status)} onClick={() => runInvoiceAction("cancel", invoice)}>{invoice.status === "cancelled" ? "Cancelled" : "Cancel Invoice"}</button>}
+                          <button type="button" role="menuitem" onClick={() => runInvoiceAction("delete", invoice)}>Delete</button>
+                          <button type="button" role="menuitem" onClick={() => runInvoiceAction("duplicate", invoice)}>Duplicate</button>
+                          <button type="button" role="menuitem" onClick={() => runInvoiceAction("pdf", invoice)}>Open PDF</button>
+                          <button type="button" role="menuitem" onClick={() => runInvoiceAction("preview", invoice)}>Preview</button>
+                          <button type="button" role="menuitem" onClick={() => runInvoiceAction("print", invoice)}>Print</button>
+                          <button type="button" role="menuitem" onClick={() => runInvoiceAction("history", invoice)}>View History</button>
+                        </div>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         )}
       </section>
+      {previewInvoice && (
+        <InvoicePreviewModal
+          invoice={previewInvoice}
+          business={business}
+          theme={theme}
+          onThemeChange={setTheme}
+          onSaveClose={closePreview}
+        />
+      )}
+      {receivePaymentInvoice && (
+        <div className="sales-payment-overlay" role="dialog" aria-modal="true" aria-labelledby="receive-payment-title">
+          <form className="sales-payment-dialog" onSubmit={savePayment}>
+            <header className="sales-payment-header">
+              <h2 id="receive-payment-title">Payment-In</h2>
+              <div>
+                <SystemCalculatorButton label="Open calculator" />
+                <button type="button" className="sales-payment-close" aria-label="Close payment" onClick={() => setReceivePaymentInvoice(null)}><X size={20} /></button>
+              </div>
+            </header>
+            <div className="sales-payment-body">
+              <section className="sales-payment-details">
+                <label className="sales-payment-party">
+                  <span>Party <b>*</b></span>
+                  <input value={receivePaymentInvoice.partyName || ""} readOnly aria-label="Party" />
+                </label>
+                <div className="sales-payment-type">
+                  <label htmlFor="sales-payment-type">Payment Type</label>
+                  <select id="sales-payment-type" value={paymentType} onChange={(event) => setPaymentType(event.target.value)}>
+                    {paymentTypes.map((type) => <option key={type}>{type}</option>)}
+                  </select>
+                  <button type="button" onClick={() => setAddPaymentTypeOpen((open) => !open)}>
+                    <Plus size={15} /> Add Payment type
+                  </button>
+                  {addPaymentTypeOpen && (
+                    <div className="sales-payment-new-type">
+                      <input
+                        value={newPaymentType}
+                        onChange={(event) => setNewPaymentType(event.target.value)}
+                        onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); addPaymentType(); } }}
+                        placeholder="New payment type"
+                        aria-label="New payment type"
+                      />
+                      <button type="button" onClick={addPaymentType}>Add</button>
+                    </div>
+                  )}
+                </div>
+                <div className="sales-payment-extras">
+                  <button type="button" onClick={() => setPaymentDescriptionOpen((open) => !open)}>
+                    <FileText size={16} /> {paymentDescriptionOpen ? "HIDE DESCRIPTION" : "ADD DESCRIPTION"}
+                  </button>
+                  {paymentDescriptionOpen && (
+                    <textarea
+                      value={paymentDescription}
+                      onChange={(event) => setPaymentDescription(event.target.value)}
+                      placeholder="Add a description"
+                      aria-label="Payment description"
+                    />
+                  )}
+                  <label className="sales-payment-attachment">
+                    <Image size={20} />
+                    <input type="file" accept="image/*" aria-label="Attach payment image" onChange={(event) => setPaymentAttachmentName(event.target.files?.[0]?.name || "")} />
+                  </label>
+                  {paymentAttachmentName && <small>{paymentAttachmentName} selected. Attachments are not saved by the payment API yet.</small>}
+                </div>
+              </section>
+              <section className="sales-payment-values" aria-label="Payment amounts">
+                <label>
+                  <span>Receipt No</span>
+                  <input value="Auto-generated on save" readOnly aria-label="Receipt number" />
+                </label>
+                <label>
+                  <span>Date</span>
+                  <input type="date" value={paymentDate} onChange={(event) => setPaymentDate(event.target.value)} required aria-label="Payment date" />
+                </label>
+                <div><span>Balance Due</span><strong>{formatCurrency(paymentBalanceDue)}</strong></div>
+                <label>
+                  <span>Received</span>
+                  <input type="number" min="0.01" max={paymentBalanceDue} step="0.01" value={paymentAmount} onChange={(event) => setPaymentAmount(event.target.value)} autoFocus aria-label="Received amount" />
+                </label>
+                <div className="sales-payment-remaining"><span>Remaining Balance</span><strong>{formatCurrency(remainingPaymentBalance)}</strong></div>
+              </section>
+            </div>
+            {paymentError && <p className="sales-storage-error" role="alert">{paymentError}</p>}
+            <footer className="sales-payment-footer">
+              <button type="button" className={`sales-payment-link${paymentLinked ? " linked" : ""}`} onClick={() => setPaymentLinked((linked) => !linked)}>
+                <CreditCard size={17} /> {paymentLinked ? `LINKED TO INVOICE #${receivePaymentInvoice.number}` : "LINK PAYMENT"}
+              </button>
+              <div className="sales-payment-footer-actions">
+                <div className="sales-payment-share-wrap">
+                  <button type="button" className="sales-secondary-button" aria-expanded={paymentShareOpen} onClick={() => setPaymentShareOpen((open) => !open)}>
+                    Share <ChevronDown size={15} />
+                  </button>
+                  {paymentShareOpen && (
+                    <div className="sales-payment-share-menu">
+                      <button type="button" onClick={() => { shareViaWhatsApp(paymentShareMessage); setPaymentShareOpen(false); }}>Share by WhatsApp</button>
+                      <button type="button" onClick={() => { shareViaEmail(`Payment-In for Invoice #${receivePaymentInvoice.number}`, paymentShareMessage); setPaymentShareOpen(false); }}>Share by email</button>
+                    </div>
+                  )}
+                </div>
+                <button type="submit" className="sales-payment-save" disabled={paymentSaving}>{paymentSaving ? "Saving..." : "Save"}</button>
+              </div>
+            </footer>
+          </form>
+        </div>
+      )}
+      {historyInvoice && <InvoiceHistoryModal invoice={historyInvoice} onClose={() => setHistoryInvoice(null)} />}
+      {invoiceSettingsOpen && (
+        <InvoiceSettingsModal
+          theme={theme}
+          showPreview={showPreviewAfterSave}
+          onThemeChange={setTheme}
+          onShowPreviewChange={setShowPreviewAfterSave}
+          onSave={saveInvoiceSettings}
+          onClose={() => setInvoiceSettingsOpen(false)}
+        />
+      )}
     </section>
   );
 }
 
 function createInvoiceRows() {
   return [
-    { category: "ALL", item: "", hsn: "", expiry: "", qty: "", unit: "NONE", price: "", tax: "0" },
-    { category: "ALL", item: "", hsn: "", expiry: "", qty: "", unit: "NONE", price: "", tax: "0" },
+    { category: "ALL", code: "", item: "", hsn: "", description: "", qty: "", unit: "NONE", price: "", tax: "0" },
+    { category: "ALL", code: "", item: "", hsn: "", description: "", qty: "", unit: "NONE", price: "", tax: "0" },
+  ];
+}
+
+function invoiceRowsFromDocument(document) {
+  if (!document?.items?.length) return createInvoiceRows();
+  return [
+    ...document.items.map((item) => ({
+      category: item.category || "ALL",
+      code: item.code || "",
+      item: item.name || "",
+      hsn: item.hsn || "",
+      description: item.description || "",
+      qty: String(item.qty ?? ""),
+      unit: item.unit || "NONE",
+      price: String(item.price ?? ""),
+      tax: String(item.taxPct ?? 0),
+    })),
+    { category: "ALL", code: "", item: "", hsn: "", description: "", qty: "", unit: "NONE", price: "", tax: "0" },
   ];
 }
 
 export function AddSalePage({ kind = "sale" }) {
   const navigate = useNavigate();
+  const location = useLocation();
+  const business = useBusinessProfile();
+  const editDocument = location.state?.editDocument || null;
+  const sourceDocument = editDocument || location.state?.duplicateDocument || null;
   const isProforma = kind === "proforma";
   const isEstimate = kind === "estimate";
   const isQuotation = isProforma || isEstimate;
   const documentType = kind === "proforma" ? "proforma-invoice" : kind === "estimate" ? "estimate-quotation" : "sale-invoice";
-  const [paymentMode, setPaymentMode] = useState("Cash");
-  const [customer, setCustomer] = useState("");
-  const [partyId, setPartyId] = useState("");
-  const [phone, setPhone] = useState("");
+  const [paymentMode, setPaymentMode] = useState(sourceDocument?.paymentMode || "Cash");
+  const [customer, setCustomer] = useState(sourceDocument?.partyName || "");
+  const [partyId, setPartyId] = useState(sourceDocument?.partyId || "");
+  const [phone, setPhone] = useState(sourceDocument?.phone || "");
   const [partyState, setPartyState] = useState({ parties: [], storageError: "" });
   const { parties, storageError: partyStorageError } = partyState;
   const [availableItems, setAvailableItems] = useState([]);
@@ -325,15 +1013,23 @@ export function AddSalePage({ kind = "sale" }) {
   const [isAddPartyOpen, setIsAddPartyOpen] = useState(false);
   const [partyModalError, setPartyModalError] = useState("");
   const partyPickerRef = useRef(null);
-  const [invoiceDate, setInvoiceDate] = useState(asDateInputValue(new Date()));
-  const [stateOfSupply, setStateOfSupply] = useState("");
-  const [rows, setRows] = useState(createInvoiceRows);
-  const [roundOff, setRoundOff] = useState(true);
-  const [roundOffValue, setRoundOffValue] = useState("");
-  const [description, setDescription] = useState("");
-  const [terms, setTerms] = useState("");
-  const [termsOpen, setTermsOpen] = useState(false);
+  const [invoiceDate, setInvoiceDate] = useState(sourceDocument?.date ? String(sourceDocument.date).slice(0, 10) : asDateInputValue(new Date()));
+  const [stateOfSupply, setStateOfSupply] = useState(sourceDocument?.stateOfSupply || "");
+  const [rows, setRows] = useState(() => invoiceRowsFromDocument(sourceDocument));
+  const [roundOff, setRoundOff] = useState(sourceDocument?.roundOff ?? true);
+  const [receivedAmount, setReceivedAmount] = useState(editDocument ? String(editDocument.paid || 0) : null);
+  const [receiptType, setReceiptType] = useState("Cash");
+  const [description, setDescription] = useState(sourceDocument?.description || "");
+  const [terms, setTerms] = useState(sourceDocument?.terms || "Thanks for doing business with us!");
+  const [termsOpen, setTermsOpen] = useState(true);
+  const [termsTitle, setTermsTitle] = useState(sourceDocument?.termsTitle || (isProforma ? "Proforma Invoice" : isEstimate ? "Estimate/Quotation" : "Sale Invoice"));
+  const [columnSettings, setColumnSettings] = useState({ category: false, code: false, hsn: false, description: false });
+  const [tableSettingsOpen, setTableSettingsOpen] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
+  const [previewInvoice, setPreviewInvoice] = useState(null);
+  const [previewSaved, setPreviewSaved] = useState(false);
+  const [theme, setTheme] = useState(readInvoiceTheme);
+  const [showPreviewAfterSave, setShowPreviewAfterSave] = useState(() => !readPreviewPreference());
   const [error, setError] = useState("");
 
   useEffect(() => {
@@ -377,14 +1073,20 @@ export function AddSalePage({ kind = "sale" }) {
   });
   const total = rowTotals.reduce((sum, amount) => sum + amount, 0);
   const roundedTotal = !isQuotation && roundOff
-    ? Math.round(total + (Number(roundOffValue) || 0))
+    ? Math.round(total)
     : total;
   const nextNumber = documents.reduce(
     (largest, document) => Math.max(largest, Number(document.number) || 0),
     0,
   ) + 1;
+  const invoiceNumber = editDocument?.number || nextNumber;
+  const received = isQuotation ? 0 : receivedAmount === null
+    ? paymentMode === "Cash" ? roundedTotal : 0
+    : Number(receivedAmount) || 0;
+  const balance = Math.max(0, roundedTotal - received);
   const shareTitle = isProforma ? "Proforma Invoice" : isEstimate ? "Estimate" : "Sale Invoice";
-  const shareMessage = `${shareTitle} #${nextNumber}\nParty: ${customer.trim() || "Not selected"}\nTotal: ${formatCurrency(roundedTotal)}`;
+  const shareMessage = `${shareTitle} #${invoiceNumber}\nParty: ${customer.trim() || "Not selected"}\nTotal: ${formatCurrency(roundedTotal)}`;
+  const visibleColumns = invoiceColumnOptions.filter(([key]) => columnSettings[key]);
   const visiblePartyOptions = parties.filter((party) =>
     party.name.toLowerCase().includes(customer.trim().toLowerCase()) ||
     (party.phone || "").includes(customer.trim()),
@@ -429,15 +1131,18 @@ export function AddSalePage({ kind = "sale" }) {
         ...row,
         item: value,
         itemId: selectedItem?.id || "",
+        code: selectedItem?.code || row.code,
+        category: selectedItem?.category || row.category,
         hsn: selectedItem?.hsn || row.hsn,
         unit: selectedItem?.unit || row.unit,
         price: selectedItem ? String(selectedItem.salePrice || 0) : row.price,
         tax: selectedItem ? String(selectedItem.taxPct || 0) : row.tax,
+        description: selectedItem?.description || row.description,
       }
       : row));
   };
 
-  const saveInvoice = async () => {
+  const saveInvoice = async ({ skipPreview = false } = {}) => {
     if (!partyId) {
       setError(`Select a saved ${isQuotation ? "party" : "customer"} before saving.`);
       return;
@@ -447,9 +1152,13 @@ export function AddSalePage({ kind = "sale" }) {
       setError("Add at least one item with a quantity greater than zero.");
       return;
     }
+    if (!isQuotation && (received < 0 || received > roundedTotal)) {
+      setError("Received amount cannot be greater than the invoice total.");
+      return;
+    }
 
     try {
-      const savedDocument = await createSalesDocument(documentType, {
+      const payload = {
         partyId,
         partyName: customer.trim(),
         phone: phone.trim(),
@@ -460,35 +1169,124 @@ export function AddSalePage({ kind = "sale" }) {
         items: items.map((row) => ({
           itemId: row.itemId || undefined,
           name: row.item.trim(),
+          category: row.category,
+          code: row.code,
           hsn: row.hsn,
+          description: row.description,
           unit: row.unit === "NONE" ? "" : row.unit,
           qty: Number(row.qty),
           price: Number(row.price) || 0,
           taxPct: Number(row.tax) || 0,
         })),
         description: description.trim(),
+        termsTitle: termsTitle.trim(),
         terms: terms.trim(),
-      });
-      if (!isQuotation && paymentMode === "Cash" && savedDocument.total > 0) {
+      };
+      const savedDocument = editDocument
+        ? await updateSalesDocument(documentType, editDocument.id, payload)
+        : await createSalesDocument(documentType, payload);
+      let paymentRecorded = false;
+      if (!isQuotation && !editDocument && received > 0) {
         try {
           await createFinanceRecord("payment-in", {
             partyId,
             partyName: customer.trim(),
-            amount: savedDocument.total,
+            amount: received,
             date: invoiceDate,
-            paymentType: "Cash",
-            allocations: [{ slug: documentType, docId: savedDocument.id, amount: savedDocument.total }],
+            paymentType: receiptType,
+            allocations: [{ slug: documentType, docId: savedDocument.id, amount: received }],
           });
+          paymentRecorded = true;
         } catch (paymentError) {
           notify("Invoice saved; payment not recorded", paymentError.message);
         }
       }
-      navigate(isProforma ? "/proforma-invoice" : isEstimate ? "/estimate-quotation" : "/sale-invoice");
+      if (showPreviewAfterSave && !skipPreview) {
+        setPreviewSaved(true);
+        setPreviewInvoice({
+          ...savedDocument,
+          number: savedDocument.number || invoiceNumber,
+          partyName: savedDocument.partyName || customer.trim(),
+          phone: savedDocument.phone || phone,
+          date: savedDocument.date || invoiceDate,
+          items: savedDocument.items || payload.items.map((item) => ({
+            ...item,
+            amount: item.qty * item.price * (1 + item.taxPct / 100),
+          })),
+          total: savedDocument.total ?? roundedTotal,
+          paid: paymentRecorded ? received : Number(savedDocument.paid) || 0,
+          balance: paymentRecorded
+            ? Math.max(0, Number(savedDocument.total ?? roundedTotal) - received)
+            : savedDocument.balance ?? Number(savedDocument.total ?? roundedTotal),
+          terms: savedDocument.terms ?? terms,
+          termsTitle: savedDocument.termsTitle ?? termsTitle,
+        });
+      } else {
+        navigate(isProforma ? "/proforma-invoice" : isEstimate ? "/estimate-quotation" : "/sale-invoice");
+      }
     } catch (saveError) {
       setError(saveError.message);
     }
   };
 
+  const openDraftPreview = () => {
+    const previewItems = rows.filter((row) => row.item.trim() && Number(row.qty) > 0).map((row) => ({
+      name: row.item.trim(),
+      category: row.category,
+      code: row.code,
+      hsn: row.hsn,
+      description: row.description,
+      unit: row.unit === "NONE" ? "" : row.unit,
+      qty: Number(row.qty),
+      price: Number(row.price) || 0,
+      taxPct: Number(row.tax) || 0,
+      amount: (Number(row.qty) || 0) * (Number(row.price) || 0) * (1 + (Number(row.tax) || 0) / 100),
+    }));
+    const subTotal = previewItems.reduce((sum, item) => sum + item.qty * item.price, 0);
+    const taxTotal = previewItems.reduce((sum, item) => sum + item.qty * item.price * item.taxPct / 100, 0);
+    setPreviewSaved(false);
+    setPreviewInvoice({
+      number: invoiceNumber,
+      partyName: customer,
+      phone,
+      date: invoiceDate,
+      stateOfSupply,
+      items: previewItems,
+      subTotal,
+      taxTotal,
+      roundOffAmount: roundedTotal - subTotal - taxTotal,
+      total: roundedTotal,
+      paid: received,
+      balance,
+      terms,
+      termsTitle,
+    });
+  };
+
+  const closePreview = (hideAgain, selectedTheme) => {
+    if (hideAgain === null) {
+      setPreviewInvoice(null);
+      if (previewSaved) {
+        navigate(isProforma ? "/proforma-invoice" : isEstimate ? "/estimate-quotation" : "/sale-invoice");
+      }
+      return;
+    }
+    const savedAlready = previewSaved;
+    try {
+      window.localStorage.setItem(invoiceThemeKey, selectedTheme);
+      window.localStorage.setItem(previewPreferenceKey, String(hideAgain));
+      setTheme(selectedTheme);
+      setShowPreviewAfterSave(!hideAgain);
+      setPreviewInvoice(null);
+      if (savedAlready) {
+        navigate(isProforma ? "/proforma-invoice" : isEstimate ? "/estimate-quotation" : "/sale-invoice");
+      } else {
+        saveInvoice({ skipPreview: true });
+      }
+    } catch (preferenceError) {
+      notify("Preview preferences could not be saved", preferenceError.message);
+    }
+  };
   return (
     <section className="sale-entry-page">
       <header className="sale-entry-tabs">
@@ -499,12 +1297,12 @@ export function AddSalePage({ kind = "sale" }) {
             isProforma ? "/proforma-invoice" : isEstimate ? "/estimate-quotation" : "/sale-invoice",
           )}
         >
-          {isProforma ? "Proforma Invoice" : isEstimate ? "Estimate/Quotation" : "Sale"} #{nextNumber} <X size={15} />
+          {isProforma ? "Proforma Invoice" : isEstimate ? "Estimate/Quotation" : "Sale"} #{invoiceNumber} <X size={15} />
         </button>
         <span className="sale-entry-new-tab" aria-hidden="true"><Plus size={16} /></span>
         <div className="sale-entry-tools">
           <SystemCalculatorButton label="Open calculator" />
-          <button type="button" aria-label="Invoice settings" title="Invoice settings"><Settings size={18} /></button>
+          <button type="button" aria-label="Invoice item settings" title="Invoice item settings" onClick={() => setTableSettingsOpen(true)}><Settings size={18} /></button>
           <button type="button" aria-label="Close sale" title="Close sale" onClick={() => navigate(isProforma ? "/proforma-invoice" : isEstimate ? "/estimate-quotation" : "/sale-invoice")}><X size={19} /></button>
         </div>
       </header>
@@ -611,7 +1409,7 @@ export function AddSalePage({ kind = "sale" }) {
           <label>
             <span>{isProforma ? "Ref No." : isEstimate ? "Estimate No." : "Invoice Number"}</span>
             <input
-              value={nextNumber}
+              value={invoiceNumber}
               aria-label={isProforma ? "Reference number" : isEstimate ? "Estimate number" : "Invoice number"}
               readOnly
             />
@@ -646,19 +1444,40 @@ export function AddSalePage({ kind = "sale" }) {
           <thead>
             <tr>
               <th className="sale-row-number">#</th>
-              <th>Category</th>
+              {columnSettings.category && <th>Category</th>}
+              {columnSettings.code && <th>Item Code</th>}
               <th className="sale-item-heading">Item</th>
-              <th>HSN Code</th>
-              <th>Exp. Date</th>
+              {columnSettings.hsn && <th>HSN/SAC Code</th>}
+              {columnSettings.description && <th>Description</th>}
               <th>Qty</th>
               <th>Unit</th>
               <th>Price/Unit<small>Without Tax</small></th>
               <th>Tax<small>%</small></th>
               <th>Amount</th>
               <th className="sale-row-actions">
-                <button type="button" aria-label="Add item row" onClick={() => setRows((current) => [...current, createInvoiceRows()[0]])}>
-                  <Plus size={19} />
-                </button>
+                <div className="sale-table-settings">
+                  <button type="button" aria-label="More item settings" aria-expanded={tableSettingsOpen} onClick={() => setTableSettingsOpen((open) => !open)}>
+                    <Settings size={17} />
+                  </button>
+                  {tableSettingsOpen && (
+                    <div className="sale-table-settings-menu" role="group" aria-label="Invoice item columns">
+                      <strong>More Settings</strong>
+                      {invoiceColumnOptions.map(([key, label]) => (
+                        <label key={key}>
+                          <input
+                            type="checkbox"
+                            checked={columnSettings[key]}
+                            onChange={(event) => setColumnSettings((current) => ({ ...current, [key]: event.target.checked }))}
+                          />
+                          {label}
+                        </label>
+                      ))}
+                    </div>
+                  )}
+                  <button type="button" aria-label="Add item row" onClick={() => setRows((current) => [...current, createInvoiceRows()[0]])}>
+                    <Plus size={19} />
+                  </button>
+                </div>
               </th>
             </tr>
           </thead>
@@ -666,11 +1485,12 @@ export function AddSalePage({ kind = "sale" }) {
             {rows.map((row, index) => (
               <tr key={index}>
                 <td>{index + 1}</td>
-                <td>
+                {columnSettings.category && <td>
                   <select value={row.category} onChange={(event) => updateRow(index, "category", event.target.value)} aria-label={`Category for row ${index + 1}`}>
                     <option>ALL</option><option>Goods</option><option>Services</option>
                   </select>
-                </td>
+                </td>}
+                {columnSettings.code && <td><input value={row.code} onChange={(event) => updateRow(index, "code", event.target.value)} aria-label={`Item code for row ${index + 1}`} /></td>}
                 <td>
                   <input
                     list={`sale-items-${kind}`}
@@ -682,8 +1502,8 @@ export function AddSalePage({ kind = "sale" }) {
                     {availableItems.map((item) => <option key={item.id} value={item.name} />)}
                   </datalist>
                 </td>
-                <td><input value={row.hsn} onChange={(event) => updateRow(index, "hsn", event.target.value)} aria-label={`HSN code for row ${index + 1}`} /></td>
-                <td><input type="date" value={row.expiry} onChange={(event) => updateRow(index, "expiry", event.target.value)} aria-label={`Expiry date for row ${index + 1}`} /></td>
+                {columnSettings.hsn && <td><input value={row.hsn} onChange={(event) => updateRow(index, "hsn", event.target.value)} aria-label={`HSN code for row ${index + 1}`} /></td>}
+                {columnSettings.description && <td><input value={row.description} onChange={(event) => updateRow(index, "description", event.target.value)} aria-label={`Description for row ${index + 1}`} /></td>}
                 <td><input type="number" min="0" value={row.qty} onChange={(event) => updateRow(index, "qty", event.target.value)} aria-label={`Quantity for row ${index + 1}`} /></td>
                 <td>
                   <select value={row.unit} onChange={(event) => updateRow(index, "unit", event.target.value)} aria-label={`Unit for row ${index + 1}`}>
@@ -712,7 +1532,7 @@ export function AddSalePage({ kind = "sale" }) {
               </tr>
             ))}
             <tr className="sale-entry-total-row">
-              <td colSpan="5">
+              <td colSpan={2 + visibleColumns.length}>
                 <button type="button" onClick={() => setRows((current) => [...current, createInvoiceRows()[0]])}>ADD ROW</button>
               </td>
               <td>{rows.reduce((sum, row) => sum + (Number(row.qty) || 0), 0)}</td>
@@ -730,7 +1550,15 @@ export function AddSalePage({ kind = "sale" }) {
             <List size={17} /> {termsOpen ? "HIDE TERMS & CONDITIONS" : "ADD TERMS & CONDITIONS"}
           </button>
           {termsOpen && (
-            <textarea value={terms} onChange={(event) => setTerms(event.target.value)} placeholder="Enter terms and conditions" aria-label="Terms and conditions" />
+            <div className="sale-terms-editor">
+              <label>
+                <span>Title</span>
+                <select value={termsTitle} onChange={(event) => setTermsTitle(event.target.value)} aria-label="Terms title">
+                  <option>Sale Invoice</option><option>Terms &amp; Conditions</option><option>Custom</option>
+                </select>
+              </label>
+              <textarea value={terms} onChange={(event) => setTerms(event.target.value)} placeholder="Enter terms and conditions" aria-label="Terms and conditions" />
+            </div>
           )}
         </div>
         <div className="sale-entry-attachments">
@@ -738,6 +1566,14 @@ export function AddSalePage({ kind = "sale" }) {
             <FileText size={16} /> ADD DESCRIPTION
             <input type="text" value={description} onChange={(event) => setDescription(event.target.value)} aria-label="Description" />
           </label>
+          {!isQuotation && (
+            <label className="sale-payment-type-field">
+              <span>Payment Type</span>
+              <select value={receiptType} onChange={(event) => setReceiptType(event.target.value)} aria-label="Payment type">
+                <option>Cash</option><option>UPI</option><option>Bank Transfer</option><option>Cheque</option><option>Other</option>
+              </select>
+            </label>
+          )}
           <label className="sale-extra-button sale-file-button">
             <Image size={16} /> ADD IMAGE
             <input type="file" accept="image/*" aria-label="Attach image" />
@@ -749,14 +1585,22 @@ export function AddSalePage({ kind = "sale" }) {
         </div>
         {!isQuotation && <div className="sale-entry-grand-total">
           <label><input type="checkbox" checked={roundOff} onChange={(event) => setRoundOff(event.target.checked)} /> Round Off</label>
-          <input
-            type="number"
-            value={roundOffValue}
-            onChange={(event) => setRoundOffValue(event.target.value)}
-            aria-label="Round off adjustment"
-          />
+          <output className="sale-round-off-value" aria-label="Round off amount">{formatCurrency(roundOff ? roundedTotal - total : 0, true)}</output>
           <strong>Total</strong>
           <output>{formatCurrency(roundedTotal)}</output>
+          <label className="sale-received-label">Received
+            <input
+              type="number"
+              min="0"
+              max={roundedTotal}
+              step="0.01"
+              value={receivedAmount === null ? (paymentMode === "Cash" ? roundedTotal : "") : receivedAmount}
+              onChange={(event) => setReceivedAmount(event.target.value)}
+              aria-label="Received amount"
+            />
+          </label>
+          <strong>Balance</strong>
+          <output>{formatCurrency(balance)}</output>
         </div>}
       </div>
 
@@ -764,6 +1608,7 @@ export function AddSalePage({ kind = "sale" }) {
       <footer className="sale-entry-footer">
         <span />
         <div className="sale-entry-footer-actions">
+          <button type="button" className="sale-share-button" onClick={openDraftPreview}><Eye size={16} /> Preview</button>
           {!isQuotation && (
             <div className="sale-share-wrap">
               <button type="button" className="sale-share-button" aria-expanded={shareOpen} onClick={() => setShareOpen((open) => !open)}>
@@ -777,9 +1622,19 @@ export function AddSalePage({ kind = "sale" }) {
               )}
             </div>
           )}
-          <button type="button" className="sale-save-button" onClick={saveInvoice}>Save</button>
+          <button type="button" className="sale-save-button" onClick={() => saveInvoice()}>Save</button>
         </div>
       </footer>
+      {previewInvoice && (
+        <InvoicePreviewModal
+          invoice={previewInvoice}
+          business={business}
+          theme={theme}
+          onThemeChange={setTheme}
+          onSaveClose={closePreview}
+          saved={previewSaved}
+        />
+      )}
       {isAddPartyOpen && (
         <PartyModal
           onClose={() => setIsAddPartyOpen(false)}

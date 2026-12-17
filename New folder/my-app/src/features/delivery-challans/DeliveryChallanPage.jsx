@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import SystemCalculatorButton from "@/shared/components/SystemCalculatorButton";
 import { shareViaEmail, shareViaWhatsApp } from "@/shared/utils/sharing";
 import {
@@ -101,16 +101,37 @@ export default function DeliveryChallanPage() {
 
 export function DeliveryChallanForm() {
   const navigate = useNavigate();
-  const [party, setParty] = useState("");
-  const [invoiceDate, setInvoiceDate] = useState(dateInputValue(new Date()));
-  const [dueDate, setDueDate] = useState(dateInputValue(new Date()));
-  const [stateOfSupply, setStateOfSupply] = useState("");
-  const [rows, setRows] = useState(createRows);
+  const { state } = useLocation();
+  const sourceInvoice = state?.sourceInvoice;
+  const [party, setParty] = useState(sourceInvoice?.partyName || "");
+  const [invoiceDate, setInvoiceDate] = useState(sourceInvoice?.date
+    ? String(sourceInvoice.date).slice(0, 10)
+    : dateInputValue(new Date()));
+  const [dueDate, setDueDate] = useState(sourceInvoice?.dueDate
+    ? String(sourceInvoice.dueDate).slice(0, 10)
+    : dateInputValue(new Date()));
+  const [stateOfSupply, setStateOfSupply] = useState(sourceInvoice?.stateOfSupply || "");
+  const [rows, setRows] = useState(() => {
+    if (!sourceInvoice?.items?.length) return createRows();
+    return [
+      ...sourceInvoice.items.map((item) => ({
+        category: item.category || "ALL",
+        item: item.name || "",
+        hsn: item.hsn || "",
+        expiry: "",
+        qty: String(item.qty ?? ""),
+        unit: item.unit || "NONE",
+        price: String(item.price ?? ""),
+        tax: String(item.taxPct ?? 0),
+      })),
+      createRows()[0],
+    ];
+  });
   const [roundOff, setRoundOff] = useState(true);
   const [roundOffValue, setRoundOffValue] = useState("");
-  const [terms, setTerms] = useState("");
+  const [terms, setTerms] = useState(sourceInvoice?.terms || "");
   const [termsOpen, setTermsOpen] = useState(false);
-  const [description, setDescription] = useState("");
+  const [description, setDescription] = useState(sourceInvoice?.description || "");
   const [shareOpen, setShareOpen] = useState(false);
   const [error, setError] = useState("");
   const stored = readChallans();

@@ -5,7 +5,9 @@ import rateLimit from "express-rate-limit";
 import helmet from "helmet";
 import morgan from "morgan";
 import { createProxyMiddleware } from "http-proxy-middleware";
-import { bearerToken, config, errorHandler, internalRequest, notFoundHandler, unauthorized } from "@vyapar/shared";
+import { bearerToken, config, errorHandler, internalRequest, notFoundHandler, unauthorized, validateEnv } from "@vyapar/shared";
+
+validateEnv();
 
 const PORT = Number(process.env.PORT) || 5000;
 const PREFIX = "/api/v1";

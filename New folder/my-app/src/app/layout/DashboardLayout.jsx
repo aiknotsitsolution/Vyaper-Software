@@ -8,6 +8,7 @@ export default function DashboardLayout({ hideSidebar = false, hideTopbar = fals
   const location = useLocation();
   const navigate = useNavigate();
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [globalSearch, setGlobalSearch] = useState("");
 
   const navigateToPage = (page) => {
     const options = page === "Settings"
@@ -71,7 +72,13 @@ export default function DashboardLayout({ hideSidebar = false, hideTopbar = fals
             )}
             <label className="transaction-search">
               <Search size={19} aria-hidden="true" />
-              <input type="search" placeholder="Search Transactions" aria-label="Search Transactions" />
+              <input
+                type="search"
+                placeholder="Search Transactions"
+                aria-label="Search Transactions"
+                value={globalSearch}
+                onChange={(event) => setGlobalSearch(event.target.value)}
+              />
             </label>
             <div className="topbar-actions">
               <button
@@ -98,7 +105,7 @@ export default function DashboardLayout({ hideSidebar = false, hideTopbar = fals
             </div>
           </header>
         )}
-        <Outlet />
+        <Outlet context={{ globalSearch, setGlobalSearch }} />
       </main>
     </div>
   );

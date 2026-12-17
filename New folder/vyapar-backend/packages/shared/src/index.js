@@ -9,4 +9,5 @@ export * from "./effects.js";
 export * from "./validators.js";
 export * from "./crud.js";
 export * from "./documents.js";
+export * from "./controllers/documentController.js";
 export * from "./bootstrap.js";

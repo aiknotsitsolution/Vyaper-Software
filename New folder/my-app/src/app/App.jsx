@@ -1,10 +1,15 @@
 import { lazy, Suspense, useEffect, useState } from "react";
-import { BrowserRouter, Route, Routes, useLocation, useNavigate } from "react-router-dom";
+import { useDispatch, useSelector } from "react-redux";
+import { Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import LoginModal from "@/features/auth/LoginModal";
 import { getSession } from "@/features/auth/authApi";
 import { clearAccessToken, readAccessToken, saveAccessToken } from "@/features/auth/authStorage";
 import { getBusinesses } from "@/features/businesses/businessApi";
 import { getActiveBusinessId, saveActiveBusinessId } from "@/features/businesses/businessStorage";
+import {
+  retrySession, sessionAuthenticated, sessionChecking, sessionUnauthenticated, sessionUnavailable,
+} from "@/features/auth/authSlice";
+import { businessAddedOrUpdated, businessesCleared, businessesLoaded } from "@/features/businesses/businessSlice";
 import DashboardLayout from "./layout/DashboardLayout";
 import HomePage from "@/features/dashboard/HomePage";
 import ItemsPage from "@/features/items/ItemsPage";
@@ -45,18 +50,19 @@ const GoogleProfileManagerPage = lazy(() => import("@/features/integrations/Goog
 const TrackSalesmenPage = lazy(() => import("@/features/integrations/TrackSalesmenPage"));
 
 export default function App() {
+  const dispatch = useDispatch();
+  const { status: authStatus, error: authError, retryCount } = useSelector((state) => state.auth);
+  const businesses = useSelector((state) => state.businesses);
   const [accessToken, setAccessToken] = useState(readAccessToken);
-  const [authStatus, setAuthStatus] = useState(() => accessToken ? "checking" : "unauthenticated");
-  const [authError, setAuthError] = useState("");
-  const [retryCount, setRetryCount] = useState(0);
-  const [businesses, setBusinesses] = useState([]);
 
   useEffect(() => {
     if (!accessToken) {
+      dispatch(businessesCleared());
       return undefined;
     }
 
     const controller = new AbortController();
+    dispatch(sessionChecking());
 
     const restoreSession = async () => {
       try {
@@ -67,78 +73,69 @@ export default function App() {
         }
         if (controller.signal.aborted) return;
 
-        setBusinesses(ownedBusinesses);
+        dispatch(businessesLoaded(ownedBusinesses));
         const storedBusinessId = getActiveBusinessId();
         const activeBusiness = ownedBusinesses.find((business) => business.id === storedBusinessId)
           || ownedBusinesses[0];
         if (activeBusiness) saveActiveBusinessId(activeBusiness.id);
-        setAuthStatus("authenticated");
+        dispatch(sessionAuthenticated());
       } catch (error) {
         if (controller.signal.aborted || error.name === "AbortError") return;
         if (error.status === 401) {
+          let storageError = "";
           try {
             clearAccessToken();
-          } catch (storageError) {
-            setAuthError(storageError.message);
+          } catch (errorWhileClearing) {
+            storageError = errorWhileClearing.message;
           }
           setAccessToken(null);
-          setBusinesses([]);
-          setAuthStatus("unauthenticated");
+          dispatch(businessesCleared());
+          dispatch(sessionUnauthenticated(storageError));
           return;
         }
-        setAuthError(error.message || "The backend could not validate your session.");
-        setAuthStatus("unavailable");
+        dispatch(sessionUnavailable(error.message));
       }
     };
 
     restoreSession();
     return () => controller.abort();
-  }, [accessToken, retryCount]);
+  }, [accessToken, dispatch, retryCount]);
 
   const authenticate = (token) => {
     if (!token) {
       throw new Error("The authentication service did not return an access token.");
     }
     saveAccessToken(token);
-    setAuthError("");
     setAccessToken(token);
-    setAuthStatus("checking");
+    dispatch(sessionChecking());
   };
 
   const onBusinessCreated = (business) => {
-    setBusinesses((current) => [
-      ...current.filter((existing) => existing.id !== business.id),
-      business,
-    ]);
+    dispatch(businessAddedOrUpdated(business));
   };
 
   return (
-    <BrowserRouter>
-      <>
-        {authStatus === "unauthenticated" && (
-          <LoginModal onAuthenticated={authenticate} initialError={authError} />
-        )}
-        {authStatus === "checking" && (
-          <AuthStatusScreen message="Checking your Vyapar session..." />
-        )}
-        {authStatus === "unavailable" && (
-          <AuthStatusScreen
-            message={authError || "The backend is unavailable. Your saved session has been kept."}
-            onRetry={() => {
-              setAuthError("");
-              setAuthStatus("checking");
-              setRetryCount((count) => count + 1);
-            }}
-          />
-        )}
-        {authStatus === "authenticated" && (
-          <>
-            <BusinessSetupRedirect businesses={businesses} />
-            <Suspense fallback={null}>
-              <ToastNotifications />
-            </Suspense>
-            <Suspense fallback={null}>
-              <Routes>
+    <>
+      {authStatus === "unauthenticated" && (
+        <LoginModal onAuthenticated={authenticate} initialError={authError} />
+      )}
+      {authStatus === "checking" && (
+        <AuthStatusScreen message="Checking your Vyapar session..." />
+      )}
+      {authStatus === "unavailable" && (
+        <AuthStatusScreen
+          message={authError || "The backend is unavailable. Your saved session has been kept."}
+          onRetry={() => dispatch(retrySession())}
+        />
+      )}
+      {authStatus === "authenticated" && (
+        <>
+          <BusinessSetupRedirect businesses={businesses} />
+          <Suspense fallback={null}>
+            <ToastNotifications />
+          </Suspense>
+          <Suspense fallback={null}>
+            <Routes>
                 <Route path="set-up-my-business" element={<DashboardLayout hideTopbar />}>
                   <Route index element={
                     <SetUpMyBusinessPage
@@ -195,12 +192,11 @@ export default function App() {
                   <Route path="payment-in" element={<PaymentInPage />} />
                   <Route path="*" element={<NotFoundPage />} />
                 </Route>
-              </Routes>
-            </Suspense>
-          </>
-        )}
-      </>
-    </BrowserRouter>
+            </Routes>
+          </Suspense>
+        </>
+      )}
+    </>
   );
 }
 

@@ -94,7 +94,7 @@ node scripts/smoke-test.mjs                # 55 end-to-end checks against the ru
 | Business | `GET/POST businesses` · `GET/PATCH/DELETE businesses/:id` (create makes you the owner + sets the Apr–Mar financial year) |
 | Parties | `parties` CRUD (`?q=`) · `POST parties/import` `{parties:[…]}` · `GET parties/:id/ledger` |
 | Items | `items` CRUD · `items/categories` · `items/units` · `POST items/import` · `PATCH items/bulk` · `POST items/:id/adjust` · `GET items/:id/ledger` · `GET items/low-stock` |
-| Sales | `sales/{sale-invoice, credit-note, estimate-quotation, proforma-invoice, sale-order, delivery-challan}` CRUD · `POST sales/:type/:id/convert` `{toType}` |
+| Sales | `sales/{sale-invoice, credit-note, estimate-quotation, proforma-invoice, sale-order, delivery-challan}` CRUD · `POST sales/:type/:id/convert` `{toType}` · `POST sales/:type/:id/cancel` (unpaid documents only) |
 | Purchases | `purchases/{purchase-bill, purchase-return-dr-note, purchase-order}` CRUD · `…/:id/convert` |
 | Payments | `finance/payment-in`, `finance/payment-out` CRUD (optional `allocations:[{slug,docId,amount}]` to settle invoices/bills) |
 | Expenses | `finance/expenses` · `finance/expense-categories` · `finance/payment-types` |

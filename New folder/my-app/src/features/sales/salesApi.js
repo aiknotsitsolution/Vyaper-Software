@@ -19,7 +19,7 @@ export function createSalesDocument(type, document, signal) {
 
 export function updateSalesDocument(type, id, document, signal) {
   return apiRequest(`sales/${encodeURIComponent(type)}/${encodeURIComponent(id)}`, {
-    method: "PATCH",
+    method: "PUT",
     body: document,
     signal,
   });
@@ -27,6 +27,10 @@ export function updateSalesDocument(type, id, document, signal) {
 
 export function deleteSalesDocument(type, id, signal) {
   return apiRequest(`sales/${encodeURIComponent(type)}/${encodeURIComponent(id)}`, { method: "DELETE", signal });
+}
+
+export function cancelSalesDocument(type, id, signal) {
+  return apiRequest(`sales/${encodeURIComponent(type)}/${encodeURIComponent(id)}/cancel`, { method: "POST", signal });
 }
 
 export function convertSalesDocument(type, id, toType, signal) {

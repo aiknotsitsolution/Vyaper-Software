@@ -1,9 +1,20 @@
 import dotenv from "dotenv";
+import dns from "node:dns";
+import { isIP } from "node:net";
 import { fileURLToPath } from "node:url";
 
 // `npm run dev -w <service>` runs with the service folder as cwd, so also look for the repo-root .env.
 dotenv.config({ path: fileURLToPath(new URL("../../../.env", import.meta.url)) });
 dotenv.config();
+
+const dnsServers = (process.env.DNS_SERVERS || "8.8.8.8,1.1.1.1").split(",").map((server) => server.trim()).filter(Boolean);
+if (dnsServers.length) {
+  const invalidServer = dnsServers.find((server) => !isIP(server) || server === "0.0.0.0");
+  if (invalidServer) {
+    throw new Error(`DNS_SERVERS contains an invalid resolver address: ${invalidServer}`);
+  }
+  dns.setServers(dnsServers);
+}
 
 const isProd = process.env.NODE_ENV === "production";
 
@@ -37,3 +48,23 @@ export const config = {
     report: process.env.REPORT_URL || "http://127.0.0.1:5008",
   },
 };
+
+export function validateEnv() {
+  const mongoScheme = config.mongoUri.split(":")[0];
+  if (!["mongodb", "mongodb+srv"].includes(mongoScheme)) {
+    throw new Error("MONGO_URI must use the mongodb:// or mongodb+srv:// scheme.");
+  }
+
+  if (process.env.SMTP_HOST) {
+    const port = Number(process.env.SMTP_PORT || 587);
+    if (!Number.isInteger(port) || port < 1 || port > 65535) {
+      throw new Error("SMTP_PORT must be a valid TCP port.");
+    }
+    if ((process.env.SMTP_USER && !process.env.SMTP_PASS) || (!process.env.SMTP_USER && process.env.SMTP_PASS)) {
+      throw new Error("Set both SMTP_USER and SMTP_PASS, or leave both empty.");
+    }
+    if (port === 465 && process.env.SMTP_SECURE !== "true") {
+      throw new Error("SMTP_SECURE must be true when SMTP_PORT is 465.");
+    }
+  }
+}

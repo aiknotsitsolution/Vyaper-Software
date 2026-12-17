@@ -2,7 +2,7 @@ import express from "express";
 import helmet from "helmet";
 import morgan from "morgan";
 import mongoose from "mongoose";
-import { config } from "./config.js";
+import { config, validateEnv } from "./config.js";
 import { connectDb } from "./db.js";
 import { errorHandler, notFoundHandler } from "./errors.js";
 
@@ -21,6 +21,7 @@ export function createApp({ name, routes }) {
 }
 
 export async function startService({ name, port, dbName, routes, onReady }) {
+  validateEnv();
   const app = createApp({ name, routes });
   await connectDb(dbName);
   if (onReady) await onReady();
