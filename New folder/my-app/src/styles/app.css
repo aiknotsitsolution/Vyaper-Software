@@ -7634,6 +7634,108 @@ button {
   flex-direction: column;
 }
 
+.item-unit-list-panel {
+  position: relative;
+}
+
+.item-unit-list-heading {
+  display: grid;
+  min-height: 39px;
+  grid-template-columns: minmax(0, 1fr) minmax(68px, 0.45fr) 20px;
+  align-items: center;
+  border-top: 1px solid #edf0f3;
+  border-bottom: 1px solid #e1e5e9;
+  padding: 0 10px;
+  background: #fafafa;
+  color: #68778b;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.item-unit-list-heading span:last-child {
+  grid-column: 2 / 4;
+  text-align: center;
+}
+
+.item-unit-list {
+  min-height: 0;
+  flex: 1;
+  overflow: auto;
+}
+
+.item-unit-row {
+  position: relative;
+  display: grid;
+  min-height: 40px;
+  grid-template-columns: minmax(0, 1fr) 22px;
+  align-items: stretch;
+}
+
+.item-unit-row.selected {
+  background: #d3eaf5;
+}
+
+.item-unit-select {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr) minmax(58px, 0.45fr);
+  align-items: center;
+  border: 0;
+  padding: 0 8px 0 10px;
+  background: transparent;
+  color: #34445c;
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.item-unit-select span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.item-unit-select span:last-child {
+  text-align: center;
+}
+
+.item-unit-menu-trigger {
+  display: grid;
+  place-items: center;
+  border: 0;
+  background: transparent;
+  color: #738197;
+  cursor: pointer;
+}
+
+.item-unit-menu {
+  position: absolute;
+  z-index: 20;
+  top: 28px;
+  right: 4px;
+  display: grid;
+  width: 150px;
+  padding: 5px 0;
+  border-radius: 6px;
+  background: #fff;
+  box-shadow: 0 4px 14px rgb(34 54 74 / 22%);
+}
+
+.item-unit-menu button {
+  min-height: 34px;
+  border: 0;
+  padding: 0 12px;
+  background: #fff;
+  color: #465166;
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.item-unit-menu button:hover {
+  background: #f2f5f8;
+}
+
 .item-category-detail-header {
   display: flex;
   min-height: 65px;
@@ -7839,6 +7941,17 @@ button {
   font: inherit;
 }
 
+.item-category-dialog > label select {
+  width: 100%;
+  min-height: 40px;
+  border: 1px solid #bdc9d8;
+  border-radius: 5px;
+  padding: 0 10px;
+  background: #fff;
+  color: #34445c;
+  font: inherit;
+}
+
 .item-category-dialog > label input:focus {
   border-color: #1687f5;
   outline: 2px solid #d9eaff;
@@ -7940,6 +8053,102 @@ button {
   border: 0;
 }
 
+.item-unit-editor-overlay {
+  position: fixed;
+  z-index: 80;
+  inset: 56px 0 0;
+  overflow: auto;
+  background: #f6f7f8;
+  padding: 0 16px 30px;
+}
+
+.item-unit-editor {
+  width: min(920px, 100%);
+  min-height: 190px;
+  margin: 0 auto;
+  background: #fff;
+  padding: 18px 36px 22px;
+}
+
+.item-unit-editor h1 {
+  margin: 0 0 20px;
+  color: #3d4658;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.item-unit-editor-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.38fr);
+  gap: 24px;
+}
+
+.item-unit-editor-fields label {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  color: #1380d3;
+  font-size: 10px;
+}
+
+.item-unit-editor-fields input {
+  width: 100%;
+  height: 36px;
+  border: 0;
+  border-bottom: 1px solid #aeb8c4;
+  border-radius: 0;
+  outline: 0;
+  color: #273448;
+  font-size: 13px;
+}
+
+.item-unit-editor-fields input:focus {
+  border-bottom: 2px solid #1687f5;
+}
+
+.item-unit-editor > p {
+  margin: 10px 0 0;
+  color: #b42335;
+  font-size: 12px;
+}
+
+.item-unit-editor > button[type="submit"] {
+  display: block;
+  min-width: 68px;
+  min-height: 36px;
+  margin: 32px 0 0 auto;
+  border: 0;
+  border-radius: 2px;
+  background: #039bd3;
+  box-shadow: 0 2px 4px rgb(0 0 0 / 18%);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.item-unit-editor > button[type="submit"]:disabled {
+  cursor: wait;
+  opacity: 0.7;
+}
+
+.item-unit-editor-close {
+  position: fixed;
+  z-index: 1;
+  top: 66px;
+  right: 10px;
+  display: grid;
+  width: 30px;
+  height: 30px;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 5px rgb(0 0 0 / 14%);
+  color: #718096;
+  cursor: pointer;
+}
+
 @media (max-width: 760px) {
   .item-category-workspace {
     grid-template-columns: minmax(0, 1fr);
@@ -7952,6 +8161,16 @@ button {
 
   .item-category-detail-panel {
     min-height: 360px;
+  }
+
+  .item-unit-editor {
+    min-height: 220px;
+    padding: 18px 18px 22px;
+  }
+
+  .item-unit-editor-fields {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
   }
 }
 

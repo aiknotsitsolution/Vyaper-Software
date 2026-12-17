@@ -8,6 +8,12 @@ import { Category, Item, StockLedger, Unit } from "../models/index.js";
 import { inventoryController, itemSchema } from "../controllers/index.js";
 
 const nameSchema = z.object({ name: reqText("Name", 80), shortName: text(20) });
+const unitSchema = nameSchema.extend({
+  conversions: z.array(z.object({
+    unitName: reqText("Unit name", 80),
+    factor: z.coerce.number().finite().positive("Conversion factor must be greater than zero."),
+  })).max(50).optional(),
+});
 
 export function inventoryRoutes() {
   const router = express.Router();
@@ -22,7 +28,7 @@ export function inventoryRoutes() {
 
   // ---------- categories & units (mounted before /:id so they are not treated as item ids) ----------
   router.use("/categories", crudRouter({ Model: Category, createSchema: nameSchema.pick({ name: true }), searchFields: ["name"], defaultSort: "name" }));
-  router.use("/units", crudRouter({ Model: Unit, createSchema: nameSchema, searchFields: ["name"], defaultSort: "name" }));
+  router.use("/units", crudRouter({ Model: Unit, createSchema: unitSchema, searchFields: ["name", "shortName"], defaultSort: "name" }));
 
   const guard = [requireAuth, requireBusiness];
 

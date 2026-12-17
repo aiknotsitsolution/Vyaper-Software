@@ -51,6 +51,7 @@ const unitSchema = new Schema({
   businessId: { type: Schema.Types.ObjectId, required: true },
   name: { type: String, required: true, trim: true },
   shortName: { type: String, trim: true },
+  conversions: [{ unitName: { type: String, required: true }, factor: { type: Number, required: true, min: 0 } }],
 }, { timestamps: true });
 unitSchema.index({ businessId: 1, name: 1 }, { unique: true });
 jsonTransform(unitSchema);

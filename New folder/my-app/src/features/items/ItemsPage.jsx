@@ -15,7 +15,8 @@ import {
   X,
 } from "lucide-react";
 import {
-  createItem, createItemCategory, listItemCategories, listItems, updateItem,
+  createItem, createItemCategory, createUnit, deleteUnit, listItemCategories, listItems,
+  listUnits, updateItem, updateUnit,
 } from "./itemsApi";
 import { resizeImageForUpload } from "@/shared/utils/imageUpload";
 
@@ -45,7 +46,7 @@ const blankItem = {
 const uncategorizedKey = "__uncategorized__";
 const uncategorizedLabel = "Items not in any Category";
 
-export function ItemModal({ onClose, onSave, categories = [], variant = "default" }) {
+export function ItemModal({ onClose, onSave, categories = [], units = [], variant = "default" }) {
   const [form, setForm] = useState(blankItem);
   const [activeTab, setActiveTab] = useState("Pricing");
   const [imageError, setImageError] = useState("");
@@ -151,10 +152,21 @@ export function ItemModal({ onClose, onSave, categories = [], variant = "default
               <span className="visually-hidden">Select Unit</span>
               <select value={form.unit} onChange={(event) => update("unit", event.target.value)}>
                 <option value="">Select Unit</option>
-                <option value="PCS">Pieces (PCS)</option>
-                <option value="KG">Kilogram (KG)</option>
-                <option value="LTR">Litre (LTR)</option>
-                <option value="BOX">Box</option>
+                {[
+                  { name: "Pieces", shortName: "PCS" },
+                  { name: "Kilogram", shortName: "KG" },
+                  { name: "Litre", shortName: "LTR" },
+                  { name: "Box", shortName: "BOX" },
+                  ...units,
+                ]
+                  .filter((unit, index, list) => list.findIndex((candidate) =>
+                    (candidate.shortName || candidate.name) === (unit.shortName || unit.name),
+                  ) === index)
+                  .map((unit) => (
+                    <option key={unit.id || unit.shortName || unit.name} value={unit.shortName || unit.name}>
+                      {unit.name}{unit.shortName ? ` (${unit.shortName})` : ""}
+                    </option>
+                  ))}
               </select>
             </label>
             <label className="add-image-button">
@@ -345,7 +357,9 @@ export function ItemModal({ onClose, onSave, categories = [], variant = "default
 function ItemsPage() {
   const [items, setItems] = useState([]);
   const [categories, setCategories] = useState([]);
+  const [units, setUnits] = useState([]);
   const [selectedId, setSelectedId] = useState(null);
+  const [selectedUnitId, setSelectedUnitId] = useState(null);
   const [selectedCategory, setSelectedCategory] = useState(uncategorizedKey);
   const [activeTab, setActiveTab] = useState("Products");
   const [query, setQuery] = useState("");
@@ -353,6 +367,16 @@ function ItemsPage() {
   const [categorySearch, setCategorySearch] = useState("");
   const [categoryItemSearch, setCategoryItemSearch] = useState("");
   const [moveItemSearch, setMoveItemSearch] = useState("");
+  const [unitSearch, setUnitSearch] = useState("");
+  const [unitMenuId, setUnitMenuId] = useState(null);
+  const [unitEditor, setUnitEditor] = useState(null);
+  const [unitEditorError, setUnitEditorError] = useState("");
+  const [unitSaving, setUnitSaving] = useState(false);
+  const [conversionModalOpen, setConversionModalOpen] = useState(false);
+  const [conversionTarget, setConversionTarget] = useState("");
+  const [conversionFactor, setConversionFactor] = useState("1");
+  const [conversionError, setConversionError] = useState("");
+  const [conversionSaving, setConversionSaving] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
   const [categoryModalOpen, setCategoryModalOpen] = useState(false);
   const [moveItemsModalOpen, setMoveItemsModalOpen] = useState(false);
@@ -368,12 +392,15 @@ function ItemsPage() {
     Promise.all([
       listItems({ limit: 200 }, controller.signal),
       listItemCategories(controller.signal),
+      listUnits(controller.signal),
     ])
-      .then(([result, categoryResult]) => {
+      .then(([result, categoryResult, unitResult]) => {
         const loadedItems = result.data.map((item) => ({ ...item, transactions: [] }));
         setItems(loadedItems);
         setCategories(categoryResult.data);
+        setUnits(unitResult.data);
         setSelectedId(loadedItems[0]?.id ?? null);
+        setSelectedUnitId(unitResult.data[0]?.id ?? null);
       })
       .catch((error) => {
         if (error.name !== "AbortError") setLoadingError(error.message);
@@ -390,12 +417,15 @@ function ItemsPage() {
     });
   }, [activeTab, items, query]);
   const selectedItem = items.find((item) => item.id === selectedId);
+  const selectedUnit = units.find((unit) => unit.id === selectedUnitId);
 
   const categoryNames = useMemo(() => {
     const names = new Map();
     categories.forEach((category) => names.set(category.name.toLowerCase(), category.name));
     items.forEach((item) => {
-      if (item.category?.trim()) names.set(item.category.toLowerCase(), item.category);
+      if (item.category?.trim() && !names.has(item.category.trim().toLowerCase())) {
+        names.set(item.category.trim().toLowerCase(), item.category.trim());
+      }
     });
     return [...names.values()].sort((a, b) => a.localeCompare(b));
   }, [categories, items]);
@@ -403,7 +433,7 @@ function ItemsPage() {
   const categoryCounts = useMemo(() => {
     const counts = new Map();
     items.forEach((item) => {
-      const key = item.category?.trim() || uncategorizedKey;
+      const key = item.category?.trim().toLowerCase() || uncategorizedKey;
       counts.set(key, (counts.get(key) || 0) + 1);
     });
     return counts;
@@ -413,7 +443,9 @@ function ItemsPage() {
     name.toLowerCase().includes(categorySearch.trim().toLowerCase()),
   );
   const currentCategoryItems = items.filter((item) => (
-    selectedCategory === uncategorizedKey ? !item.category?.trim() : item.category === selectedCategory
+    selectedCategory === uncategorizedKey
+      ? !item.category?.trim()
+      : item.category?.trim().toLowerCase() === selectedCategory.toLowerCase()
   ));
   const filteredCategoryItems = currentCategoryItems.filter((item) =>
     item.name.toLowerCase().includes(categoryItemSearch.trim().toLowerCase()),
@@ -421,8 +453,11 @@ function ItemsPage() {
   const moveCandidates = items.filter((item) => (
     selectedCategory === uncategorizedKey
       ? Boolean(item.category?.trim())
-      : item.category !== selectedCategory
+      : item.category?.trim().toLowerCase() !== selectedCategory.toLowerCase()
   ) && item.name.toLowerCase().includes(moveItemSearch.trim().toLowerCase()));
+  const visibleUnits = units.filter((unit) =>
+    `${unit.name} ${unit.shortName || ""}`.toLowerCase().includes(unitSearch.trim().toLowerCase()),
+  );
 
   const openCategoryDialog = () => {
     setCategoryName("");
@@ -477,6 +512,76 @@ function ItemsPage() {
       setCategoryError(error.message || "Some items could not be moved.");
     } finally {
       setMovingItems(false);
+    }
+  };
+
+  const saveUnit = async (event) => {
+    event.preventDefault();
+    const name = unitEditor?.name?.trim();
+    const shortName = unitEditor?.shortName?.trim();
+    if (!name) {
+      setUnitEditorError("Enter a unit name.");
+      return;
+    }
+
+    setUnitSaving(true);
+    setUnitEditorError("");
+    try {
+      const savedUnit = unitEditor.mode === "create"
+        ? await createUnit({ name, shortName })
+        : await updateUnit(unitEditor.id, { name, shortName });
+      setUnits((current) => unitEditor.mode === "create"
+        ? [...current, savedUnit]
+        : current.map((unit) => unit.id === savedUnit.id ? savedUnit : unit));
+      setSelectedUnitId(savedUnit.id);
+      setUnitEditor(null);
+    } catch (error) {
+      setUnitEditorError(error.message || "The unit could not be saved.");
+    } finally {
+      setUnitSaving(false);
+    }
+  };
+
+  const removeUnit = async (unit) => {
+    if (!window.confirm(`Delete unit "${unit.name}"?`)) return;
+    setUnitMenuId(null);
+    try {
+      await deleteUnit(unit.id);
+      const remaining = units.filter((entry) => entry.id !== unit.id);
+      setUnits(remaining);
+      if (selectedUnitId === unit.id) setSelectedUnitId(remaining[0]?.id ?? null);
+    } catch (error) {
+      setLoadingError(error.message || "The unit could not be deleted.");
+    }
+  };
+
+  const saveConversion = async (event) => {
+    event.preventDefault();
+    if (!selectedUnit) return;
+    const factor = Number(conversionFactor);
+    if (!conversionTarget || !Number.isFinite(factor) || factor <= 0) {
+      setConversionError("Choose another unit and enter a conversion greater than zero.");
+      return;
+    }
+    if (selectedUnit.conversions?.some((conversion) => conversion.unitName === conversionTarget)) {
+      setConversionError("A conversion to this unit already exists.");
+      return;
+    }
+
+    setConversionSaving(true);
+    setConversionError("");
+    try {
+      const updatedUnit = await updateUnit(selectedUnit.id, {
+        conversions: [...(selectedUnit.conversions || []), { unitName: conversionTarget, factor }],
+      });
+      setUnits((current) => current.map((unit) => unit.id === updatedUnit.id ? updatedUnit : unit));
+      setConversionModalOpen(false);
+      setConversionTarget("");
+      setConversionFactor("1");
+    } catch (error) {
+      setConversionError(error.message || "The conversion could not be saved.");
+    } finally {
+      setConversionSaving(false);
     }
   };
 
@@ -555,7 +660,7 @@ function ItemsPage() {
                   onClick={() => setSelectedCategory(name)}
                 >
                   <span>{name}</span>
-                  <strong>{categoryCounts.get(name) || 0}</strong>
+                  <strong>{categoryCounts.get(name.toLowerCase()) || 0}</strong>
                   <MoreVertical size={16} />
                 </button>
               ))}
@@ -625,9 +730,115 @@ function ItemsPage() {
           </section>
         </section>
       ) : activeTab === "Units" ? (
-        <section className="item-auxiliary-page">
-          <div className="item-auxiliary-heading"><h1>{activeTab}</h1></div>
-          <p>No {activeTab.toLowerCase()} added yet.</p>
+        <section className="item-category-workspace">
+          <aside className="item-category-list-panel item-unit-list-panel">
+            <div className="item-category-toolbar">
+              <label className={`item-category-search${unitSearch ? " expanded" : ""}`}>
+                <Search size={17} />
+                <input
+                  aria-label="Search units"
+                  placeholder="Search units"
+                  value={unitSearch}
+                  onChange={(event) => setUnitSearch(event.target.value)}
+                />
+              </label>
+              <button
+                type="button"
+                className="item-category-add"
+                onClick={() => {
+                  setUnitEditorError("");
+                  setUnitEditor({ mode: "create", name: "", shortName: "" });
+                }}
+              >
+                <Plus size={16} /> Add Units
+              </button>
+            </div>
+            <div className="item-unit-list-heading">
+              <span>FULLNAME</span>
+              <span>SHORTNAME</span>
+            </div>
+            <div className="item-unit-list">
+              {visibleUnits.map((unit) => (
+                <div className={`item-unit-row${selectedUnitId === unit.id ? " selected" : ""}`} key={unit.id}>
+                  <button type="button" className="item-unit-select" onClick={() => setSelectedUnitId(unit.id)}>
+                    <span>{unit.name}</span>
+                    <span>{unit.shortName || "—"}</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="item-unit-menu-trigger"
+                    aria-label={`Actions for ${unit.name}`}
+                    aria-expanded={unitMenuId === unit.id}
+                    onClick={() => setUnitMenuId((current) => current === unit.id ? null : unit.id)}
+                  >
+                    <MoreVertical size={16} />
+                  </button>
+                  {unitMenuId === unit.id && (
+                    <div className="item-unit-menu" role="menu">
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                          setUnitEditorError("");
+                          setUnitEditor({ mode: "edit", ...unit });
+                          setUnitMenuId(null);
+                        }}
+                      >
+                        View/Edit
+                      </button>
+                      <button type="button" role="menuitem" onClick={() => removeUnit(unit)}>Delete</button>
+                    </div>
+                  )}
+                </div>
+              ))}
+              {visibleUnits.length === 0 && <p className="item-category-empty">No units found.</p>}
+            </div>
+          </aside>
+          <section className="item-category-detail-panel">
+            <header className="item-category-detail-header">
+              <div><h1>{selectedUnit?.name.toUpperCase() || "UNITS"}</h1></div>
+              <button
+                type="button"
+                className="item-category-move-button"
+                disabled={!selectedUnit || units.length < 2}
+                onClick={() => {
+                  setConversionTarget("");
+                  setConversionFactor("1");
+                  setConversionError("");
+                  setConversionModalOpen(true);
+                }}
+              >
+                Add Conversion
+              </button>
+            </header>
+            <div className="item-category-items-panel">
+              <div className="item-category-items-heading">
+                <h2>UNITS</h2>
+                <label>
+                  <Search size={16} />
+                  <input aria-label="Search conversions" placeholder="Search conversions" value={transactionQuery} onChange={(event) => setTransactionQuery(event.target.value)} />
+                </label>
+              </div>
+              <div className="item-category-table-wrap">
+                <table className="item-category-table item-unit-conversion-table">
+                  <thead><tr><th /><th>CONVERSION</th></tr></thead>
+                  <tbody>
+                    {(selectedUnit?.conversions || [])
+                      .filter((conversion) => `${conversion.unitName} ${conversion.factor}`.toLowerCase().includes(transactionQuery.toLowerCase()))
+                      .map((conversion, index) => (
+                        <tr key={`${conversion.unitName}-${index}`}>
+                          <td>{index + 1}</td>
+                          <td>1 {conversion.unitName} = {conversion.factor} {selectedUnit.name}</td>
+                        </tr>
+                      ))}
+                  </tbody>
+                </table>
+                {(!selectedUnit || selectedUnit.conversions?.length === 0) && (
+                  <p className="item-category-empty">No Rows To Show</p>
+                )}
+              </div>
+            </div>
+          </section>
         </section>
       ) : (
         <div className="item-workspace">
@@ -760,7 +971,7 @@ function ItemsPage() {
         </div>
       )}
 
-      {modalOpen && <ItemModal categories={categoryNames} onClose={() => setModalOpen(false)} onSave={saveItem} />}
+      {modalOpen && <ItemModal categories={categoryNames} units={units} onClose={() => setModalOpen(false)} onSave={saveItem} />}
       {categoryModalOpen && (
         <AddCategoryModal
           name={categoryName}
@@ -787,6 +998,36 @@ function ItemsPage() {
             if (!movingItems) setMoveItemsModalOpen(false);
           }}
           onMove={moveSelectedItems}
+        />
+      )}
+      {unitEditor && (
+        <UnitEditorOverlay
+          mode={unitEditor.mode}
+          name={unitEditor.name}
+          shortName={unitEditor.shortName || ""}
+          error={unitEditorError}
+          saving={unitSaving}
+          onNameChange={(name) => setUnitEditor((current) => ({ ...current, name }))}
+          onShortNameChange={(shortName) => setUnitEditor((current) => ({ ...current, shortName }))}
+          onClose={() => {
+            if (!unitSaving) setUnitEditor(null);
+          }}
+          onSubmit={saveUnit}
+        />
+      )}
+      {conversionModalOpen && selectedUnit && (
+        <UnitConversionModal
+          units={units.filter((unit) => unit.id !== selectedUnit.id)}
+          target={conversionTarget}
+          factor={conversionFactor}
+          error={conversionError}
+          saving={conversionSaving}
+          onTargetChange={setConversionTarget}
+          onFactorChange={setConversionFactor}
+          onClose={() => {
+            if (!conversionSaving) setConversionModalOpen(false);
+          }}
+          onSubmit={saveConversion}
         />
       )}
     </div>
@@ -851,6 +1092,63 @@ function MoveItemsModal({
           </button>
         </footer>
       </section>
+    </div>
+  );
+}
+
+function UnitEditorOverlay({
+  mode, name, shortName, error, saving, onNameChange, onShortNameChange, onClose, onSubmit,
+}) {
+  return (
+    <div className="item-unit-editor-overlay">
+      <button type="button" className="item-unit-editor-close" aria-label="Close unit editor" disabled={saving} onClick={onClose}>
+        <X size={20} />
+      </button>
+      <form className="item-unit-editor" onSubmit={onSubmit}>
+        <h1>{mode === "create" ? "Add Unit" : "View Unit"}</h1>
+        <div className="item-unit-editor-fields">
+          <label>
+            <span>UNIT NAME</span>
+            <input autoFocus required maxLength={80} value={name} onChange={(event) => onNameChange(event.target.value)} />
+          </label>
+          <label>
+            <span>SHORT NAME</span>
+            <input maxLength={20} value={shortName} onChange={(event) => onShortNameChange(event.target.value)} />
+          </label>
+        </div>
+        {error && <p role="alert">{error}</p>}
+        <button type="submit" disabled={saving}>{saving ? "Saving..." : "SAVE"}</button>
+      </form>
+    </div>
+  );
+}
+
+function UnitConversionModal({
+  units, target, factor, error, saving, onTargetChange, onFactorChange, onClose, onSubmit,
+}) {
+  return (
+    <div className="item-category-modal-backdrop" role="presentation" onMouseDown={(event) => {
+      if (event.target === event.currentTarget && !saving) onClose();
+    }}>
+      <form className="item-category-dialog" onSubmit={onSubmit} role="dialog" aria-modal="true" aria-labelledby="unit-conversion-title">
+        <header>
+          <h2 id="unit-conversion-title">Add Conversion</h2>
+          <button type="button" aria-label="Close dialog" disabled={saving} onClick={onClose}><X size={20} /></button>
+        </header>
+        <label>
+          <span>Equivalent unit</span>
+          <select required value={target} onChange={(event) => onTargetChange(event.target.value)}>
+            <option value="">Select unit</option>
+            {units.map((unit) => <option key={unit.id} value={unit.name}>{unit.name}</option>)}
+          </select>
+        </label>
+        <label>
+          <span>How many selected units equal one equivalent unit?</span>
+          <input required type="number" min="0.000001" step="any" value={factor} onChange={(event) => onFactorChange(event.target.value)} />
+        </label>
+        {error && <p role="alert">{error}</p>}
+        <button className="item-category-dialog-create" type="submit" disabled={saving}>{saving ? "Saving..." : "Save Conversion"}</button>
+      </form>
     </div>
   );
 }

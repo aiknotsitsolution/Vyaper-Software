@@ -21,6 +21,22 @@ export function createItemCategory(name, signal) {
   return apiRequest("items/categories", { method: "POST", body: { name }, signal });
 }
 
+export function listUnits(signal) {
+  return apiRequest("items/units", { signal });
+}
+
+export function createUnit(unit, signal) {
+  return apiRequest("items/units", { method: "POST", body: unit, signal });
+}
+
+export function updateUnit(id, unit, signal) {
+  return apiRequest(`items/units/${encodeURIComponent(id)}`, { method: "PATCH", body: unit, signal });
+}
+
+export function deleteUnit(id, signal) {
+  return apiRequest(`items/units/${encodeURIComponent(id)}`, { method: "DELETE", signal });
+}
+
 export function getItemImages(ids, signal) {
   const query = new URLSearchParams({ ids: ids.join(",") });
   return apiRequest(`items/images?${query}`, { signal });
