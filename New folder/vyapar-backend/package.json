@@ -9,7 +9,7 @@
   "scripts": {
     "dev": "concurrently -k -n gw,auth,biz,party,inv,sales,purch,fin,rep -c auto \"npm:dev:gateway\" \"npm:dev:auth\" \"npm:dev:business\" \"npm:dev:party\" \"npm:dev:inventory\" \"npm:dev:sales\" \"npm:dev:purchase\" \"npm:dev:finance\" \"npm:dev:report\"",
     "dev:all": "npm run dev",
-    "dev:gateway": "npm run dev -w @vyapar/gateway",
+    "dev:gateway": "node scripts/wait-for-services.mjs && npm run dev -w @vyapar/gateway",
     "dev:auth": "npm run dev -w @vyapar/auth-service",
     "dev:business": "npm run dev -w @vyapar/business-service",
     "dev:party": "npm run dev -w @vyapar/party-service",
