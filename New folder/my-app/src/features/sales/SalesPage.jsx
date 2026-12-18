@@ -1206,7 +1206,11 @@ export function AddSalePage({ kind = "sale" }) {
       const insidePicker = [...unitPickerRefs.current.values()].some((element) => element.contains(event.target));
       if (!insidePicker && !unitMenuRef.current?.contains(event.target)) setUnitDropdownIndex(null);
     };
-    const dismissUnitMenu = () => setUnitDropdownIndex(null);
+    const dismissUnitMenu = (event) => {
+      const menu = unitMenuRef.current;
+      if (menu && (menu.contains(event.target) || event.composedPath().includes(menu))) return;
+      setUnitDropdownIndex(null);
+    };
     document.addEventListener("mousedown", closeUnitMenu);
     window.addEventListener("scroll", dismissUnitMenu, true);
     window.addEventListener("resize", dismissUnitMenu);

@@ -6541,7 +6541,12 @@ button {
 
 .sale-unit-options {
   max-height: 210px;
-  overflow-y: auto;
+  overflow-y: scroll;
+  overscroll-behavior-y: contain;
+  scrollbar-color: #aab8c8 #f0f3f6;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  touch-action: pan-y;
 }
 
 .sale-unit-options button {
