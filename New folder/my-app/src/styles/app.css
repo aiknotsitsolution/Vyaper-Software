@@ -591,6 +591,12 @@ button {
   stroke-width: 1.2;
 }
 
+.chart-data-point {
+  fill: #3685ff;
+  stroke: #fff;
+  stroke-width: 1;
+}
+
 .reports-card {
   min-height: 0;
   padding: 20px;

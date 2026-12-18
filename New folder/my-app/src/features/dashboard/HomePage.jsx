@@ -60,33 +60,41 @@ function formatDayLabel(date) {
   return date.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
 }
 
-function getChartLabels(period) {
-  const { start, end } = getPeriodRange(period);
-  if (period === "This Week") {
-    return Array.from({ length: 7 }, (_, index) => {
-      const date = new Date(start.getFullYear(), start.getMonth(), start.getDate() + index);
-      return formatDayLabel(date);
-    });
-  }
+function localDateValue(date) {
+  const localDate = new Date(date.getTime() - date.getTimezoneOffset() * 60000);
+  return localDate.toISOString().slice(0, 10);
+}
 
-  if (period === "This Month" || period === "Last Month") {
-    const daysInMonth = end.getDate();
-    return Array.from({ length: 11 }, (_, index) => {
-      const day = Math.round((index * (daysInMonth - 1)) / 10) + 1;
-      return formatDayLabel(new Date(start.getFullYear(), start.getMonth(), day));
-    });
+function getChartBuckets(period, now = new Date()) {
+  const { start, end } = getPeriodRange(period, now);
+  const buckets = [];
+  const daily = period === "This Week" || period === "This Month" || period === "Last Month";
+
+  if (daily) {
+    const date = new Date(start.getFullYear(), start.getMonth(), start.getDate());
+    while (date <= end) {
+      buckets.push({ period: localDateValue(date), label: formatDayLabel(date) });
+      date.setDate(date.getDate() + 1);
+    }
+    return buckets;
   }
 
   const monthCount = period === "This Quarter" ? 3 : period === "Half Year" ? 6 : 12;
   return Array.from({ length: monthCount }, (_, index) => {
     const date = new Date(start.getFullYear(), start.getMonth() + index, 1);
-    return date.toLocaleDateString("en", { month: "short" });
+    return {
+      period: `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`,
+      label: date.toLocaleDateString("en", { month: "short" }),
+    };
   });
 }
 
-function localDateValue(date) {
-  const localDate = new Date(date.getTime() - date.getTimezoneOffset() * 60000);
-  return localDate.toISOString().slice(0, 10);
+function getChartLabelIndices(length, maximumLabels) {
+  const labelCount = Math.min(length, maximumLabels);
+  if (labelCount <= 1) return [0];
+  return Array.from({ length: labelCount }, (_, index) => (
+    Math.round(index * (length - 1) / (labelCount - 1))
+  ));
 }
 
 function formatCurrency(value) {
@@ -97,15 +105,34 @@ function formatCurrency(value) {
   }).format(Number(value) || 0);
 }
 
+function formatChartAxisValue(value) {
+  if (value >= 10_000_000) return `₹${(value / 10_000_000).toLocaleString("en-IN", { maximumFractionDigits: 1 })}Cr`;
+  if (value >= 100_000) return `₹${(value / 100_000).toLocaleString("en-IN", { maximumFractionDigits: 1 })}L`;
+  if (value >= 1_000) return `₹${(value / 1_000).toLocaleString("en-IN", { maximumFractionDigits: 1 })}K`;
+  return `₹${value.toLocaleString("en-IN", { maximumFractionDigits: 1 })}`;
+}
+
 function SalesChart({ period, trend }) {
-  const chartLabels = getChartLabels(period);
-  const values = trend.map((entry) => Number(entry.total) || 0);
-  const maximum = Math.max(1, ...values);
+  const buckets = getChartBuckets(period);
+  const valuesByPeriod = new Map(trend.map((entry) => [entry.period, Number(entry.total) || 0]));
+  const values = buckets.map(({ period: bucketPeriod }) => valuesByPeriod.get(bucketPeriod) || 0);
+  const rawMaximum = Math.max(0, ...values);
+  const roughStep = rawMaximum > 0 ? rawMaximum / 5 : 0.2;
+  const magnitude = 10 ** Math.floor(Math.log10(roughStep));
+  const normalizedStep = roughStep / magnitude;
+  const step = (normalizedStep <= 1 ? 1 : normalizedStep <= 2 ? 2 : normalizedStep <= 5 ? 5 : 10) * magnitude;
+  const axisMaximum = step * 5;
+  const chartTop = 24;
+  const chartBottom = 239;
+  const xForIndex = (index) => values.length < 2 ? 391 : 30 + (index * 722) / (values.length - 1);
+  const yForValue = (value) => chartBottom - (value / axisMaximum) * (chartBottom - chartTop);
   const points = values.map((value, index) => {
-    const x = values.length < 2 ? 391 : 30 + (index * 722) / (values.length - 1);
-    const y = 239 - (value / maximum) * 190;
-    return `${x},${y}`;
+    return `${xForIndex(index)},${yForValue(value)}`;
   }).join(" ");
+  const labelLimit = period === "This Week" ? 7
+    : period === "This Month" || period === "Last Month" ? 11
+      : buckets.length;
+  const labelIndices = getChartLabelIndices(buckets.length, labelLimit);
 
   return (
     <svg
@@ -113,31 +140,47 @@ function SalesChart({ period, trend }) {
       viewBox="0 0 760 280"
       preserveAspectRatio="none"
       role="img"
-      aria-label={`Sales chart for ${period}; currently showing no sales`}
+      aria-label={`Sales chart for ${period}`}
     >
-      {[24, 67, 110, 153, 196, 239].map((y, index) => (
-        <g key={y}>
-          <text x="0" y={y + 4} className="chart-y-label">
-            {(1 - index * 0.2).toFixed(index === 0 || index === 5 ? 0 : 1)}
-          </text>
-          <line x1="30" x2="752" y1={y} y2={y} className="chart-grid-line" />
-        </g>
-      ))}
-      <line x1="30" x2="30" y1="24" y2="239" className="chart-axis-line" />
-      {points
-        ? <polyline points={points} className="chart-sales-line" fill="none" />
-        : <line x1="30" x2="752" y1="239" y2="239" className="chart-sales-line" />}
-      {chartLabels.map((label, index) => (
-        <text
-          key={label}
-          x={30 + (index * 722) / (chartLabels.length - 1)}
-          y="261"
-          textAnchor={index === 0 ? "start" : index === chartLabels.length - 1 ? "end" : "middle"}
-          className="chart-x-label"
+      {Array.from({ length: 6 }, (_, index) => {
+        const value = axisMaximum * (1 - index / 5);
+        const y = chartTop + (index * (chartBottom - chartTop)) / 5;
+        return (
+          <g key={index}>
+            <text x="0" y={y + 4} className="chart-y-label">
+              {formatChartAxisValue(value)}
+            </text>
+            <line x1="30" x2="752" y1={y} y2={y} className="chart-grid-line" />
+          </g>
+        );
+      })}
+      <line x1="30" x2="30" y1={chartTop} y2={chartBottom} className="chart-axis-line" />
+      <polyline points={points} className="chart-sales-line" fill="none" />
+      {values.map((value, index) => (
+        <circle
+          key={buckets[index].period}
+          cx={xForIndex(index)}
+          cy={yForValue(value)}
+          r="2.5"
+          className="chart-data-point"
         >
-          {label}
-        </text>
+          <title>{`${buckets[index].label}: ${formatCurrency(value)}`}</title>
+        </circle>
       ))}
+      {labelIndices.map((index, labelIndex) => {
+        const anchor = labelIndex === 0 ? "start" : labelIndex === labelIndices.length - 1 ? "end" : "middle";
+        return (
+          <text
+            key={buckets[index].period}
+            x={xForIndex(index)}
+            y="261"
+            textAnchor={anchor}
+            className="chart-x-label"
+          >
+            {buckets[index].label}
+          </text>
+        );
+      })}
     </svg>
   );
 }
