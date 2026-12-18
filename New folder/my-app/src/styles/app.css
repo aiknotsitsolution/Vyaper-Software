@@ -6457,6 +6457,232 @@ button {
   min-width: 55px;
 }
 
+.sale-unit-picker {
+  min-width: 58px;
+}
+
+.sale-unit-trigger {
+  display: flex;
+  width: 100%;
+  min-width: 58px;
+  height: 32px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  color: #333d4b;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.sale-unit-trigger span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sale-unit-menu {
+  position: fixed;
+  z-index: 120;
+  max-height: 300px;
+  overflow: hidden;
+  border: 1px solid #dfe3e8;
+  border-radius: 5px;
+  background: #fff;
+  box-shadow: 0 3px 10px rgb(34 49 69 / 22%);
+  color: #46546b;
+  font-size: 13px;
+}
+
+.sale-unit-search {
+  display: flex;
+  height: 48px;
+  align-items: center;
+  gap: 9px;
+  border-bottom: 1px solid #edf0f3;
+  padding: 0 11px;
+  color: #9aa4b2;
+}
+
+.sale-unit-search input {
+  width: 100%;
+  min-width: 0;
+  height: 36px;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: #46546b;
+  font: inherit;
+}
+
+.sale-unit-add,
+.sale-unit-options button {
+  display: flex;
+  width: 100%;
+  min-height: 38px;
+  align-items: center;
+  gap: 9px;
+  border: 0;
+  background: #fff;
+  padding: 0 11px;
+  color: #176eb6;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.sale-unit-add {
+  border-bottom: 1px solid #edf0f3;
+  font-weight: 600;
+}
+
+.sale-unit-options {
+  max-height: 210px;
+  overflow-y: auto;
+}
+
+.sale-unit-options button {
+  color: #39475d;
+}
+
+.sale-unit-options button:hover,
+.sale-unit-options button[aria-selected="true"] {
+  background: #eef6ff;
+}
+
+.sale-unit-options p,
+.sale-unit-error {
+  margin: 0;
+  padding: 11px;
+  color: #8290a2;
+  font-size: 12px;
+}
+
+.sale-unit-error {
+  color: #b42335;
+}
+
+.sale-unit-modal-backdrop {
+  position: fixed;
+  z-index: 130;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgb(0 0 0 / 48%);
+  padding: 16px;
+}
+
+.sale-unit-modal {
+  width: min(380px, 100%);
+  border-radius: 4px;
+  background: #fff;
+  padding: 20px 24px 16px;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 24%);
+}
+
+.sale-unit-modal header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 25px;
+}
+
+.sale-unit-modal h2 {
+  margin: 0;
+  color: #292f38;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.sale-unit-modal header button {
+  display: grid;
+  width: 28px;
+  height: 28px;
+  place-items: center;
+  border: 0;
+  background: transparent;
+  color: #313842;
+  cursor: pointer;
+}
+
+.sale-unit-modal .sale-unit-modal-name {
+  position: relative;
+  display: block;
+  margin-bottom: 14px;
+  border: 1px solid #1687f5;
+  border-radius: 4px;
+  padding: 11px 12px 8px;
+}
+
+.sale-unit-modal-name span {
+  position: absolute;
+  top: -7px;
+  left: 9px;
+  background: #fff;
+  padding: 0 3px;
+  color: #1687f5;
+  font-size: 11px;
+}
+
+.sale-unit-modal-name input,
+.sale-unit-modal > input {
+  width: 100%;
+  height: 30px;
+  border: 0;
+  outline-color: #1687f5;
+  background: transparent;
+  color: #39475d;
+  font: inherit;
+}
+
+.sale-unit-modal > input {
+  height: 48px;
+  margin-bottom: 10px;
+  border: 1px solid #d0d4da;
+  border-radius: 4px;
+  padding: 0 12px;
+}
+
+.sale-unit-modal > p {
+  margin: 0 0 10px;
+  color: #b42335;
+  font-size: 12px;
+}
+
+.sale-unit-modal footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+}
+
+.sale-unit-modal footer button {
+  min-width: 108px;
+  height: 40px;
+  border: 1px solid #d0d4da;
+  border-radius: 4px;
+  background: #fff;
+  color: #39475d;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.sale-unit-modal footer button[type="submit"] {
+  border-color: #1268b5;
+  background: #1268b5;
+  box-shadow: 0 2px 4px rgb(0 0 0 / 18%);
+  color: #fff;
+}
+
+.sale-unit-modal footer button:disabled,
+.sale-unit-modal header button:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+
 .sale-entry-table .sale-row-actions {
   width: 70px;
 }
