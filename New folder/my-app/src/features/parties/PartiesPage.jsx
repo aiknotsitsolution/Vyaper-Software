@@ -16,7 +16,7 @@ import {
   Settings,
   X,
 } from "lucide-react";
-import { createParty, listParties } from "./partiesApi";
+import { createParty, listParties, updateParty as updatePartyRequest } from "./partiesApi";
 import { listSalesDocuments } from "@/features/sales/salesApi";
 import { listPurchaseDocuments } from "@/features/purchases/purchasesApi";
 import { getItemImages } from "@/features/items/itemsApi";
@@ -44,6 +44,7 @@ const emptyParty = {
   creditLimitUnlimited: true,
   openingBalance: "",
   balanceAsOf: "",
+  balanceType: "toCollect",
   creditPeriod: "",
   additionalFields: [
     { enabled: false, name: "", type: "Text" },
@@ -52,6 +53,48 @@ const emptyParty = {
     { enabled: false, name: "", type: "Date" },
   ],
 };
+
+function partyFormValues(source) {
+  const savedFields = Array.isArray(source.additionalFields) ? source.additionalFields : [];
+  const additionalFields = Array.from(
+    { length: Math.max(emptyParty.additionalFields.length, savedFields.length) },
+    (_, index) => {
+      const defaults = emptyParty.additionalFields[index] || { enabled: false, name: "", type: "Text", value: "" };
+      const saved = savedFields[index];
+      return {
+        ...defaults,
+        ...saved,
+        enabled: Boolean(saved) || defaults.enabled,
+        name: saved?.name || defaults.name,
+        value: saved?.value || "",
+      };
+    },
+  );
+
+  return {
+    ...emptyParty,
+    ...source,
+    creditLimit: source.creditLimit == null ? "" : String(source.creditLimit),
+    openingBalance: source.openingBalance == null ? "" : String(source.openingBalance),
+    balanceAsOf: source.balanceAsOf ? String(source.balanceAsOf).slice(0, 10) : "",
+    balanceType: source.balanceType || "toCollect",
+    additionalFields,
+  };
+}
+
+function partyPayloadFromForm(party) {
+  const values = Object.fromEntries(
+    Object.keys(emptyParty)
+      .filter((key) => key !== "additionalFields")
+      .map((key) => [key, party[key]]),
+  );
+  return {
+    ...values,
+    additionalFields: party.additionalFields
+      .filter((field) => field.enabled && field.name.trim())
+      .map(({ name, value }) => ({ name: name.trim(), value: value || "" })),
+  };
+}
 
 const transactionColumns = [
   { key: "type", label: "Type", inputType: "search" },
@@ -62,8 +105,9 @@ const transactionColumns = [
   { key: "balance", label: "Balance", inputType: "number" },
 ];
 
-export function PartyModal({ onClose, onSave, error = "" }) {
-  const [party, setParty] = useState(emptyParty);
+export function PartyModal({ initialParty = null, onClose, onSave, error = "" }) {
+  const isEditing = Boolean(initialParty);
+  const [party, setParty] = useState(() => initialParty ? partyFormValues(initialParty) : emptyParty);
   const [activeTab, setActiveTab] = useState("GST & Address");
   const [showShippingAddress, setShowShippingAddress] = useState(false);
   const [showDetailedAddress, setShowDetailedAddress] = useState(false);
@@ -120,7 +164,7 @@ export function PartyModal({ onClose, onSave, error = "" }) {
         aria-labelledby="party-modal-title"
       >
         <header className="party-modal-header">
-          <h2 id="party-modal-title">Add Party</h2>
+          <h2 id="party-modal-title">{isEditing ? "Edit Party" : "Add Party"}</h2>
           <button type="button" aria-label="Party settings">
             <Settings size={20} />
           </button>
@@ -368,17 +412,19 @@ export function PartyModal({ onClose, onSave, error = "" }) {
           {activeTab === "GST & Address" && (
             <div className="party-inline-actions">
               <button type="button" onClick={onClose}>Cancel</button>
-              <button type="button" onClick={() => submit()}>Save</button>
+              <button type="button" onClick={() => submit()}>{isEditing ? "Update" : "Save"}</button>
             </div>
           )}
         </form>
 
         <footer className="party-modal-footer">
-          <button className="party-save-new" type="button" onClick={() => submit(true)}>
-            Save &amp; New
-          </button>
+          {!isEditing && (
+            <button className="party-save-new" type="button" onClick={() => submit(true)}>
+              Save &amp; New
+            </button>
+          )}
           <button className="party-save" type="button" onClick={() => submit()}>
-            Save
+            {isEditing ? "Update" : "Save"}
           </button>
         </footer>
       </section>
@@ -397,6 +443,7 @@ function PartiesPage() {
   const [openColumnFilter, setOpenColumnFilter] = useState(null);
   const [transactionState, setTransactionState] = useState({ partyId: null, rows: [], loading: false, error: "" });
   const [isAddPartyOpen, setIsAddPartyOpen] = useState(false);
+  const [editingParty, setEditingParty] = useState(null);
   const [partyModalError, setPartyModalError] = useState("");
 
   useEffect(() => {
@@ -503,12 +550,7 @@ function PartiesPage() {
 
   const saveParty = async (party, keepOpen) => {
     try {
-      const payload = {
-        ...party,
-        additionalFields: party.additionalFields
-          .filter((field) => field.enabled && field.name.trim())
-          .map(({ name }) => ({ name: name.trim(), value: "" })),
-      };
+      const payload = partyPayloadFromForm(party);
       const savedParty = await createParty(payload);
       const newParty = {
         ...savedParty,
@@ -530,6 +572,38 @@ function PartiesPage() {
     }
   };
 
+  const saveEditedParty = async (party) => {
+    if (!editingParty?.id) {
+      setPartyModalError("Select a party to update.");
+      return false;
+    }
+
+    try {
+      const updatedParty = await updatePartyRequest(editingParty.id, partyPayloadFromForm(party));
+      setPartyState((previous) => ({
+        ...previous,
+        parties: previous.parties.map((current) => (
+          String(current.id) === String(editingParty.id)
+            ? {
+              ...current,
+              ...updatedParty,
+              amount: Number(updatedParty.balance ?? current.balance ?? 0).toFixed(2),
+              transactions: current.transactions || [],
+            }
+            : current
+        )),
+        selectedId: updatedParty.id,
+        storageError: "",
+      }));
+      setPartyModalError("");
+      setEditingParty(null);
+      return true;
+    } catch (saveError) {
+      setPartyModalError(saveError.message);
+      return false;
+    }
+  };
+
   return (
     <div className="parties-page">
       <header className="parties-page-header">
@@ -537,7 +611,7 @@ function PartiesPage() {
           Parties <ChevronDown size={17} />
         </button>
         <div className="parties-header-actions">
-          <button className="add-party-button" onClick={() => { setPartyModalError(""); setIsAddPartyOpen(true); }}>
+          <button className="add-party-button" onClick={() => { setPartyModalError(""); setEditingParty(null); setIsAddPartyOpen(true); }}>
             <Plus size={17} /> Add Party
           </button>
           <button className="party-header-icon" aria-label="Party settings"><Settings size={19} /></button>
@@ -611,7 +685,19 @@ function PartiesPage() {
           <header className="party-profile-header">
             <div className="party-profile-name">
               <h1>{selectedParty?.name || "Select a party"}</h1>
-              {selectedParty && <button aria-label="Edit party"><Pencil size={16} /></button>}
+              {selectedParty && (
+                <button
+                  type="button"
+                  aria-label="Edit party"
+                  onClick={() => {
+                    setPartyModalError("");
+                    setIsAddPartyOpen(false);
+                    setEditingParty(selectedParty);
+                  }}
+                >
+                  <Pencil size={16} />
+                </button>
+              )}
             </div>
             <div className="party-profile-actions">
               <button className="party-chat-action" aria-label="Send message"><MessageCircle size={16} /></button>
@@ -745,10 +831,15 @@ function PartiesPage() {
         </section>
       </div>
 
-      {isAddPartyOpen && (
+      {(isAddPartyOpen || editingParty) && (
         <PartyModal
-          onClose={() => setIsAddPartyOpen(false)}
-          onSave={saveParty}
+          key={editingParty ? `edit-${editingParty.id}` : "add-party"}
+          initialParty={editingParty}
+          onClose={() => {
+            setIsAddPartyOpen(false);
+            setEditingParty(null);
+          }}
+          onSave={editingParty ? saveEditedParty : saveParty}
           error={partyModalError}
         />
       )}
