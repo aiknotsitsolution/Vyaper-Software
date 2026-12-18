@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import {
   CalendarDays,
   ChevronDown,
@@ -105,7 +106,22 @@ const transactionColumns = [
   { key: "balance", label: "Balance", inputType: "number" },
 ];
 
-export function PartyModal({ initialParty = null, onClose, onSave, error = "" }) {
+function createDefaultPartySettings() {
+  return {
+    partyGrouping: false,
+    shippingAddress: false,
+    managePartyStatus: false,
+    paymentReminder: true,
+    reminderDays: "1",
+    additionalFields: Array.from({ length: 4 }, () => ({
+      enabled: false,
+      name: "",
+      showInPrint: true,
+    })),
+  };
+}
+
+export function PartyModal({ initialParty = null, onClose, onSave, onOpenSettings, error = "" }) {
   const isEditing = Boolean(initialParty);
   const [party, setParty] = useState(() => initialParty ? partyFormValues(initialParty) : emptyParty);
   const [activeTab, setActiveTab] = useState("GST & Address");
@@ -165,7 +181,7 @@ export function PartyModal({ initialParty = null, onClose, onSave, error = "" })
       >
         <header className="party-modal-header">
           <h2 id="party-modal-title">{isEditing ? "Edit Party" : "Add Party"}</h2>
-          <button type="button" aria-label="Party settings">
+          <button type="button" aria-label="Party settings" onClick={onOpenSettings}>
             <Settings size={20} />
           </button>
           <button type="button" aria-label="Close dialog" onClick={onClose}>
@@ -432,6 +448,106 @@ export function PartyModal({ initialParty = null, onClose, onSave, error = "" })
   );
 }
 
+function PartySettingsPanel({ settings, onSettingChange, onFieldChange, onClose }) {
+  const generalSettings = [
+    ["partyGrouping", "Party Grouping"],
+    ["shippingAddress", "Shipping Address"],
+    ["managePartyStatus", "Manage Party Status"],
+    ["paymentReminder", "Enable Payment Reminder"],
+  ];
+
+  return createPortal(
+    <div
+      className="party-settings-backdrop"
+      role="presentation"
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget) onClose();
+      }}
+    >
+      <aside
+        className="party-settings-panel"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="party-settings-title"
+      >
+        <header className="party-settings-header">
+          <h2 id="party-settings-title">Party Settings</h2>
+          <button type="button" aria-label="Close party settings" onClick={onClose}>
+            <X size={19} />
+          </button>
+        </header>
+        <div className="party-settings-content">
+          <section className="party-settings-section">
+            <h3>General</h3>
+            {generalSettings.map(([key, label]) => (
+              <label className="party-settings-checkbox" key={key}>
+                <input
+                  type="checkbox"
+                  checked={settings[key]}
+                  onChange={(event) => onSettingChange(key, event.target.checked)}
+                />
+                <span>{label}</span>
+                <Info size={14} aria-hidden="true" />
+              </label>
+            ))}
+            {settings.paymentReminder && (
+              <label className="party-reminder-days">
+                <span>Remind me for payment due in <Info size={13} aria-hidden="true" /></span>
+                <div>
+                  <input
+                    type="number"
+                    min="0"
+                    value={settings.reminderDays}
+                    onChange={(event) => onSettingChange("reminderDays", event.target.value)}
+                    aria-label="Payment reminder days"
+                  />
+                  <span>(Days)</span>
+                </div>
+              </label>
+            )}
+          </section>
+          <section className="party-settings-section party-settings-additional">
+            <h3>Additional fields <Info size={14} aria-hidden="true" /></h3>
+            {settings.additionalFields.map((field, index) => (
+              <div className="party-settings-field" key={`party-setting-field-${index + 1}`}>
+                <label className="party-settings-checkbox">
+                  <input
+                    type="checkbox"
+                    checked={field.enabled}
+                    onChange={(event) => onFieldChange(index, "enabled", event.target.checked)}
+                  />
+                  <span>Additional Field {index + 1}</span>
+                </label>
+                <input
+                  type="text"
+                  value={field.name}
+                  onChange={(event) => onFieldChange(index, "name", event.target.value)}
+                  placeholder="Enter Field Name"
+                  aria-label={`Additional field ${index + 1} name`}
+                />
+                <label className="party-settings-print">
+                  <span>Show In Print</span>
+                  <input
+                    type="checkbox"
+                    checked={field.showInPrint}
+                    onChange={(event) => onFieldChange(index, "showInPrint", event.target.checked)}
+                    aria-label={`Show additional field ${index + 1} in print`}
+                  />
+                </label>
+              </div>
+            ))}
+          </section>
+        </div>
+        <footer className="party-settings-footer">
+          <Settings size={16} />
+          <span>More Settings</span>
+        </footer>
+      </aside>
+    </div>,
+    document.body,
+  );
+}
+
 function PartiesPage() {
   const [partyState, setPartyState] = useState({ parties: [], selectedId: null, storageError: "" });
   const { parties, selectedId, storageError: partyStorageError } = partyState;
@@ -445,6 +561,8 @@ function PartiesPage() {
   const [isAddPartyOpen, setIsAddPartyOpen] = useState(false);
   const [editingParty, setEditingParty] = useState(null);
   const [partyModalError, setPartyModalError] = useState("");
+  const [isPartySettingsOpen, setIsPartySettingsOpen] = useState(false);
+  const [partySettings, setPartySettings] = useState(createDefaultPartySettings);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -614,7 +732,15 @@ function PartiesPage() {
           <button className="add-party-button" onClick={() => { setPartyModalError(""); setEditingParty(null); setIsAddPartyOpen(true); }}>
             <Plus size={17} /> Add Party
           </button>
-          <button className="party-header-icon" aria-label="Party settings"><Settings size={19} /></button>
+          <button
+            type="button"
+            className="party-header-icon"
+            aria-label="Party settings"
+            aria-expanded={isPartySettingsOpen}
+            onClick={() => setIsPartySettingsOpen(true)}
+          >
+            <Settings size={19} />
+          </button>
           <button className="party-header-icon" aria-label="More party actions"><MoreVertical size={19} /></button>
         </div>
       </header>
@@ -840,7 +966,25 @@ function PartiesPage() {
             setEditingParty(null);
           }}
           onSave={editingParty ? saveEditedParty : saveParty}
+          onOpenSettings={() => setIsPartySettingsOpen(true)}
           error={partyModalError}
+        />
+      )}
+      {isPartySettingsOpen && (
+        <PartySettingsPanel
+          settings={partySettings}
+          onSettingChange={(key, value) => {
+            setPartySettings((current) => ({ ...current, [key]: value }));
+          }}
+          onFieldChange={(index, key, value) => {
+            setPartySettings((current) => ({
+              ...current,
+              additionalFields: current.additionalFields.map((field, fieldIndex) => (
+                fieldIndex === index ? { ...field, [key]: value } : field
+              )),
+            }));
+          }}
+          onClose={() => setIsPartySettingsOpen(false)}
         />
       )}
     </div>

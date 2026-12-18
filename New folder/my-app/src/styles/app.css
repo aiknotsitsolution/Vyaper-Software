@@ -3226,6 +3226,212 @@ button {
   color: #64748b;
 }
 
+.party-settings-backdrop {
+  position: fixed;
+  z-index: 1000;
+  inset: 0;
+  background: rgb(0 0 0 / 42%);
+}
+
+.party-settings-panel {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: flex;
+  width: min(376px, 100%);
+  height: 100%;
+  flex-direction: column;
+  background: #fff;
+  box-shadow: -4px 0 18px rgb(25 36 53 / 16%);
+  color: #3b4658;
+}
+
+.party-settings-header {
+  display: flex;
+  min-height: 48px;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid #e8ebf0;
+  padding: 0 16px;
+}
+
+.party-settings-header h2 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.party-settings-header button {
+  display: grid;
+  width: 28px;
+  height: 32px;
+  place-items: center;
+  border: 0;
+  background: transparent;
+  color: #7d8798;
+  cursor: pointer;
+}
+
+.party-settings-content {
+  flex: 1;
+  overflow-y: auto;
+  padding: 10px 14px 16px;
+}
+
+.party-settings-section h3 {
+  display: flex;
+  min-height: 36px;
+  align-items: center;
+  gap: 5px;
+  border-radius: 6px;
+  background: #f5f6f8;
+  margin: 0 0 8px;
+  padding: 0 11px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.party-settings-section h3 svg,
+.party-settings-checkbox svg,
+.party-reminder-days svg {
+  color: #8490a2;
+}
+
+.party-settings-checkbox {
+  display: flex;
+  min-height: 50px;
+  align-items: center;
+  gap: 10px;
+  padding: 0 7px;
+  font-size: 13px;
+}
+
+.party-settings-checkbox input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: #1687f5;
+}
+
+.party-settings-checkbox span {
+  flex: 0 1 auto;
+}
+
+.party-reminder-days {
+  display: grid;
+  gap: 8px;
+  padding: 0 8px 18px 38px;
+  color: #7b879a;
+  font-size: 11px;
+}
+
+.party-reminder-days > span {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.party-reminder-days > div {
+  display: flex;
+  height: 36px;
+  align-items: center;
+  justify-content: space-between;
+  border: 1px solid #dfe4eb;
+  border-radius: 6px;
+  padding: 0 10px;
+  font-size: 12px;
+}
+
+.party-reminder-days input {
+  width: 60px;
+  border: 0;
+  outline: 0;
+  color: #39475d;
+  font: inherit;
+}
+
+.party-settings-additional {
+  padding-top: 4px;
+}
+
+.party-settings-field {
+  padding: 2px 6px 10px;
+}
+
+.party-settings-field > .party-settings-checkbox {
+  min-height: 34px;
+  padding: 0;
+  color: #7b879a;
+  font-size: 12px;
+}
+
+.party-settings-field > input {
+  width: 100%;
+  height: 38px;
+  border: 1px solid #dfe4eb;
+  border-radius: 6px;
+  padding: 0 11px;
+  color: #39475d;
+  font: inherit;
+}
+
+.party-settings-field > input::placeholder {
+  color: #aab4c3;
+}
+
+.party-settings-print {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  padding-top: 7px;
+  color: #7b879a;
+  font-size: 10px;
+}
+
+.party-settings-print input {
+  position: relative;
+  width: 25px;
+  height: 14px;
+  appearance: none;
+  border: 0;
+  border-radius: 8px;
+  background: #cbd3df;
+  cursor: pointer;
+}
+
+.party-settings-print input::before {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #fff;
+  content: "";
+  transition: transform 120ms ease;
+}
+
+.party-settings-print input:checked {
+  background: #1687f5;
+}
+
+.party-settings-print input:checked::before {
+  transform: translateX(11px);
+}
+
+.party-settings-footer {
+  display: flex;
+  min-height: 48px;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  border-top: 1px solid #e8ebf0;
+  color: #525f73;
+  font-size: 12px;
+  font-weight: 600;
+}
+
 .parties-workspace {
   display: grid;
   min-height: 0;
