@@ -4,6 +4,21 @@ process.env.NODE_ENV = "test";
 const { createApp } = await import("@myapp/shared");
 const { serviceConfig } = await import("../config/index.js");
 const { workspaceRoutes } = await import("../routes/index.js");
+const { workspaceSchema } = await import("../controller/workspaceController.js");
+
+test("workspace schema accepts the business profile form payload", () => {
+  const logoUrl = "x".repeat(580_000);
+  const parsed = workspaceSchema.partial().parse({
+    email: "",
+    businessType: "Retailer",
+    logoUrl,
+    signatureUrl: logoUrl,
+  });
+  assert.equal(parsed.email, "");
+  assert.equal(parsed.businessType, "Retailer");
+  assert.equal(parsed.logoUrl.length, 580_000);
+  assert.equal(parsed.signatureUrl.length, 580_000);
+});
 
 test("workspace-service: /health, auth guard, internal guard", async () => {
   const app = createApp({ name: serviceConfig.name, routes: (a) => a.use(serviceConfig.mount, workspaceRoutes()) });

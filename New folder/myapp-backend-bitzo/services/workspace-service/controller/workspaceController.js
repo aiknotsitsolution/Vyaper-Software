@@ -8,11 +8,17 @@ import { requireMembership } from "../services/membershipService.js";
 
 const memberOf = (req) => requireMembership(req.params.id, req.user.id);
 
-const createSchema = z.object({
+const optionalEmail = z.preprocess(
+  (value) => typeof value === "string" && value.trim() === "" ? "" : value,
+  z.union([z.literal(""), email]).optional(),
+);
+
+export const workspaceSchema = z.object({
   name: reqText("Workspace name", 120),
   currency: text(3),
   address: z.union([text(300), z.record(z.string(), z.unknown())]).optional(),
-  phone: text(20), email: email.optional(), gstin: text(20), category: text(80), logoUrl: text(1000),
+  phone: text(20), email: optionalEmail, gstin: text(20), businessType: text(80), category: text(80),
+  logoUrl: text(580_000), signatureUrl: text(580_000),
   financialYearStart: z.coerce.date().optional(),
   settings: z.record(z.string(), z.unknown()).optional(),
 });
@@ -26,7 +32,7 @@ export const listMine = asyncHandler(async (req, res) => {
 });
 
 export const create = asyncHandler(async (req, res) => {
-  const data = createSchema.parse(req.body);
+  const data = workspaceSchema.parse(req.body);
   const workspace = await Workspace.create({ ...data, ownerId: req.user.id });
   await Membership.create({ workspaceId: workspace._id, userId: req.user.id, role: "owner" });
   res.status(201).json({ ...workspace.toJSON(), role: "owner" });
@@ -42,7 +48,7 @@ export const getOne = asyncHandler(async (req, res) => {
 export const update = asyncHandler(async (req, res) => {
   const membership = await memberOf(req);
   if (!["owner", "admin"].includes(membership.role)) throw forbidden();
-  const data = createSchema.partial().parse(req.body);
+  const data = workspaceSchema.partial().parse(req.body);
   const workspace = await Workspace.findByIdAndUpdate(req.params.id, data, { new: true, omitUndefined: true });
   res.json(workspace.toJSON());
 });
