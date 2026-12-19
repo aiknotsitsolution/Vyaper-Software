@@ -1,0 +1,81 @@
+import mongoose from "mongoose";
+import { z } from "zod";
+import {
+  asyncHandler, badRequest, config, conflict, email, forbidden, internalRequest, notFound, reqText, text,
+} from "@myapp/shared";
+import { Membership, ROLES, Workspace } from "../models/index.js";
+import { requireMembership } from "../services/membershipService.js";
+
+const memberOf = (req) => requireMembership(req.params.id, req.user.id);
+
+const createSchema = z.object({
+  name: reqText("Workspace name", 120),
+  currency: text(3),
+  address: z.union([text(300), z.record(z.string(), z.unknown())]).optional(),
+  phone: text(20), email: email.optional(), gstin: text(20), category: text(80), logoUrl: text(1000),
+  financialYearStart: z.coerce.date().optional(),
+  settings: z.record(z.string(), z.unknown()).optional(),
+});
+const memberSchema = z.object({ email, role: z.enum(ROLES.filter((r) => r !== "owner")).default("staff") });
+
+export const listMine = asyncHandler(async (req, res) => {
+  const memberships = await Membership.find({ userId: req.user.id });
+  const workspaces = await Workspace.find({ _id: { $in: memberships.map((m) => m.workspaceId) } }).sort("name");
+  const roles = new Map(memberships.map((m) => [String(m.workspaceId), m.role]));
+  res.json(workspaces.map((w) => ({ ...w.toJSON(), role: roles.get(String(w._id)) })));
+});
+
+export const create = asyncHandler(async (req, res) => {
+  const data = createSchema.parse(req.body);
+  const workspace = await Workspace.create({ ...data, ownerId: req.user.id });
+  await Membership.create({ workspaceId: workspace._id, userId: req.user.id, role: "owner" });
+  res.status(201).json({ ...workspace.toJSON(), role: "owner" });
+});
+
+export const getOne = asyncHandler(async (req, res) => {
+  const membership = await memberOf(req);
+  const workspace = await Workspace.findById(req.params.id);
+  if (!workspace) throw notFound();
+  res.json({ ...workspace.toJSON(), role: membership.role });
+});
+
+export const update = asyncHandler(async (req, res) => {
+  const membership = await memberOf(req);
+  if (!["owner", "admin"].includes(membership.role)) throw forbidden();
+  const data = createSchema.partial().parse(req.body);
+  const workspace = await Workspace.findByIdAndUpdate(req.params.id, data, { new: true, omitUndefined: true });
+  res.json(workspace.toJSON());
+});
+
+export const listMembers = asyncHandler(async (req, res) => {
+  await memberOf(req);
+  res.json(await Membership.find({ workspaceId: req.params.id }));
+});
+
+export const addMember = asyncHandler(async (req, res) => {
+  const membership = await memberOf(req);
+  if (!["owner", "admin"].includes(membership.role)) throw forbidden();
+  const data = memberSchema.parse(req.body);
+  const user = await internalRequest(config.urls.auth, `/auth/internal/user-by-email?email=${encodeURIComponent(data.email)}`);
+  if (await Membership.exists({ workspaceId: req.params.id, userId: user.id })) throw conflict("This user is already a member.");
+  res.status(201).json(await Membership.create({ workspaceId: req.params.id, userId: user.id, role: data.role }));
+});
+
+export const removeMember = asyncHandler(async (req, res) => {
+  const membership = await memberOf(req);
+  if (!["owner", "admin"].includes(membership.role)) throw forbidden();
+  const target = await Membership.findOne({ workspaceId: req.params.id, userId: req.params.userId });
+  if (!target) throw notFound();
+  if (target.role === "owner") throw badRequest("The owner cannot be removed.");
+  await target.deleteOne();
+  res.status(204).end();
+});
+
+// ---------- internal ----------
+export const internalMembership = asyncHandler(async (req, res) => {
+  const { userId, workspaceId } = req.query;
+  if (!mongoose.isValidObjectId(userId) || !mongoose.isValidObjectId(workspaceId)) throw badRequest("userId and workspaceId are required.");
+  const membership = await Membership.findOne({ userId, workspaceId });
+  if (!membership) throw notFound("Not a member.");
+  res.json({ role: membership.role });
+});

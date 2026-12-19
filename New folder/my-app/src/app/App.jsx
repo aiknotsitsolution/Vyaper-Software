@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { Route, Routes, useLocation, useNavigate } from "react-router-dom";
+import { Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import LoginModal from "@/features/auth/LoginModal";
 import { getSession } from "@/features/auth/authApi";
 import { clearAccessToken, readAccessToken, saveAccessToken } from "@/features/auth/authStorage";
@@ -131,7 +131,6 @@ export default function App() {
       )}
       {authStatus === "authenticated" && (
         <>
-          <BusinessSetupRedirect businesses={businesses} />
           <Suspense fallback={null}>
             <ToastNotifications />
           </Suspense>
@@ -147,6 +146,7 @@ export default function App() {
                   } />
                   
                 </Route>
+                {businesses.length > 0 ? (
                 <Route element={<DashboardLayout />}>
                   <Route path="settings" element={<SettingsRoute />} />
                   <Route path="edit-profile" element={<BusinessProfilePage token={accessToken} />} />
@@ -195,25 +195,15 @@ export default function App() {
                   <Route path="payment-in" element={<PaymentInPage />} />
                   <Route path="*" element={<NotFoundPage />} />
                 </Route>
+                ) : (
+                  <Route path="*" element={<Navigate to="/set-up-my-business" replace />} />
+                )}
             </Routes>
           </Suspense>
         </>
       )}
     </>
   );
-}
-
-function BusinessSetupRedirect({ businesses }) {
-  const location = useLocation();
-  const navigate = useNavigate();
-
-  useEffect(() => {
-    if (businesses.length === 0 && location.pathname !== "/set-up-my-business") {
-      navigate("/set-up-my-business", { replace: true });
-    }
-  }, [businesses.length, location.pathname, navigate]);
-
-  return null;
 }
 
 function AuthStatusScreen({ message, onRetry }) {

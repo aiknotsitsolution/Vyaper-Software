@@ -1,0 +1,25 @@
+import express from "express";
+import { requireAuth } from "../middlewares/isAuthenticated.js";
+import { requireInternal } from "../middlewares/requireInternal.js";
+import {
+  addMember, create, getOne, internalMembership, listMembers, listMine, removeMember, update,
+} from "../controller/workspaceController.js";
+
+export function workspaceRoutes() {
+  const router = express.Router();
+  const internal = express.Router();
+  router.use("/internal", internal);
+
+  internal.use(requireInternal);
+  internal.get("/membership", internalMembership);
+
+  router.use(requireAuth);
+  router.get("/", listMine);
+  router.post("/", create);
+  router.get("/:id", getOne);
+  router.patch("/:id", update);
+  router.get("/:id/members", listMembers);
+  router.post("/:id/members", addMember);
+  router.delete("/:id/members/:userId", removeMember);
+  return router;
+}

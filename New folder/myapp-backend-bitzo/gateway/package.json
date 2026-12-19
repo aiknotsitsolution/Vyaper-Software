@@ -1,0 +1,15 @@
+{
+  "name": "@myapp/gateway",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "main": "server.js",
+  "scripts": {
+    "dev": "node --watch server.js",
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "@myapp/shared": "*",
+    "http-proxy-middleware": "^3.0.3"
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "name": "myapp-backend",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "MyApp backend: Node.js microservices + MongoDB (Bitzo folder layout)",
+  "engines": {
+    "node": ">=20"
+  },
+  "workspaces": [
+    "packages/*",
+    "gateway",
+    "services/*"
+  ],
+  "scripts": {
+    "dev": "concurrently -k -n gw,auth,works,conta,catal,order,payme,repor -c auto \"npm:dev:gateway\" \"npm:dev:auth\" \"npm:dev:workspace\" \"npm:dev:contact\" \"npm:dev:catalog\" \"npm:dev:order\" \"npm:dev:payment\" \"npm:dev:report\"",
+    "dev:all": "npm run dev",
+    "dev:gateway": "node scripts/wait-for-services.mjs && npm run dev -w @myapp/gateway",
+    "dev:auth": "npm run dev -w @myapp/auth-service",
+    "dev:workspace": "npm run dev -w @myapp/workspace-service",
+    "dev:contact": "npm run dev -w @myapp/contact-service",
+    "dev:catalog": "npm run dev -w @myapp/catalog-service",
+    "dev:order": "npm run dev -w @myapp/order-service",
+    "dev:payment": "npm run dev -w @myapp/payment-service",
+    "dev:report": "npm run dev -w @myapp/report-service",
+    "test": "node --test \"packages/shared/test/*.test.js\" \"services/*/tests/*.test.js\"",
+    "smoke": "node scripts/smoke-test.mjs"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.0"
+  }
+}

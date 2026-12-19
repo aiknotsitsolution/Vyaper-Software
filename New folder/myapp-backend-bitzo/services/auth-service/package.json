@@ -1,0 +1,18 @@
+{
+  "name": "@myapp/auth-service",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "main": "server.js",
+  "scripts": {
+    "dev": "node --watch server.js",
+    "start": "node server.js",
+    "test": "node --test tests/*.test.js"
+  },
+  "dependencies": {
+    "@myapp/shared": "*",
+    "bcryptjs": "^2.4.3",
+    "express-rate-limit": "^7.5.0",
+    "nodemailer": "^6.10.1"
+  }
+}
