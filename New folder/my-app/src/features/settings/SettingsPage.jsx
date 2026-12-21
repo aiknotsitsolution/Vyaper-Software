@@ -392,11 +392,46 @@ const itemDefaults = {
   customFieldAdded: false,
 };
 
+const customFieldPlaceholders = ["E.g: Material", "E.g: Mfg. Date", "E.g: Exp. Date", "E.g: Size", "E.g: Brand", "E.g: Color"];
+const customFieldDefaults = customFieldPlaceholders.map(() => ({ enabled: false, name: "", showInPrint: false }));
+
 function ItemSettings() {
   const { saveMessage, settings, updateSetting } = useBusinessSettings("item", itemDefaults);
   const [descriptionEditing, setDescriptionEditing] = useState(false);
+  const [customFieldsOpen, setCustomFieldsOpen] = useState(false);
+  const [customFieldDraft, setCustomFieldDraft] = useState(customFieldDefaults);
+  const [customFieldError, setCustomFieldError] = useState("");
   const toggleOption = (key) => updateSetting(key, !settings[key]);
   const labels = { ...itemDefaults.labels, ...(settings.labels || {}) };
+  const openCustomFields = () => {
+    const savedFields = Array.isArray(settings.customFields) ? settings.customFields : [];
+    setCustomFieldDraft(customFieldDefaults.map((field, index) => ({
+      ...field,
+      ...(savedFields[index] || {}),
+    })));
+    setCustomFieldError("");
+    setCustomFieldsOpen(true);
+  };
+  const updateCustomField = (index, changes) => {
+    setCustomFieldDraft((fields) => fields.map((field, currentIndex) =>
+      currentIndex === index ? { ...field, ...changes } : field));
+    setCustomFieldError("");
+  };
+  const saveCustomFields = (event) => {
+    event.preventDefault();
+    const invalidEnabledField = customFieldDraft.some((field) => field.enabled && !field.name.trim());
+    if (invalidEnabledField) {
+      setCustomFieldError("Enter a name for each enabled custom field.");
+      return;
+    }
+
+    updateSetting("customFields", customFieldDraft.map((field) => ({
+      ...field,
+      name: field.name.trim(),
+      showInPrint: field.enabled && field.showInPrint,
+    })));
+    setCustomFieldsOpen(false);
+  };
   const checkbox = (label, key) => (
     <SettingCheckbox label={label} checked={Boolean(settings[key])} onChange={() => toggleOption(key)} info />
   );
@@ -495,11 +530,70 @@ function ItemSettings() {
 
       <section className="settings-group">
         <SectionHeading info>Item Custom Fields</SectionHeading>
-        <button type="button" className="item-custom-fields-button" onClick={() => updateSetting("customFieldAdded", !settings.customFieldAdded)}>
-          {settings.customFieldAdded ? "Custom Field Added" : "Add Custom Fields >"}
+        <button type="button" className="item-custom-fields-button" onClick={openCustomFields}>
+          Add Custom Fields &gt;
         </button>
       </section>
       <p className="settings-save-status" role="status">{saveMessage}</p>
+      {customFieldsOpen && (
+        <div className="settings-dialog-overlay item-custom-fields-overlay" onMouseDown={(event) => {
+          if (event.target === event.currentTarget) setCustomFieldsOpen(false);
+        }}>
+          <form
+            className="settings-dialog-card item-custom-fields-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="item-custom-fields-title"
+            onSubmit={saveCustomFields}
+          >
+            <header>
+              <h2 id="item-custom-fields-title">Add Custom Fields</h2>
+              <button type="button" aria-label="Close custom fields" onClick={() => setCustomFieldsOpen(false)}>
+                <X size={20} />
+              </button>
+            </header>
+            <div className="item-custom-fields-list">
+              {customFieldDraft.map((field, index) => (
+                <div className="item-custom-field-row" key={index}>
+                  <input
+                    type="checkbox"
+                    aria-label={`Enable custom field ${index + 1}`}
+                    checked={field.enabled}
+                    onChange={(event) => updateCustomField(index, { enabled: event.target.checked })}
+                  />
+                  <div className="item-custom-field-input">
+                    <label htmlFor={`item-custom-field-${index}`}>
+                      Custom Field {index + 1}<span aria-hidden="true">*</span>
+                    </label>
+                    <input
+                      id={`item-custom-field-${index}`}
+                      aria-label={`Custom field ${index + 1} name`}
+                      aria-invalid={Boolean(customFieldError && field.enabled && !field.name.trim())}
+                      placeholder={customFieldPlaceholders[index]}
+                      value={field.name}
+                      onChange={(event) => updateCustomField(index, { name: event.target.value })}
+                    />
+                  </div>
+                  <label className="item-custom-field-print">
+                    <input
+                      type="checkbox"
+                      checked={Boolean(field.showInPrint)}
+                      disabled={!field.enabled}
+                      onChange={(event) => updateCustomField(index, { showInPrint: event.target.checked })}
+                    />
+                    <span>Show in print</span>
+                  </label>
+                </div>
+              ))}
+            </div>
+            {customFieldError && <p className="item-custom-fields-error" role="alert">{customFieldError}</p>}
+            <footer>
+              <button type="button" onClick={() => setCustomFieldsOpen(false)}>Cancel</button>
+              <button type="submit">Save</button>
+            </footer>
+          </form>
+        </div>
+      )}
     </div>
   );
 }
