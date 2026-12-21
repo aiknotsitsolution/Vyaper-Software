@@ -7963,7 +7963,7 @@ button {
 
 .item-setting-select-row select,
 .item-setting-control-row select,
-.item-setting-control-row input,
+.item-setting-control-row input:not([type="checkbox"]),
 .item-setting-quantity input {
   height: 38px;
   border: 1px solid #d5d9df;
@@ -8004,7 +8004,7 @@ button {
   gap: 8px;
 }
 
-.item-setting-control-row input,
+.item-setting-control-row input:not([type="checkbox"]),
 .item-setting-control-row select {
   width: 100px;
   min-width: 70px;
