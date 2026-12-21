@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { Building2, Globe2, Info, Pencil, Plus, Search, X } from "lucide-react";
+import { Building2, Globe2, Info, Lock, Pencil, Plus, Search, X } from "lucide-react";
 import { createBusiness, setBusinessDefault } from "@/features/businesses/businessApi";
 import { businessAddedOrUpdated } from "@/features/businesses/businessSlice";
 import {
@@ -11,6 +11,10 @@ import SetDefaultFirmModal from "./SetDefaultFirmModal";
 import PrintSettings from "./PrintSettings";
 import TransactionSettings from "./TransactionSettings";
 import GstSettings from "./GstSettings";
+import {
+  AccountingSettings, MultiCurrencySettings, PartySettings, ServiceRemindersSettings, TransactionMessageSettings,
+} from "./AdditionalSettingsPages";
+import useBusinessSettings from "./useBusinessSettings";
 
 const MAX_FIRMS = 10;
 const multiFirmPreferenceKey = "vyapar-multi-firm-enabled";
@@ -376,44 +380,27 @@ function GeneralSettings({
   );
 }
 
-function ItemSettings() {
-  const [options, setOptions] = useState({
-    enabled: true,
-    barcode: false,
-    stock: true,
-    manufacturing: false,
-    lowStock: true,
-    units: true,
-    defaultUnit: false,
-    category: true,
-    partyRate: false,
-    description: false,
-    itemTax: true,
-    discount: false,
-    salePrice: false,
-    mrp: false,
-    mrpTax: false,
-    wholesalePrice: false,
-    serial: false,
-    batch: false,
-    expiry: false,
-    manufacturingDate: false,
-    model: false,
-    size: false,
-  });
-  const [customFieldAdded, setCustomFieldAdded] = useState(false);
+const itemDefaults = {
+  enabled: true, type: "Product/Service", barcode: false, stock: true, manufacturing: false,
+  lowStock: true, units: true, defaultUnit: false, category: true, partyRate: false,
+  description: false, itemTax: true, discount: false, salePrice: false, mrp: false,
+  mrpTax: false, wholesalePrice: false, serial: false, batch: false, expiry: false,
+  manufacturingDate: false, model: false, size: false, quantityDecimals: 2,
+  labels: { mrp: "MRP", serial: "Serial No.", batch: "Batch No.", expiry: "Exp. Date", manufacturingDate: "Mfg. Date", model: "Model No.", size: "Size", description: "Description" },
+  expiryFormat: "mm/yy",
+  manufacturingDateFormat: "dd/mm/yy",
+  customFieldAdded: false,
+};
 
-  const toggleOption = (key) => {
-    setOptions((previous) => ({ ...previous, [key]: !previous[key] }));
-  };
+function ItemSettings() {
+  const { saveMessage, settings, updateSetting } = useBusinessSettings("item", itemDefaults);
+  const [descriptionEditing, setDescriptionEditing] = useState(false);
+  const toggleOption = (key) => updateSetting(key, !settings[key]);
+  const labels = { ...itemDefaults.labels, ...(settings.labels || {}) };
   const checkbox = (label, key) => (
-    <SettingCheckbox
-      label={label}
-      checked={options[key]}
-      onChange={() => toggleOption(key)}
-      info
-    />
+    <SettingCheckbox label={label} checked={Boolean(settings[key])} onChange={() => toggleOption(key)} info />
   );
+  const updateLabel = (key, value) => updateSetting("labels", { ...labels, [key]: value });
 
   return (
     <div className="item-settings-layout">
@@ -423,28 +410,42 @@ function ItemSettings() {
         <div className="item-setting-select-row">
           <label htmlFor="item-type">What do you sell?</label>
           <SettingInfo label="What do you sell?" />
-          <select id="item-type" defaultValue="Product/Service">
-            <option>Product/Service</option>
-            <option>Product</option>
-            <option>Service</option>
+          <select id="item-type" value={settings.type} onChange={(event) => updateSetting("type", event.target.value)}>
+            <option>Product/Service</option><option>Product</option><option>Service</option>
           </select>
         </div>
         {checkbox("Barcode Scan", "barcode")}
         {checkbox("Stock Maintenance", "stock")}
-        {checkbox("Manufacturing", "manufacturing")}
+        <div className="item-manufacturing-row">
+          {checkbox("Manufacturing", "manufacturing")}
+          <span className="item-locked-badge"><Lock size={10} /> Locked</span>
+        </div>
         {checkbox("Show Low Stock Dialog", "lowStock")}
         {checkbox("Items Unit", "units")}
         {checkbox("Default Unit", "defaultUnit")}
         {checkbox("Item Category", "category")}
         {checkbox("Party Wise Item Rate", "partyRate")}
-        {checkbox("Description", "description")}
+        <div className="item-description-setting">
+          {checkbox("Description", "description")}
+          <button type="button" onClick={() => setDescriptionEditing((editing) => !editing)}>
+            {descriptionEditing ? "Done" : "Change Text"}
+          </button>
+        </div>
+        {descriptionEditing && (
+          <input
+            className="item-description-label-input"
+            aria-label="Description field label"
+            value={labels.description}
+            onChange={(event) => updateLabel("description", event.target.value)}
+          />
+        )}
         {checkbox("Item wise Tax", "itemTax")}
         {checkbox("Item wise Discount", "discount")}
         {checkbox("Update Sale Price from Transaction", "salePrice")}
         <div className="item-setting-quantity">
-          <label htmlFor="item-quantity">Quantity</label>
+          <label htmlFor="item-quantity">Quantity<small>(upto Decimal Places)</small></label>
           <SettingInfo label="Quantity" />
-          <input id="item-quantity" type="number" defaultValue="2" min="0" />
+          <input id="item-quantity" type="number" value={settings.quantityDecimals} min="0" max="6" onChange={(event) => updateSetting("quantityDecimals", Number(event.target.value))} />
           <span>e.g. 0.00</span>
         </div>
         {checkbox("Wholesale Price", "wholesalePrice")}
@@ -455,57 +456,50 @@ function ItemSettings() {
         <h3 className="item-settings-subheading">MRP/Price</h3>
         <div className="item-setting-control-row">
           {checkbox("MRP", "mrp")}
-          <input aria-label="MRP field label" placeholder="MRP" />
+          <input aria-label="MRP field label" placeholder="MRP" value={settings.labels.mrp} onChange={(event) => updateLabel("mrp", event.target.value)} />
         </div>
         {checkbox("Calculate Tax based on MRP", "mrpTax")}
-
         <h3 className="item-settings-subheading">Serial No. Tracking</h3>
         <div className="item-setting-control-row">
           {checkbox("Serial No./ IMEI No. etc", "serial")}
-          <input aria-label="Serial number field label" placeholder="Serial No." />
+          <input aria-label="Serial number field label" placeholder="Serial No." value={settings.labels.serial} onChange={(event) => updateLabel("serial", event.target.value)} />
         </div>
-
         <h3 className="item-settings-subheading">Batch Tracking</h3>
         <div className="item-setting-control-row">
           {checkbox("Batch No.", "batch")}
-          <input aria-label="Batch number field label" placeholder="Batch No." />
+          <input aria-label="Batch number field label" placeholder="Batch No." value={settings.labels.batch} onChange={(event) => updateLabel("batch", event.target.value)} />
         </div>
         <div className="item-setting-control-row">
           {checkbox("Exp Date", "expiry")}
-          <select aria-label="Expiry date format" defaultValue="mm/yy">
-            <option>mm/yy</option>
-            <option>dd/mm/yy</option>
+          <select aria-label="Expiry date format" value={settings.expiryFormat} onChange={(event) => updateSetting("expiryFormat", event.target.value)}>
+            <option>mm/yy</option><option>dd/mm/yy</option>
           </select>
-          <input aria-label="Expiry date field label" placeholder="Exp. Date" />
+          <input aria-label="Expiry date field label" placeholder="Exp. Date" value={settings.labels.expiry} onChange={(event) => updateLabel("expiry", event.target.value)} />
         </div>
         <div className="item-setting-control-row">
           {checkbox("Mfg Date", "manufacturingDate")}
-          <select aria-label="Manufacturing date format" defaultValue="dd/mm/yy">
-            <option>dd/mm/yy</option>
-            <option>mm/yy</option>
+          <select aria-label="Manufacturing date format" value={settings.manufacturingDateFormat} onChange={(event) => updateSetting("manufacturingDateFormat", event.target.value)}>
+            <option>dd/mm/yy</option><option>mm/yy</option>
           </select>
-          <input aria-label="Manufacturing date field label" placeholder="Mfg. Date" />
+          <input aria-label="Manufacturing date field label" placeholder="Mfg. Date" value={settings.labels.manufacturingDate} onChange={(event) => updateLabel("manufacturingDate", event.target.value)} />
         </div>
         <div className="item-setting-control-row">
           {checkbox("Model No.", "model")}
-          <input aria-label="Model number field label" placeholder="Model No." />
+          <input aria-label="Model number field label" placeholder="Model No." value={settings.labels.model} onChange={(event) => updateLabel("model", event.target.value)} />
         </div>
         <div className="item-setting-control-row">
           {checkbox("Size", "size")}
-          <input aria-label="Size field label" placeholder="Size" />
+          <input aria-label="Size field label" placeholder="Size" value={settings.labels.size} onChange={(event) => updateLabel("size", event.target.value)} />
         </div>
       </section>
 
       <section className="settings-group">
         <SectionHeading info>Item Custom Fields</SectionHeading>
-        <button
-          type="button"
-          className="item-custom-fields-button"
-          onClick={() => setCustomFieldAdded(true)}
-        >
-          {customFieldAdded ? "Custom Field Added" : "Add Custom Fields >"}
+        <button type="button" className="item-custom-fields-button" onClick={() => updateSetting("customFieldAdded", !settings.customFieldAdded)}>
+          {settings.customFieldAdded ? "Custom Field Added" : "Add Custom Fields >"}
         </button>
       </section>
+      <p className="settings-save-status" role="status">{saveMessage}</p>
     </div>
   );
 }
@@ -629,6 +623,16 @@ export default function SettingsPage({ onClose, initialCategory = "General" }) {
           <PrintSettings />
         ) : activeCategory === "Taxes & GST" ? (
           <GstSettings />
+        ) : activeCategory === "Transaction Message" ? (
+          <TransactionMessageSettings />
+        ) : activeCategory === "Party" ? (
+          <PartySettings />
+        ) : activeCategory === "Service Reminders" ? (
+          <ServiceRemindersSettings />
+        ) : activeCategory === "Accounting" ? (
+          <AccountingSettings />
+        ) : activeCategory === "Multi Currency" ? (
+          <MultiCurrencySettings />
         ) : activeCategory === "Item" ? (
           <ItemSettings />
         ) : activeCategory === "General" ? (
