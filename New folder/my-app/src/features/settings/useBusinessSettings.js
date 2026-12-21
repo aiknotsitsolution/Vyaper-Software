@@ -16,8 +16,8 @@ export default function useBusinessSettings(section, defaults) {
   const saveRevisionRef = useRef(0);
   const settings = draft.businessId === business?.id ? draft.settings : initialSettings;
 
-  const updateSetting = (key, value) => {
-    const nextSettings = { ...settings, [key]: value };
+  const updateSettings = (changes) => {
+    const nextSettings = { ...settings, ...changes };
     const revision = saveRevisionRef.current + 1;
     saveRevisionRef.current = revision;
     setDraft({ businessId: business?.id, settings: nextSettings });
@@ -53,6 +53,7 @@ export default function useBusinessSettings(section, defaults) {
     });
   };
 
+  const updateSetting = (key, value) => updateSettings({ [key]: value });
   const saveMessage = saveState.businessId === business?.id ? saveState.message : "";
-  return { business, saveMessage, settings, updateSetting };
+  return { business, saveMessage, settings, updateSetting, updateSettings };
 }

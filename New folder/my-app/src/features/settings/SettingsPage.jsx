@@ -10,6 +10,7 @@ import AddFirmModal from "./AddFirmModal";
 import SetDefaultFirmModal from "./SetDefaultFirmModal";
 import PrintSettings from "./PrintSettings";
 import TransactionSettings from "./TransactionSettings";
+import GstSettings from "./GstSettings";
 
 const MAX_FIRMS = 10;
 const multiFirmPreferenceKey = "vyapar-multi-firm-enabled";
@@ -626,6 +627,8 @@ export default function SettingsPage({ onClose, initialCategory = "General" }) {
           <TransactionSettings />
         ) : activeCategory === "Print" ? (
           <PrintSettings />
+        ) : activeCategory === "Taxes & GST" ? (
+          <GstSettings />
         ) : activeCategory === "Item" ? (
           <ItemSettings />
         ) : activeCategory === "General" ? (

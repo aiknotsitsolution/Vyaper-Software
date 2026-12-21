@@ -3775,6 +3775,327 @@ button {
   text-align: right;
 }
 
+.gst-settings {
+  display: grid;
+  grid-template-columns: minmax(230px, 0.9fr) minmax(260px, 1fr) minmax(260px, 1fr);
+  align-items: start;
+  gap: 30px;
+  min-width: 0;
+  padding-bottom: 30px;
+}
+
+.gst-settings-column {
+  min-width: 0;
+}
+
+.gst-settings-column .settings-section-heading {
+  min-height: 35px;
+  margin-bottom: 9px;
+}
+
+.gst-feature-column .settings-checkbox-row {
+  min-height: 47px;
+}
+
+.gst-tax-list-button {
+  margin-top: 5px;
+  border: 0;
+  border-radius: 5px;
+  background: #f3f4f6;
+  padding: 11px 13px;
+  color: #1687f5;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.gst-section-title {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.gst-section-title .settings-section-heading {
+  min-width: 0;
+  flex: 1;
+}
+
+.gst-section-title > button {
+  display: grid;
+  width: 28px;
+  height: 28px;
+  flex: 0 0 28px;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  padding: 0;
+  color: #a4a8ae;
+  cursor: pointer;
+}
+
+.gst-section-title > button:hover {
+  background: #f1f4f8;
+  color: #1687f5;
+}
+
+.gst-rates-list {
+  max-height: calc(100vh - 105px);
+  overflow: auto;
+  scrollbar-color: #aab2bd #f3f5f7;
+  scrollbar-width: thin;
+}
+
+.gst-tax-rate-row {
+  display: grid;
+  min-height: 44px;
+  grid-template-columns: minmax(0, 1fr) 44px 24px 24px;
+  align-items: center;
+  gap: 5px;
+  border-bottom: 1px solid #e5e7eb;
+  padding: 0 4px 0 10px;
+  color: #4a5360;
+  font-size: 12px;
+}
+
+.gst-tax-rate-row > span:nth-child(2) {
+  text-align: right;
+}
+
+.gst-tax-rate-row button,
+.gst-tax-group-actions button {
+  display: grid;
+  width: 23px;
+  height: 28px;
+  place-items: center;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  color: #afb3b8;
+  cursor: pointer;
+}
+
+.gst-tax-rate-row button:hover,
+.gst-tax-group-actions button:hover {
+  color: #1687f5;
+}
+
+.gst-groups-list {
+  max-height: calc(100vh - 105px);
+  overflow: auto;
+  padding-right: 4px;
+  scrollbar-color: #aab2bd #f3f5f7;
+  scrollbar-width: thin;
+}
+
+.gst-tax-group-row {
+  min-height: 80px;
+  border-bottom: 1px solid #e5e7eb;
+  padding: 12px 4px 10px 10px;
+}
+
+.gst-tax-group-actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 24px 24px;
+  align-items: center;
+  gap: 4px;
+  color: #4a5360;
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.gst-tax-group-actions strong {
+  font-weight: 400;
+}
+
+.gst-tax-group-rates {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 20px;
+  padding: 8px 0 0 8px;
+  color: #526078;
+  font-size: 11px;
+}
+
+.gst-unconfigured-rate,
+.gst-empty-state {
+  color: #8993a1;
+  font-size: 12px;
+}
+
+.gst-empty-state {
+  padding: 8px;
+}
+
+.gst-save-status {
+  position: fixed;
+  right: 38px;
+  bottom: 8px;
+  z-index: 1;
+  color: #71819a;
+  font-size: 11px;
+}
+
+.gst-modal-overlay {
+  position: fixed;
+  z-index: 1200;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgb(0 0 0 / 48%);
+  padding: 20px;
+}
+
+.gst-modal {
+  display: grid;
+  width: min(355px, 100%);
+  max-height: min(620px, calc(100vh - 40px));
+  grid-template-rows: auto auto auto auto;
+  gap: 13px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: #fff;
+  padding: 18px 20px;
+  box-shadow: 0 10px 32px rgb(0 0 0 / 24%);
+}
+
+.gst-modal > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.gst-modal > header h2 {
+  margin: 0;
+  color: #343c4a;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.gst-modal > header button {
+  display: grid;
+  width: 30px;
+  height: 30px;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: #c5c7ca;
+  color: #fff;
+  cursor: pointer;
+}
+
+.gst-modal > input {
+  width: 100%;
+  height: 40px;
+  border: 1px solid #d6d9de;
+  border-radius: 4px;
+  padding: 0 12px;
+  color: #303744;
+  font: inherit;
+  font-size: 13px;
+}
+
+.gst-rate-entry {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 100px;
+  gap: 8px;
+}
+
+.gst-rate-entry input,
+.gst-rate-entry select {
+  width: 100%;
+  height: 40px;
+  min-width: 0;
+  border: 1px solid #d6d9de;
+  border-radius: 4px;
+  background: #fff;
+  padding: 0 10px;
+  color: #303744;
+  font: inherit;
+  font-size: 13px;
+}
+
+.gst-modal-section-label {
+  color: #414958;
+  font-size: 12px;
+}
+
+.gst-group-modal {
+  grid-template-rows: auto auto auto minmax(120px, 1fr) auto auto;
+}
+
+.gst-tax-selection-list {
+  min-height: 0;
+  overflow: auto;
+  scrollbar-color: #aab2bd #f3f5f7;
+  scrollbar-width: thin;
+}
+
+.gst-tax-selection-list label {
+  display: grid;
+  min-height: 28px;
+  grid-template-columns: minmax(0, 1fr) 48px 18px;
+  align-items: center;
+  gap: 6px;
+  color: #4e5868;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.gst-tax-selection-list label > span:nth-child(2) {
+  text-align: right;
+}
+
+.gst-tax-selection-list input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: #1687f5;
+}
+
+.gst-tax-selection-list > p {
+  color: #8993a1;
+  font-size: 12px;
+}
+
+.gst-modal-error {
+  margin: 0;
+  color: #b42335;
+  font-size: 12px;
+}
+
+.gst-modal > footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 9px;
+  padding-top: 2px;
+}
+
+.gst-modal > footer button {
+  min-width: 78px;
+  height: 37px;
+  border: 0;
+  border-radius: 4px;
+  background: #1687f5;
+  padding: 0 14px;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  box-shadow: 0 2px 5px rgb(22 32 46 / 25%);
+  cursor: pointer;
+}
+
+.gst-modal > footer button:first-child {
+  background: #fff;
+  color: #596273;
+  box-shadow: none;
+}
+
+.gst-modal > footer button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
 .settings-form-row {
   display: flex;
   min-height: 48px;
