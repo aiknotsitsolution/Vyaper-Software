@@ -6,7 +6,8 @@ const workspaceSchema = new Schema({
   ownerId: { type: Schema.Types.ObjectId, required: true },
   currency: { type: String, default: "INR" },
   address: Schema.Types.Mixed, phone: String, email: String, gstin: String, businessType: String, category: String,
-  logoUrl: String, signatureUrl: String, financialYearStart: Date, settings: { type: Schema.Types.Mixed, default: () => ({}) },
+  logoUrl: String, signatureUrl: String, description: String, financialYearStart: Date,
+  settings: { type: Schema.Types.Mixed, default: () => ({}) },
 }, { timestamps: true });
 jsonTransform(workspaceSchema);
 

@@ -3,24 +3,10 @@ import { useDispatch, useSelector } from "react-redux";
 import { useNavigate } from "react-router-dom";
 import { ImagePlus, PenTool, Upload, X } from "lucide-react";
 import { updateBusiness } from "@/features/businesses/businessApi";
+import { businessCategories, businessTypes, states } from "@/features/businesses/businessOptions";
 import { businessAddedOrUpdated } from "@/features/businesses/businessSlice";
 import { getActiveBusinessId } from "@/features/businesses/businessStorage";
 import { resizeImageForUpload } from "@/shared/utils/imageUpload";
-
-const businessTypes = ["Retailer", "Wholesaler", "Distributor", "Manufacturer", "Service Provider", "Other"];
-const businessCategories = [
-  "Accounting & CA", "Agriculture", "Automobile", "Construction", "Education",
-  "Food & Beverage", "Healthcare", "Manufacturing", "Retail", "Other",
-];
-const states = [
-  "Andhra Pradesh", "Arunachal Pradesh", "Assam", "Bihar", "Chhattisgarh", "Goa", "Gujarat",
-  "Haryana", "Himachal Pradesh", "Jharkhand", "Karnataka", "Kerala", "Madhya Pradesh",
-  "Maharashtra", "Manipur", "Meghalaya", "Mizoram", "Nagaland", "Odisha", "Punjab",
-  "Rajasthan", "Sikkim", "Tamil Nadu", "Telangana", "Tripura", "Uttar Pradesh",
-  "Uttarakhand", "West Bengal", "Andaman and Nicobar Islands", "Chandigarh",
-  "Dadra and Nagar Haveli and Daman and Diu", "Delhi", "Jammu and Kashmir", "Ladakh",
-  "Lakshadweep", "Puducherry",
-];
 
 function initialFields(business) {
   return {
@@ -37,6 +23,7 @@ function initialFields(business) {
       .join(", "),
     logoUrl: business.logoUrl || "",
     signatureUrl: business.signatureUrl || "",
+    description: business.description || "",
   };
 }
 
@@ -105,6 +92,7 @@ function BusinessProfileEditor({ business, token }) {
         },
         logoUrl: fields.logoUrl,
         signatureUrl: fields.signatureUrl,
+        description: fields.description.trim(),
       }, token);
       dispatch(businessAddedOrUpdated(updatedBusiness));
       setNoticeType("success");
@@ -164,7 +152,7 @@ function BusinessProfileEditor({ business, token }) {
               </label>
               <label>
                 <span>Phone Number</span>
-                <input type="tel" maxLength={20} value={fields.phone} onChange={(event) => updateField("phone", event.target.value)} />
+                <input type="tel" maxLength={30} value={fields.phone} onChange={(event) => updateField("phone", event.target.value)} />
               </label>
               <label>
                 <span>GSTIN</span>
@@ -205,6 +193,10 @@ function BusinessProfileEditor({ business, token }) {
               <label>
                 <span>Pincode</span>
                 <input inputMode="numeric" maxLength={12} value={fields.pincode} onChange={(event) => updateField("pincode", event.target.value)} />
+              </label>
+              <label>
+                <span>Business Description</span>
+                <textarea rows={3} maxLength={160} value={fields.description} onChange={(event) => updateField("description", event.target.value)} />
               </label>
             </section>
 

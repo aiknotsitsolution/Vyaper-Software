@@ -3064,6 +3064,409 @@ button {
   color: #71819a;
 }
 
+.settings-firm-heading {
+  display: flex;
+  min-height: 35px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.settings-firm-heading .settings-checkbox-row {
+  min-height: 34px;
+  flex: 1;
+}
+
+.settings-firm-heading .settings-checkbox-row > label {
+  min-height: 34px;
+}
+
+.settings-add-firm {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 3px;
+  border: 0;
+  background: transparent;
+  padding: 5px 0 5px 5px;
+  color: #1687f5;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.settings-add-firm:disabled {
+  color: #8d98a8;
+  cursor: not-allowed;
+}
+
+.firm-list {
+  display: grid;
+  max-height: 350px;
+  gap: 8px;
+  overflow-y: auto;
+  padding: 1px 2px 3px 0;
+  scrollbar-color: #b7c3d1 #f2f5f8;
+  scrollbar-width: thin;
+}
+
+.firm-card {
+  min-width: 0;
+  padding-right: 6px;
+}
+
+.firm-card.active {
+  border-color: #1687f5;
+  background: #f5faff;
+}
+
+.firm-card .firm-select {
+  display: flex;
+  width: auto;
+  min-width: 0;
+  height: 41px;
+  flex: 1;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 9px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.firm-radio {
+  display: grid;
+  flex: 0 0 17px;
+  place-items: center;
+  background: transparent;
+}
+
+.firm-radio.selected {
+  background: radial-gradient(circle, #1687f5 0 4px, transparent 4.5px);
+}
+
+.firm-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.firm-default {
+  flex: 0 0 auto;
+}
+
+.firm-device-badge {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 3px;
+  border: 1px solid #d5e6ff;
+  border-radius: 10px;
+  background: #f2f8ff;
+  padding: 3px 5px;
+  color: #1687f5;
+  font-size: 8px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.firm-card .firm-edit-button {
+  width: 24px;
+  height: 30px;
+  flex: 0 0 24px;
+  border-radius: 4px;
+}
+
+.firm-card .firm-edit-button:hover {
+  background: #e8f2ff;
+  color: #1687f5;
+}
+
+.firm-limit-message,
+.firm-disabled-message,
+.firm-notice,
+.firm-error,
+.firm-empty {
+  margin: 8px 0 0;
+  color: #71829f;
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.firm-limit-message,
+.firm-notice {
+  color: #176e55;
+}
+
+.firm-error {
+  color: #b42335;
+}
+
+.firm-empty {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.add-firm-overlay {
+  position: fixed;
+  z-index: 1000;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgb(20 25 36 / 52%);
+  padding: 20px;
+}
+
+.add-firm-modal {
+  display: flex;
+  width: min(620px, 100%);
+  max-height: min(760px, calc(100vh - 40px));
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid #e0e5ec;
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 18px 48px rgb(20 30 48 / 28%);
+}
+
+.add-firm-header {
+  display: flex;
+  min-height: 54px;
+  flex: 0 0 54px;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid #edf0f3;
+  padding: 0 22px;
+}
+
+.add-firm-header h2 {
+  margin: 0;
+  color: #34445c;
+  font-size: 17px;
+}
+
+.add-firm-header button {
+  display: grid;
+  width: 30px;
+  height: 30px;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #667085;
+  cursor: pointer;
+}
+
+.add-firm-header button:hover {
+  background: #f1f4f8;
+}
+
+.add-firm-form {
+  min-height: 0;
+  overflow-y: auto;
+  padding: 23px 26px 22px;
+}
+
+.add-firm-basic {
+  display: grid;
+  grid-template-columns: 132px minmax(0, 1fr);
+  align-items: center;
+  gap: 24px;
+}
+
+.add-firm-file-input {
+  display: none;
+}
+
+.add-firm-logo {
+  display: flex;
+  width: 108px;
+  height: 108px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  overflow: hidden;
+  border: 1px dashed #d6dce5;
+  border-radius: 8px;
+  background: #fff;
+  color: #9aa4b2;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.add-firm-logo:hover {
+  border-color: #1687f5;
+  background: #f8fbff;
+  color: #1687f5;
+}
+
+.add-firm-logo img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.add-firm-basic-fields,
+.add-firm-details-grid > div {
+  display: grid;
+  gap: 12px;
+}
+
+.add-firm-basic-fields label,
+.add-firm-details-grid label {
+  position: relative;
+  display: grid;
+  gap: 5px;
+  color: #526179;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.add-firm-basic-fields label span b {
+  color: #e5484d;
+}
+
+.add-firm-basic-fields input,
+.add-firm-details-grid input,
+.add-firm-details-grid select,
+.add-firm-details-grid textarea {
+  width: 100%;
+  min-width: 0;
+  min-height: 39px;
+  border: 1px solid #d3dae4;
+  border-radius: 5px;
+  outline-color: #1687f5;
+  background: #fff;
+  padding: 8px 10px;
+  color: #34445c;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.add-firm-basic-fields input:focus,
+.add-firm-details-grid input:focus,
+.add-firm-details-grid select:focus,
+.add-firm-details-grid textarea:focus {
+  border-color: #1687f5;
+  box-shadow: 0 0 0 2px rgb(22 135 245 / 12%);
+}
+
+.add-firm-basic-fields label small {
+  position: absolute;
+  right: 3px;
+  bottom: -13px;
+  color: #8792a2;
+  font-size: 9px;
+  font-weight: 400;
+}
+
+.add-firm-more-fields {
+  margin-top: 21px;
+}
+
+.add-firm-more-fields h3 {
+  border-bottom: 1px solid #dfe4eb;
+  margin: 0 0 15px;
+  padding-bottom: 9px;
+  color: #34445c;
+  font-size: 14px;
+}
+
+.add-firm-details-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.add-firm-details-grid textarea {
+  resize: vertical;
+}
+
+.add-firm-signature {
+  display: flex;
+  min-height: 108px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  overflow: hidden;
+  border: 1px dashed #d6dce5;
+  border-radius: 6px;
+  color: #a0a9b5;
+  font-size: 12px;
+}
+
+.add-firm-signature img {
+  width: 100%;
+  min-height: 0;
+  flex: 1;
+  object-fit: contain;
+}
+
+.add-firm-signature button {
+  display: flex;
+  width: 100%;
+  min-height: 34px;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 0;
+  background: #49627c;
+  color: #fff;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.add-firm-error {
+  margin: 14px 0 0;
+  color: #b42335;
+  font-size: 12px;
+}
+
+.add-firm-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 22px;
+}
+
+.add-firm-more-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 0;
+  background: transparent;
+  padding: 7px 0;
+  color: #1687f5;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.add-firm-save {
+  min-width: 98px;
+  min-height: 40px;
+  border: 0;
+  border-radius: 6px;
+  background: #1687f5;
+  box-shadow: 0 2px 5px rgb(22 135 245 / 24%);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.add-firm-save:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+
 .last-backup {
   display: flex;
   align-items: center;
@@ -3164,6 +3567,27 @@ button {
 
   .settings-grid {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .add-firm-overlay {
+    padding: 10px;
+  }
+
+  .add-firm-form {
+    padding: 18px 16px;
+  }
+
+  .add-firm-basic {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+
+  .add-firm-details-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .firm-device-badge {
+    display: none;
   }
 }
 

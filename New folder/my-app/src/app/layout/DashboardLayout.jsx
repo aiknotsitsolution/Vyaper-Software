@@ -4,7 +4,7 @@ import { Outlet, useLocation, useNavigate } from "react-router-dom";
 import Sidebar from "./Sidebar";
 import { getPagePath } from "@/app/routes";
 
-export default function DashboardLayout({ hideSidebar = false, hideTopbar = false }) {
+export default function DashboardLayout({ hideSidebar = false, hideTopbar = false, hideHeader = false }) {
   const location = useLocation();
   const navigate = useNavigate();
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
@@ -41,7 +41,7 @@ export default function DashboardLayout({ hideSidebar = false, hideTopbar = fals
         />
       )}
       <main className="dashboard">
-        {hideTopbar ? (
+        {!hideHeader && (hideTopbar ? (
           <header className="setup-mobile-topbar">
             {!hideSidebar && (
               <button
@@ -104,7 +104,7 @@ export default function DashboardLayout({ hideSidebar = false, hideTopbar = fals
               </button>
             </div>
           </header>
-        )}
+        ))}
         <Outlet context={{ globalSearch, setGlobalSearch }} />
       </main>
     </div>

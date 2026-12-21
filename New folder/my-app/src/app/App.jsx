@@ -150,8 +150,11 @@ export default function App() {
                   
                 </Route>
                 {businesses.length > 0 ? (
-                <Route element={<DashboardLayout />}>
+                <>
+                <Route element={<DashboardLayout hideSidebar hideHeader />}>
                   <Route path="settings" element={<SettingsRoute />} />
+                </Route>
+                <Route element={<DashboardLayout />}>
                   <Route path="edit-profile" element={<BusinessProfilePage token={accessToken} />} />
                   <Route path="google-profile-manager" element={<GoogleProfileManagerPage />} />
                   <Route path="track-your-salesmen" element={<TrackSalesmenPage />} />
@@ -198,6 +201,7 @@ export default function App() {
                   <Route path="payment-in" element={<PaymentInPage />} />
                   <Route path="*" element={<NotFoundPage />} />
                 </Route>
+                </>
                 ) : (
                   <Route path="*" element={<Navigate to="/set-up-my-business" replace />} />
                 )}

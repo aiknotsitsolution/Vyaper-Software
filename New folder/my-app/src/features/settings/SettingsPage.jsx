@@ -1,5 +1,23 @@
 import { useState } from "react";
-import { Info, Pencil, Search, X } from "lucide-react";
+import { useDispatch, useSelector } from "react-redux";
+import { useNavigate } from "react-router-dom";
+import { Building2, Globe2, Info, Pencil, Plus, Search, X } from "lucide-react";
+import { createBusiness } from "@/features/businesses/businessApi";
+import { businessAddedOrUpdated } from "@/features/businesses/businessSlice";
+import { getActiveBusinessId, saveActiveBusinessId } from "@/features/businesses/businessStorage";
+import AddFirmModal from "./AddFirmModal";
+
+const MAX_FIRMS = 10;
+const multiFirmPreferenceKey = "vyapar-multi-firm-enabled";
+
+function readMultiFirmPreference() {
+  try {
+    const savedPreference = window.localStorage.getItem(multiFirmPreferenceKey);
+    return savedPreference === null ? true : savedPreference === "true";
+  } catch {
+    return true;
+  }
+}
 
 const settingCategories = [
   "General",
@@ -93,11 +111,22 @@ function SectionHeading({ children, info = false }) {
   );
 }
 
-function GeneralSettings({ preferences, togglePreference }) {
+function GeneralSettings({
+  preferences,
+  togglePreference,
+  businesses,
+  activeBusinessId,
+  onAddFirm,
+  onSelectFirm,
+  onEditFirm,
+  firmError,
+  firmNotice,
+}) {
   const [currency, setCurrency] = useState("₹");
   const [decimalPlaces, setDecimalPlaces] = useState("2");
   const [backupDays, setBackupDays] = useState("2");
   const [zoom, setZoom] = useState("100");
+  const ownedFirmCount = businesses.filter((business) => business.role === "owner").length;
 
   return (
     <div className="settings-grid">
@@ -168,19 +197,62 @@ function GeneralSettings({ preferences, togglePreference }) {
         />
       </section>
 
-      <section className="settings-group">
-        <SectionHeading>Multi Firm</SectionHeading>
-        <SettingCheckbox
-          label="Multi Firm"
-          checked={preferences.multiFirm}
-          onChange={() => togglePreference("multiFirm")}
-        />
-        <div className="firm-card">
-          <span className="firm-radio" />
-          <span className="firm-name">Aditya Software</span>
-          <span className="firm-default">DEFAULT</span>
-          <button type="button" aria-label="Edit firm"><Pencil size={14} /></button>
+      <section className="settings-group settings-multi-firm-group">
+        <div className="settings-section-heading settings-firm-heading">
+          <SettingCheckbox
+            label="Multi Firm"
+            checked={preferences.multiFirm}
+            onChange={() => togglePreference("multiFirm")}
+            info={false}
+          />
+          {preferences.multiFirm && (
+            <button type="button" className="settings-add-firm" onClick={onAddFirm} disabled={ownedFirmCount >= MAX_FIRMS}>
+              <Plus size={14} /> Add Firm
+            </button>
+          )}
         </div>
+        {preferences.multiFirm ? (
+          <>
+            <div className="firm-list">
+              {businesses.map((business) => {
+                const active = business.id === activeBusinessId;
+                return (
+                  <div className={`firm-card${active ? " active" : ""}`} key={business.id}>
+                    <button
+                      type="button"
+                      className="firm-select"
+                      aria-pressed={active}
+                      onClick={() => onSelectFirm(business.id)}
+                    >
+                      <span className={`firm-radio${active ? " selected" : ""}`} aria-hidden="true" />
+                      <span className="firm-name">{business.name}</span>
+                      {active && <span className="firm-default">ACTIVE</span>}
+                      <span className="firm-device-badge"><Globe2 size={11} /> ALL DEVICES</span>
+                    </button>
+                    <button
+                      type="button"
+                      className="firm-edit-button"
+                      aria-label={`Edit ${business.name}`}
+                      onClick={() => onEditFirm(business.id)}
+                    >
+                      <Pencil size={14} />
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+            {ownedFirmCount >= MAX_FIRMS && (
+              <p className="firm-limit-message" role="status">You can create up to {MAX_FIRMS} firms.</p>
+            )}
+            {firmNotice && <p className="firm-notice" role="status">{firmNotice}</p>}
+            {firmError && <p className="firm-error" role="alert">{firmError}</p>}
+            {businesses.length === 0 && (
+              <p className="firm-empty"><Building2 size={15} /> No firms are available yet.</p>
+            )}
+          </>
+        ) : (
+          <p className="firm-disabled-message">Enable Multi Firm to add and switch between companies.</p>
+        )}
       </section>
 
       <section className="settings-group">
@@ -434,16 +506,19 @@ function ItemSettings() {
 }
 
 export default function SettingsPage({ onClose, initialCategory = "General" }) {
+  const dispatch = useDispatch();
+  const navigate = useNavigate();
+  const businesses = useSelector((state) => state.businesses);
   const [activeCategory, setActiveCategory] = useState(initialCategory);
   const [searchOpen, setSearchOpen] = useState(false);
   const [categoryQuery, setCategoryQuery] = useState("");
-  const [preferences, setPreferences] = useState({
+  const [preferences, setPreferences] = useState(() => ({
     passcode: false,
     gstin: true,
     negativeStock: false,
     blockItems: false,
     blockParties: false,
-    multiFirm: false,
+    multiFirm: readMultiFirmPreference(),
     autoBackup: true,
     auditTrail: true,
     estimate: true,
@@ -453,10 +528,48 @@ export default function SettingsPage({ onClose, initialCategory = "General" }) {
     fixedAssets: false,
     deliveryChallan: true,
     godown: false,
-  });
+  }));
+  const [addFirmOpen, setAddFirmOpen] = useState(false);
+  const [firmError, setFirmError] = useState("");
+  const [firmNotice, setFirmNotice] = useState("");
+  const activeBusinessId = getActiveBusinessId();
 
   const togglePreference = (key) => {
-    setPreferences((previous) => ({ ...previous, [key]: !previous[key] }));
+    const nextValue = !preferences[key];
+    setPreferences((previous) => ({ ...previous, [key]: nextValue }));
+    if (key === "multiFirm") {
+      try {
+        window.localStorage.setItem(multiFirmPreferenceKey, String(nextValue));
+      } catch {
+        setFirmError("The Multi Firm preference could not be saved in this browser.");
+      }
+    }
+  };
+  const addFirm = async (businessDetails) => {
+    if (businesses.filter((business) => business.role === "owner").length >= MAX_FIRMS) {
+      throw new Error(`You can create up to ${MAX_FIRMS} firms.`);
+    }
+    const business = await createBusiness(businessDetails);
+    dispatch(businessAddedOrUpdated(business));
+    setFirmError("");
+    setFirmNotice(`${business.name} was added. Select it to start using its separate data.`);
+  };
+  const selectFirm = (businessId) => {
+    if (businessId === activeBusinessId) return;
+    try {
+      saveActiveBusinessId(businessId);
+      window.location.reload();
+    } catch (error) {
+      setFirmError(error.message);
+    }
+  };
+  const editFirm = (businessId) => {
+    try {
+      if (businessId !== activeBusinessId) saveActiveBusinessId(businessId);
+      navigate("/edit-profile");
+    } catch (error) {
+      setFirmError(error.message);
+    }
   };
   const visibleCategories = settingCategories.filter((category) =>
     category.toLowerCase().includes(categoryQuery.toLowerCase()),
@@ -508,7 +621,21 @@ export default function SettingsPage({ onClose, initialCategory = "General" }) {
         {activeCategory === "Item" ? (
           <ItemSettings />
         ) : activeCategory === "General" ? (
-          <GeneralSettings preferences={preferences} togglePreference={togglePreference} />
+          <GeneralSettings
+            preferences={preferences}
+            togglePreference={togglePreference}
+            businesses={businesses}
+            activeBusinessId={activeBusinessId}
+            onAddFirm={() => {
+              setFirmError("");
+              setFirmNotice("");
+              setAddFirmOpen(true);
+            }}
+            onSelectFirm={selectFirm}
+            onEditFirm={editFirm}
+            firmError={firmError}
+            firmNotice={firmNotice}
+          />
         ) : (
           <section className="settings-group other-settings-group">
             <SectionHeading>{activeCategory}</SectionHeading>
@@ -527,6 +654,7 @@ export default function SettingsPage({ onClose, initialCategory = "General" }) {
           </section>
         )}
       </section>
+      {addFirmOpen && <AddFirmModal onClose={() => setAddFirmOpen(false)} onCreate={addFirm} />}
     </section>
   );
 }

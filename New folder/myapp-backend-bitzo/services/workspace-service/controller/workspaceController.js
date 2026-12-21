@@ -17,8 +17,9 @@ export const workspaceSchema = z.object({
   name: reqText("Workspace name", 120),
   currency: text(3),
   address: z.union([text(300), z.record(z.string(), z.unknown())]).optional(),
-  phone: text(20), email: optionalEmail, gstin: text(20), businessType: text(80), category: text(80),
+  phone: text(30), email: optionalEmail, gstin: text(20), businessType: text(80), category: text(80),
   logoUrl: text(580_000), signatureUrl: text(580_000),
+  description: text(160),
   financialYearStart: z.coerce.date().optional(),
   settings: z.record(z.string(), z.unknown()).optional(),
 });
@@ -32,6 +33,8 @@ export const listMine = asyncHandler(async (req, res) => {
 });
 
 export const create = asyncHandler(async (req, res) => {
+  const firmCount = await Membership.countDocuments({ userId: req.user.id, role: "owner" });
+  if (firmCount >= 10) throw conflict("You can create up to 10 firms.");
   const data = workspaceSchema.parse(req.body);
   const workspace = await Workspace.create({ ...data, ownerId: req.user.id });
   await Membership.create({ workspaceId: workspace._id, userId: req.user.id, role: "owner" });

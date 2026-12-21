@@ -2,20 +2,8 @@ import { useState } from "react";
 import { ArrowRight, Building2, X } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { createBusiness } from "@/features/businesses/businessApi";
+import { businessCategories } from "@/features/businesses/businessOptions";
 import { saveActiveBusinessId } from "@/features/businesses/businessStorage";
-
-const businessCategories = [
-  "Accounting & CA",
-  "Agriculture",
-  "Automobile",
-  "Construction",
-  "Education",
-  "Food & Beverage",
-  "Healthcare",
-  "Manufacturing",
-  "Retail",
-  "Other",
-];
 
 function TaxInvoicePreview({ businessName, phone }) {
   return (
