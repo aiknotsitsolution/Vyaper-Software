@@ -3173,6 +3173,117 @@ button {
   white-space: nowrap;
 }
 
+.firm-default-overlay {
+  position: fixed;
+  z-index: 1100;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgb(20 25 36 / 52%);
+  padding: 20px;
+}
+
+.firm-default-modal {
+  width: min(440px, 100%);
+  border: 1px solid #e0e5ec;
+  border-radius: 12px;
+  background: #fff;
+  padding: 22px;
+  box-shadow: 0 18px 48px rgb(20 30 48 / 28%);
+}
+
+.firm-default-modal > header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.firm-default-modal h2 {
+  margin: 0;
+  color: #25344a;
+  font-size: 18px;
+  line-height: 1.35;
+}
+
+.firm-default-modal h2 span {
+  color: #1687f5;
+}
+
+.firm-default-modal header p {
+  margin: 6px 0 0;
+  color: #71819a;
+  font-size: 12px;
+}
+
+.firm-default-modal header > button {
+  display: grid;
+  width: 30px;
+  height: 30px;
+  flex: 0 0 30px;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #71819a;
+  cursor: pointer;
+}
+
+.firm-default-modal header > button:hover {
+  background: #f1f4f8;
+}
+
+.firm-default-options {
+  display: grid;
+  gap: 10px;
+}
+
+.firm-default-options > button {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  gap: 5px 10px;
+  border: 1px solid #dfe5ed;
+  border-radius: 9px;
+  background: #fff;
+  padding: 14px;
+  color: #34445c;
+  text-align: left;
+  cursor: pointer;
+}
+
+.firm-default-options > button:hover:not(:disabled) {
+  border-color: #1687f5;
+  background: #f5faff;
+}
+
+.firm-default-options > button:disabled {
+  cursor: wait;
+  opacity: 0.7;
+}
+
+.firm-default-options > button > svg {
+  grid-row: span 2;
+  margin-top: 1px;
+  color: #1687f5;
+}
+
+.firm-default-options strong {
+  font-size: 13px;
+}
+
+.firm-default-options span {
+  color: #71819a;
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.firm-default-error {
+  margin: 12px 0 0;
+  color: #b42335;
+  font-size: 12px;
+}
+
 .firm-card .firm-edit-button {
   width: 24px;
   height: 30px;
@@ -3571,6 +3682,14 @@ button {
 
   .add-firm-overlay {
     padding: 10px;
+  }
+
+  .firm-default-overlay {
+    padding: 10px;
+  }
+
+  .firm-default-modal {
+    padding: 18px;
   }
 
   .add-firm-form {

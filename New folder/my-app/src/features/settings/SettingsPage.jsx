@@ -1,11 +1,13 @@
 import { useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { useNavigate } from "react-router-dom";
 import { Building2, Globe2, Info, Pencil, Plus, Search, X } from "lucide-react";
-import { createBusiness } from "@/features/businesses/businessApi";
+import { createBusiness, setBusinessDefault } from "@/features/businesses/businessApi";
 import { businessAddedOrUpdated } from "@/features/businesses/businessSlice";
-import { getActiveBusinessId, saveActiveBusinessId } from "@/features/businesses/businessStorage";
+import {
+  getActiveBusinessId, getBusinessDefaultVersion, saveActiveBusinessOverride,
+} from "@/features/businesses/businessStorage";
 import AddFirmModal from "./AddFirmModal";
+import SetDefaultFirmModal from "./SetDefaultFirmModal";
 
 const MAX_FIRMS = 10;
 const multiFirmPreferenceKey = "vyapar-multi-firm-enabled";
@@ -118,7 +120,7 @@ function GeneralSettings({
   activeBusinessId,
   onAddFirm,
   onSelectFirm,
-  onEditFirm,
+  onSetDefaultFirm,
   firmError,
   firmNotice,
 }) {
@@ -226,14 +228,14 @@ function GeneralSettings({
                     >
                       <span className={`firm-radio${active ? " selected" : ""}`} aria-hidden="true" />
                       <span className="firm-name">{business.name}</span>
-                      {active && <span className="firm-default">ACTIVE</span>}
-                      <span className="firm-device-badge"><Globe2 size={11} /> ALL DEVICES</span>
+                      {business.isDefault && <span className="firm-default">DEFAULT</span>}
+                      {business.isDefault && <span className="firm-device-badge"><Globe2 size={11} /> ALL DEVICES</span>}
                     </button>
                     <button
                       type="button"
                       className="firm-edit-button"
-                      aria-label={`Edit ${business.name}`}
-                      onClick={() => onEditFirm(business.id)}
+                      aria-label={`Set ${business.name} as default`}
+                      onClick={() => onSetDefaultFirm(business)}
                     >
                       <Pencil size={14} />
                     </button>
@@ -507,7 +509,6 @@ function ItemSettings() {
 
 export default function SettingsPage({ onClose, initialCategory = "General" }) {
   const dispatch = useDispatch();
-  const navigate = useNavigate();
   const businesses = useSelector((state) => state.businesses);
   const [activeCategory, setActiveCategory] = useState(initialCategory);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -530,6 +531,7 @@ export default function SettingsPage({ onClose, initialCategory = "General" }) {
     godown: false,
   }));
   const [addFirmOpen, setAddFirmOpen] = useState(false);
+  const [defaultFirm, setDefaultFirm] = useState(null);
   const [firmError, setFirmError] = useState("");
   const [firmNotice, setFirmNotice] = useState("");
   const activeBusinessId = getActiveBusinessId();
@@ -557,19 +559,19 @@ export default function SettingsPage({ onClose, initialCategory = "General" }) {
   const selectFirm = (businessId) => {
     if (businessId === activeBusinessId) return;
     try {
-      saveActiveBusinessId(businessId);
+      saveActiveBusinessOverride(businessId, getBusinessDefaultVersion(businesses));
       window.location.reload();
     } catch (error) {
       setFirmError(error.message);
     }
   };
-  const editFirm = (businessId) => {
-    try {
-      if (businessId !== activeBusinessId) saveActiveBusinessId(businessId);
-      navigate("/edit-profile");
-    } catch (error) {
-      setFirmError(error.message);
+  const setFirmDefault = async (business, scope) => {
+    if (scope === "all") {
+      await setBusinessDefault(business.id);
+    } else {
+      saveActiveBusinessOverride(business.id, getBusinessDefaultVersion(businesses));
     }
+    window.location.reload();
   };
   const visibleCategories = settingCategories.filter((category) =>
     category.toLowerCase().includes(categoryQuery.toLowerCase()),
@@ -632,7 +634,7 @@ export default function SettingsPage({ onClose, initialCategory = "General" }) {
               setAddFirmOpen(true);
             }}
             onSelectFirm={selectFirm}
-            onEditFirm={editFirm}
+            onSetDefaultFirm={(business) => setDefaultFirm(business)}
             firmError={firmError}
             firmNotice={firmNotice}
           />
@@ -655,6 +657,13 @@ export default function SettingsPage({ onClose, initialCategory = "General" }) {
         )}
       </section>
       {addFirmOpen && <AddFirmModal onClose={() => setAddFirmOpen(false)} onCreate={addFirm} />}
+      {defaultFirm && (
+        <SetDefaultFirmModal
+          business={defaultFirm}
+          onClose={() => setDefaultFirm(null)}
+          onSetDefault={setFirmDefault}
+        />
+      )}
     </section>
   );
 }

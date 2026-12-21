@@ -26,19 +26,63 @@ export const workspaceSchema = z.object({
 const memberSchema = z.object({ email, role: z.enum(ROLES.filter((r) => r !== "owner")).default("staff") });
 
 export const listMine = asyncHandler(async (req, res) => {
-  const memberships = await Membership.find({ userId: req.user.id });
+  let memberships = await Membership.find({ userId: req.user.id }).sort({ createdAt: 1, _id: 1 });
+  if (memberships.length && !memberships.some((membership) => membership.isDefault)) {
+    const defaultMembership = memberships.find((membership) => membership.role === "owner") || memberships[0];
+    await Membership.updateOne(
+      { _id: defaultMembership._id, isDefault: { $ne: true } },
+      { $set: { isDefault: true, defaultUpdatedAt: new Date() } },
+    );
+    memberships = await Membership.find({ userId: req.user.id }).sort({ createdAt: 1, _id: 1 });
+  }
   const workspaces = await Workspace.find({ _id: { $in: memberships.map((m) => m.workspaceId) } }).sort("name");
-  const roles = new Map(memberships.map((m) => [String(m.workspaceId), m.role]));
-  res.json(workspaces.map((w) => ({ ...w.toJSON(), role: roles.get(String(w._id)) })));
+  const membershipByWorkspace = new Map(memberships.map((membership) => [String(membership.workspaceId), membership]));
+  res.json(workspaces.map((workspace) => {
+    const membership = membershipByWorkspace.get(String(workspace._id));
+    return {
+      ...workspace.toJSON(),
+      role: membership?.role,
+      isDefault: Boolean(membership?.isDefault),
+      defaultUpdatedAt: membership?.defaultUpdatedAt || null,
+    };
+  }));
 });
 
 export const create = asyncHandler(async (req, res) => {
+  const data = workspaceSchema.parse(req.body);
   const firmCount = await Membership.countDocuments({ userId: req.user.id, role: "owner" });
   if (firmCount >= 10) throw conflict("You can create up to 10 firms.");
-  const data = workspaceSchema.parse(req.body);
+  const existingDefault = await Membership.findOne({ userId: req.user.id, isDefault: true });
+  const defaultUpdatedAt = existingDefault?.defaultUpdatedAt || new Date();
+  const isDefault = firmCount === 0 || !existingDefault;
   const workspace = await Workspace.create({ ...data, ownerId: req.user.id });
-  await Membership.create({ workspaceId: workspace._id, userId: req.user.id, role: "owner" });
-  res.status(201).json({ ...workspace.toJSON(), role: "owner" });
+  const membership = await Membership.create({
+    workspaceId: workspace._id,
+    userId: req.user.id,
+    role: "owner",
+    isDefault,
+    defaultUpdatedAt,
+  });
+  res.status(201).json({
+    ...workspace.toJSON(),
+    role: "owner",
+    isDefault: membership.isDefault,
+    defaultUpdatedAt: membership.defaultUpdatedAt,
+  });
+});
+
+export const setDefault = asyncHandler(async (req, res) => {
+  const membership = await memberOf(req);
+  const defaultUpdatedAt = new Date();
+  await Membership.updateMany(
+    { userId: req.user.id },
+    { $set: { isDefault: false, defaultUpdatedAt } },
+  );
+  await Membership.updateOne(
+    { _id: membership._id },
+    { $set: { isDefault: true } },
+  );
+  res.json({ businessId: req.params.id, defaultUpdatedAt });
 });
 
 export const getOne = asyncHandler(async (req, res) => {

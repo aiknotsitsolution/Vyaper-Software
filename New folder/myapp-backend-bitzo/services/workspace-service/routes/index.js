@@ -2,7 +2,7 @@ import express from "express";
 import { requireAuth } from "../middlewares/isAuthenticated.js";
 import { requireInternal } from "../middlewares/requireInternal.js";
 import {
-  addMember, create, getOne, internalMembership, listMembers, listMine, removeMember, update,
+  addMember, create, getOne, internalMembership, listMembers, listMine, removeMember, setDefault, update,
 } from "../controller/workspaceController.js";
 
 export function workspaceRoutes() {
@@ -16,6 +16,7 @@ export function workspaceRoutes() {
   router.use(requireAuth);
   router.get("/", listMine);
   router.post("/", create);
+  router.post("/:id/default", setDefault);
   router.get("/:id", getOne);
   router.patch("/:id", update);
   router.get("/:id/members", listMembers);

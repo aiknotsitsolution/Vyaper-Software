@@ -5,7 +5,10 @@ import LoginModal from "@/features/auth/LoginModal";
 import { getSession } from "@/features/auth/authApi";
 import { clearAccessToken, readAccessToken, saveAccessToken } from "@/features/auth/authStorage";
 import { getBusinesses } from "@/features/businesses/businessApi";
-import { getActiveBusinessId, saveActiveBusinessId } from "@/features/businesses/businessStorage";
+import {
+  getActiveBusinessId, getActiveBusinessOverrideVersion, getBusinessDefaultVersion,
+  saveActiveBusinessAsDefault,
+} from "@/features/businesses/businessStorage";
 import {
   retrySession, sessionAuthenticated, sessionChecking, sessionUnauthenticated, sessionUnavailable,
 } from "@/features/auth/authSlice";
@@ -77,9 +80,15 @@ export default function App() {
 
         dispatch(businessesLoaded(ownedBusinesses));
         const storedBusinessId = getActiveBusinessId();
-        const activeBusiness = ownedBusinesses.find((business) => business.id === storedBusinessId)
-          || ownedBusinesses[0];
-        if (activeBusiness) saveActiveBusinessId(activeBusiness.id);
+        const storedBusiness = ownedBusinesses.find((business) => business.id === storedBusinessId);
+        const defaultBusiness = ownedBusinesses.find((business) => business.isDefault);
+        const defaultVersion = getBusinessDefaultVersion(ownedBusinesses);
+        const hasCurrentDeviceOverride = storedBusiness
+          && getActiveBusinessOverrideVersion() === defaultVersion;
+        const activeBusiness = hasCurrentDeviceOverride
+          ? storedBusiness
+          : defaultBusiness || storedBusiness || ownedBusinesses[0];
+        if (activeBusiness && !hasCurrentDeviceOverride) saveActiveBusinessAsDefault(activeBusiness.id);
         dispatch(sessionAuthenticated());
       } catch (error) {
         if (controller.signal.aborted || error.name === "AbortError") return;
