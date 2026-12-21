@@ -8,6 +8,8 @@ import {
 } from "@/features/businesses/businessStorage";
 import AddFirmModal from "./AddFirmModal";
 import SetDefaultFirmModal from "./SetDefaultFirmModal";
+import PrintSettings from "./PrintSettings";
+import TransactionSettings from "./TransactionSettings";
 
 const MAX_FIRMS = 10;
 const multiFirmPreferenceKey = "vyapar-multi-firm-enabled";
@@ -620,7 +622,11 @@ export default function SettingsPage({ onClose, initialCategory = "General" }) {
         <button className="settings-close" type="button" aria-label="Close settings" onClick={onClose}>
           <X size={20} />
         </button>
-        {activeCategory === "Item" ? (
+        {activeCategory === "Transaction" ? (
+          <TransactionSettings />
+        ) : activeCategory === "Print" ? (
+          <PrintSettings />
+        ) : activeCategory === "Item" ? (
           <ItemSettings />
         ) : activeCategory === "General" ? (
           <GeneralSettings
