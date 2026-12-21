@@ -88,6 +88,16 @@ function formatCurrency(value, showPaise = false) {
   }).format(Number(value) || 0);
 }
 
+function calculateSizeExpression(value) {
+  const factors = String(value || "").split("*").map((factor) => factor.trim());
+  if (factors.length < 2 || factors.some((factor) => !/^(?:\d+(?:\.\d+)?|\.\d+)$/.test(factor))) return "";
+
+  const result = factors.reduce((product, factor) => product * Number(factor), 1);
+  if (!Number.isFinite(result)) return "";
+
+  return new Intl.NumberFormat("en-IN", { maximumFractionDigits: 4 }).format(result);
+}
+
 function asDateInputValue(date) {
   const localDate = new Date(date.getTime() - date.getTimezoneOffset() * 60000);
   return localDate.toISOString().slice(0, 10);
@@ -288,20 +298,20 @@ function InvoicePreviewModal({
               </section>
             </div>
             <table className="invoice-preview-items">
-              <thead><tr><th>#</th><th>Item name</th><th>HSN/SAC</th><th>Quantity</th><th>Price/Unit</th><th>GST</th><th>Amount</th></tr></thead>
+              <thead><tr><th>#</th><th>Item name</th><th>Size</th><th>Calculated Size</th><th>HSN/SAC</th><th>Quantity</th><th>Price/Unit</th><th>GST</th><th>Amount</th></tr></thead>
               <tbody>
                 {items.map((item, index) => {
                   const amount = Number(item.amount) || (Number(item.qty) || 0) * (Number(item.price) || 0) * (1 + (Number(item.taxPct) || 0) / 100);
                   return (
                     <tr key={`${item.name}-${index}`}>
-                      <td>{index + 1}</td><td>{item.name}{item.code && <small className="invoice-item-code">Code: {item.code}</small>}{item.description && <small className="invoice-item-description">{item.description}</small>}</td><td>{item.hsn || "—"}</td>
+                      <td>{index + 1}</td><td>{item.name}{item.code && <small className="invoice-item-code">Code: {item.code}</small>}{item.description && <small className="invoice-item-description">{item.description}</small>}</td><td>{item.size || "—"}</td><td>{calculateSizeExpression(item.size) || "—"}</td><td>{item.hsn || "—"}</td>
                       <td>{item.qty} {item.unit || ""}</td><td>{formatCurrency(item.price, true)}</td>
                       <td>{Number(item.taxPct) || 0}%</td><td>{formatCurrency(amount, true)}</td>
                     </tr>
                   );
                 })}
                 <tr className="invoice-preview-total-row">
-                  <td colSpan="3"><strong>Total</strong></td>
+                  <td colSpan="5"><strong>Total</strong></td>
                   <td>{items.reduce((sum, item) => sum + (Number(item.qty) || 0), 0)}</td>
                   <td /><td>{formatCurrency(taxTotal, true)}</td><td>{formatCurrency(invoiceTotal, true)}</td>
                 </tr>
@@ -1116,8 +1126,8 @@ export default function SalesPage({ kind = "sale" }) {
 
 function createInvoiceRows() {
   return [
-    { category: "ALL", code: "", item: "", hsn: "", description: "", qty: "", unit: "NONE", price: "", tax: "0" },
-    { category: "ALL", code: "", item: "", hsn: "", description: "", qty: "", unit: "NONE", price: "", tax: "0" },
+    { category: "ALL", code: "", item: "", hsn: "", description: "", size: "", qty: "", unit: "NONE", price: "", tax: "0" },
+    { category: "ALL", code: "", item: "", hsn: "", description: "", size: "", qty: "", unit: "NONE", price: "", tax: "0" },
   ];
 }
 
@@ -1130,12 +1140,13 @@ function invoiceRowsFromDocument(document) {
       item: item.name || "",
       hsn: item.hsn || "",
       description: item.description || "",
+      size: item.size || "",
       qty: String(item.qty ?? ""),
       unit: item.unit || "NONE",
       price: String(item.price ?? ""),
       tax: String(item.taxPct ?? 0),
     })),
-    { category: "ALL", code: "", item: "", hsn: "", description: "", qty: "", unit: "NONE", price: "", tax: "0" },
+    { category: "ALL", code: "", item: "", hsn: "", description: "", size: "", qty: "", unit: "NONE", price: "", tax: "0" },
   ];
 }
 
@@ -1257,6 +1268,7 @@ export function AddSalePage({ kind = "sale" }) {
     };
   }, []);
 
+  const sizeResults = rows.map((row) => calculateSizeExpression(row.size));
   const rowTotals = rows.map((row) => {
     const subtotal = (Number(row.qty) || 0) * (Number(row.price) || 0);
     return subtotal + subtotal * ((Number(row.tax) || 0) / 100);
@@ -1297,11 +1309,20 @@ export function AddSalePage({ kind = "sale" }) {
       return;
     }
     const rect = event.currentTarget.getBoundingClientRect();
-    const dropdownHeight = 300;
-    const top = rect.bottom + dropdownHeight > window.innerHeight
-      ? Math.max(8, rect.top - dropdownHeight)
-      : rect.bottom + 2;
-    setUnitDropdownPosition({ top, left: rect.left, width: Math.max(190, rect.width) });
+    const viewportPadding = 8;
+    const width = Math.min(Math.max(220, rect.width), window.innerWidth - viewportPadding * 2);
+    const left = Math.max(viewportPadding, Math.min(rect.left, window.innerWidth - width - viewportPadding));
+    const spaceBelow = window.innerHeight - rect.bottom - viewportPadding;
+    const spaceAbove = rect.top - viewportPadding;
+    const placement = spaceBelow >= 260 || spaceBelow >= spaceAbove ? "below" : "above";
+    const maxHeight = Math.max(0, Math.min(300, placement === "below" ? spaceBelow : spaceAbove));
+    setUnitDropdownPosition({
+      top: placement === "below" ? rect.bottom + 4 : rect.top - 4,
+      left,
+      width,
+      maxHeight,
+      placement,
+    });
     setUnitSearch("");
     setUnitDropdownIndex(index);
   };
@@ -1412,6 +1433,7 @@ export function AddSalePage({ kind = "sale" }) {
           code: row.code,
           hsn: row.hsn,
           description: row.description,
+          size: row.size.trim() || undefined,
           unit: row.unit === "NONE" ? "" : row.unit,
           qty: Number(row.qty),
           price: Number(row.price) || 0,
@@ -1688,6 +1710,8 @@ export function AddSalePage({ kind = "sale" }) {
               <th className="sale-item-heading">Item</th>
               {columnSettings.hsn && <th>HSN/SAC Code</th>}
               {columnSettings.description && <th>Description</th>}
+              <th className="sale-size-heading">Size</th>
+              <th className="sale-size-result-heading">Calculated Size</th>
               <th>Qty</th>
               <th>Unit</th>
               <th>Price/Unit<small>Without Tax</small></th>
@@ -1743,6 +1767,18 @@ export function AddSalePage({ kind = "sale" }) {
                 </td>
                 {columnSettings.hsn && <td><input value={row.hsn} onChange={(event) => updateRow(index, "hsn", event.target.value)} aria-label={`HSN code for row ${index + 1}`} /></td>}
                 {columnSettings.description && <td><input value={row.description} onChange={(event) => updateRow(index, "description", event.target.value)} aria-label={`Description for row ${index + 1}`} /></td>}
+                <td className="sale-size-cell">
+                  <input
+                    type="text"
+                    value={row.size}
+                    onChange={(event) => updateRow(index, "size", event.target.value)}
+                    placeholder="e.g. 16*16"
+                    aria-label={`Size calculation for row ${index + 1}`}
+                  />
+                </td>
+                <td className="sale-size-result-cell">
+                  <output>{sizeResults[index] || "—"}</output>
+                </td>
                 <td><input type="number" min="0" value={row.qty} onChange={(event) => updateRow(index, "qty", event.target.value)} aria-label={`Quantity for row ${index + 1}`} /></td>
                 <td>
                   <div
@@ -1785,7 +1821,7 @@ export function AddSalePage({ kind = "sale" }) {
               </tr>
             ))}
             <tr className="sale-entry-total-row">
-              <td colSpan={2 + visibleColumns.length}>
+              <td colSpan={4 + visibleColumns.length}>
                 <button type="button" onClick={() => setRows((current) => [...current, createInvoiceRows()[0]])}>ADD ROW</button>
               </td>
               <td>{rows.reduce((sum, row) => sum + (Number(row.qty) || 0), 0)}</td>
@@ -1915,12 +1951,13 @@ export function AddSalePage({ kind = "sale" }) {
       )}
       {unitDropdownIndex !== null && unitDropdownPosition && createPortal(
         <div
-          className="sale-unit-menu"
+          className={`sale-unit-menu ${unitDropdownPosition.placement}`}
           ref={unitMenuRef}
           style={{
             top: unitDropdownPosition.top,
             left: unitDropdownPosition.left,
             width: unitDropdownPosition.width,
+            maxHeight: unitDropdownPosition.maxHeight,
           }}
         >
           <label className="sale-unit-search">

@@ -15,6 +15,7 @@ const lineSchema = z.object({
   itemId: z.string().refine(mongoose.isValidObjectId).optional(),
   name: z.string().trim().min(1).max(200),
   category: text(100), code: text(60), hsn: text(30), description: text(1000), unit: text(30),
+  size: z.string().trim().max(120).optional(),
   qty: z.coerce.number().finite().positive(),
   price: z.coerce.number().finite().min(0),
   taxPct: z.coerce.number().finite().min(0).max(100).optional(),

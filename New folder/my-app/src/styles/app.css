@@ -6592,14 +6592,14 @@ button {
 }
 
 .sale-entry-table-scroll {
-  width: 100%;
+  width: auto;
   overflow-x: auto;
   background: #fff;
 }
 
 .sale-entry-table {
   width: 100%;
-  min-width: 1120px;
+  min-width: 1360px;
   border-collapse: collapse;
   color: #526179;
   font-size: 11px;
@@ -6669,25 +6669,98 @@ button {
   min-width: 55px;
 }
 
+.sale-entry-table td select {
+  border: 1px solid #d5dce6;
+  border-radius: 6px;
+  background-color: #fff;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2365748b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 7px center;
+  background-size: 13px;
+  appearance: none;
+  padding: 0 25px 0 7px;
+  color: #344256;
+  cursor: pointer;
+}
+
+.sale-entry-table td select:focus-visible {
+  border-color: #1687f5;
+  outline: 2px solid rgb(22 135 245 / 16%);
+}
+
+.sale-entry-table .sale-size-heading,
+.sale-entry-table .sale-size-cell {
+  min-width: 145px;
+}
+
+.sale-entry-table td.sale-size-cell {
+  padding-top: 4px;
+  padding-bottom: 4px;
+}
+
+.sale-entry-table .sale-size-cell input {
+  height: 28px;
+  min-width: 130px;
+  border: 1px solid #d5dce6;
+  border-radius: 6px;
+  background: #fff;
+  padding: 0 7px;
+}
+
+.sale-entry-table .sale-size-cell input:focus {
+  border-color: #1687f5;
+  outline: 2px solid rgb(22 135 245 / 16%);
+}
+
+.sale-entry-table .sale-size-cell input::placeholder {
+  color: #9aa4b2;
+}
+
+.sale-entry-table .sale-size-result-heading,
+.sale-entry-table .sale-size-result-cell {
+  min-width: 125px;
+}
+
+.sale-entry-table .sale-size-result-cell {
+  text-align: center;
+}
+
+.sale-entry-table .sale-size-result-cell output {
+  display: block;
+  color: #176e55;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
 .sale-unit-picker {
-  min-width: 58px;
+  min-width: 82px;
 }
 
 .sale-unit-trigger {
   display: flex;
   width: 100%;
-  min-width: 58px;
+  min-width: 82px;
   height: 32px;
   align-items: center;
   justify-content: space-between;
   gap: 5px;
-  border: 0;
-  background: transparent;
-  padding: 0;
-  color: #333d4b;
+  border: 1px solid #d5dce6;
+  border-radius: 6px;
+  background: #fff;
+  padding: 0 7px;
+  color: #344256;
   font: inherit;
   text-align: left;
   cursor: pointer;
+}
+
+.sale-unit-trigger:hover,
+.sale-unit-trigger:focus-visible,
+.sale-unit-trigger[aria-expanded="true"] {
+  border-color: #1687f5;
+  outline: none;
+  box-shadow: 0 0 0 2px rgb(22 135 245 / 12%);
 }
 
 .sale-unit-trigger span {
@@ -6699,14 +6772,20 @@ button {
 .sale-unit-menu {
   position: fixed;
   z-index: 120;
+  display: flex;
+  flex-direction: column;
   max-height: 300px;
-  overflow: hidden;
+  overflow-y: auto;
   border: 1px solid #dfe3e8;
-  border-radius: 5px;
+  border-radius: 8px;
   background: #fff;
-  box-shadow: 0 3px 10px rgb(34 49 69 / 22%);
+  box-shadow: 0 8px 24px rgb(34 49 69 / 20%);
   color: #46546b;
   font-size: 13px;
+}
+
+.sale-unit-menu.above {
+  transform: translateY(-100%);
 }
 
 .sale-unit-search {
@@ -6753,7 +6832,9 @@ button {
 
 .sale-unit-options {
   max-height: 210px;
-  overflow-y: scroll;
+  min-height: 0;
+  flex: 1;
+  overflow-y: auto;
   overscroll-behavior-y: contain;
   scrollbar-color: #aab8c8 #f0f3f6;
   scrollbar-gutter: stable;
