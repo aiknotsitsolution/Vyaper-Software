@@ -30,7 +30,7 @@ export function requireAuth(req, _res, next) {
     req.user = { id: payload.sub, sessionId: payload.sid, token };
     return next();
   } catch {
-    return next(unauthorized("Your session has expired. Please sign in again."));
+    return next(unauthorized("Your session is no longer valid. Please sign in again."));
   }
 }
 

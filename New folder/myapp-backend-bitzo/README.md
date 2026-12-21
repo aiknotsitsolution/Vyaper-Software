@@ -57,7 +57,7 @@ npm test                 # unit tests
 npm run smoke            # end-to-end flow against the running stack
 ```
 
-For local MongoDB, set `MONGO_URI=mongodb://127.0.0.1:27017`. For Atlas, use the complete SRV connection string with its full cluster hostname. The process environment takes precedence over `.env`; remove any stale `MONGO_URI` override if startup reports an invalid SRV hostname.
+For local MongoDB, set `MONGO_URI=mongodb://127.0.0.1:27017`. For Atlas, use the complete SRV connection string with its full cluster hostname, and percent-encode reserved characters in credentials (for example, `@` as `%40`). The process environment takes precedence over `.env`; remove any stale `MONGO_URI` override if startup reports an invalid SRV hostname.
 
 ## Frontend API (all under `/api/v1`)
 

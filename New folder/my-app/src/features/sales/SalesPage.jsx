@@ -185,9 +185,18 @@ function useBusinessProfile() {
   return business;
 }
 
-function InvoicePreviewModal({ invoice, business, theme, onThemeChange, onSaveClose, saved = true }) {
+function InvoicePreviewModal({
+  invoice, business, theme, onThemeChange, onSaveClose, saved = true, documentType = "sale-invoice",
+}) {
   const [doNotShowAgain, setDoNotShowAgain] = useState(false);
   const [thermalPrint, setThermalPrint] = useState(false);
+  const isEstimate = documentType === "estimate-quotation";
+  const isProforma = documentType === "proforma-invoice";
+  const isQuotation = isEstimate || isProforma;
+  const documentLabel = isEstimate ? "Estimate/Quotation" : isProforma ? "Proforma Invoice" : "Sale Invoice";
+  const previewHeading = isEstimate ? "Estimate/Quotation" : isProforma ? "Proforma Invoice" : "Tax Invoice";
+  const detailsHeading = isEstimate ? "Estimate Details" : isProforma ? "Proforma Details" : "Invoice Details";
+  const numberHeading = isEstimate ? "Estimate No." : isProforma ? "Proforma No." : "Invoice No.";
   const items = invoice.items || [];
   const calculatedSubtotal = items.reduce(
     (sum, item) => sum + (Number(item.qty) || 0) * (Number(item.price) || 0),
@@ -217,7 +226,7 @@ function InvoicePreviewModal({ invoice, business, theme, onThemeChange, onSaveCl
     summary.set(key, current);
     return summary;
   }, new Map());
-  const message = `Sale Invoice #${invoice.number}\nParty: ${invoice.partyName || invoice.customer || "Customer"}\nTotal: ${formatCurrency(invoiceTotal)}`;
+  const message = `${documentLabel} #${invoice.number}\nParty: ${invoice.partyName || invoice.customer || "Customer"}\nTotal: ${formatCurrency(invoiceTotal)}`;
 
   const printInvoice = (thermal = false) => {
     setThermalPrint(thermal);
@@ -230,17 +239,17 @@ function InvoicePreviewModal({ invoice, business, theme, onThemeChange, onSaveCl
       return;
     }
     try {
-      await navigator.share({ title: `Sale Invoice #${invoice.number}`, text: message });
+      await navigator.share({ title: `${documentLabel} #${invoice.number}`, text: message });
     } catch (error) {
       if (error.name !== "AbortError") notify("Could not share invoice", error.message);
     }
   };
 
   return (
-    <div className={`invoice-preview-overlay${thermalPrint ? " thermal-print" : ""}`} role="dialog" aria-modal="true" aria-label="Invoice preview">
+    <div className={`invoice-preview-overlay${thermalPrint ? " thermal-print" : ""}`} role="dialog" aria-modal="true" aria-label={`${documentLabel} preview`}>
       <div className="invoice-preview-dialog">
         <header className="invoice-preview-toolbar">
-          <h2>Preview</h2>
+          <h2>{documentLabel} Preview</h2>
           <label className="invoice-preview-theme">
             Theme
             <select value={theme} onChange={(event) => onThemeChange(event.target.value)} aria-label="Invoice theme">
@@ -254,7 +263,7 @@ function InvoicePreviewModal({ invoice, business, theme, onThemeChange, onSaveCl
         <div className="invoice-preview-layout">
         <main className="invoice-preview-main">
           <article className={`invoice-preview-paper theme-${theme}`}>
-            <h1>Tax Invoice</h1>
+            <h1>{previewHeading}</h1>
             <div className="invoice-preview-company">
               {business?.logoUrl
                 ? <img src={business.logoUrl} alt={`${business.name || "Business"} logo`} />
@@ -272,8 +281,8 @@ function InvoicePreviewModal({ invoice, business, theme, onThemeChange, onSaveCl
             <div className="invoice-preview-parties">
               <section><strong>Bill To:</strong><span>{invoice.partyName || invoice.customer || "Customer"}</span>{invoice.phone && <span>{invoice.phone}</span>}</section>
               <section>
-                <strong>Invoice Details:</strong>
-                <span>Invoice No.: {invoice.number}</span>
+                <strong>{detailsHeading}:</strong>
+                <span>{numberHeading} {invoice.number}</span>
                 <span>Date: {formatInvoiceDate(invoice.date)}</span>
                 {invoice.stateOfSupply && <span>State of supply: {invoice.stateOfSupply}</span>}
               </section>
@@ -321,9 +330,12 @@ function InvoicePreviewModal({ invoice, business, theme, onThemeChange, onSaveCl
                 <div><span>Sub Total</span><strong>{formatCurrency(subtotal, true)}</strong></div>
                 <div><span>Round Off</span><strong>{formatCurrency(roundOff, true)}</strong></div>
                 <div className="invoice-grand-total"><span>Total</span><strong>{formatCurrency(invoiceTotal, true)}</strong></div>
-                <strong className="invoice-amount-words">Invoice Amount in Words:<span>{amountInWords(invoiceTotal)}</span></strong>
-                <div><span>Received</span><strong>{formatCurrency(received, true)}</strong></div>
-                <div><span>Balance</span><strong>{formatCurrency(Number(invoice.balance ?? invoiceTotal - received), true)}</strong></div>
+                <strong className="invoice-amount-words">
+                  {isEstimate ? "Estimate" : isProforma ? "Proforma" : "Invoice"} Amount in Words:
+                  <span>{amountInWords(invoiceTotal)}</span>
+                </strong>
+                {!isQuotation && <div><span>Received</span><strong>{formatCurrency(received, true)}</strong></div>}
+                {!isQuotation && <div><span>Balance</span><strong>{formatCurrency(Number(invoice.balance ?? invoiceTotal - received), true)}</strong></div>}
               </section>
             </div>
             {invoice.terms && <section className="invoice-preview-terms"><strong>{invoice.termsTitle || "Terms & Conditions"}:</strong><p>{invoice.terms}</p></section>}
@@ -338,7 +350,7 @@ function InvoicePreviewModal({ invoice, business, theme, onThemeChange, onSaveCl
           <button type="button" onClick={() => printInvoice(false)}><Eye size={18} /> Open PDF</button>
           <button type="button" onClick={() => printInvoice(false)}><Printer size={18} /> Print</button>
           <button type="button" onClick={() => printInvoice(false)}><Download size={18} /> Save PDF</button>
-          <button type="button" onClick={() => shareViaEmail(`Sale Invoice #${invoice.number}`, `${message}\n\nAttach the PDF after saving it from this preview.`)}><Mail size={18} /> Email PDF</button>
+          <button type="button" onClick={() => shareViaEmail(`${documentLabel} #${invoice.number}`, `${message}\n\nAttach the PDF after saving it from this preview.`)}><Mail size={18} /> Email PDF</button>
           <button type="button" onClick={() => shareViaWhatsApp(message)}><MessageCircle size={18} /> WhatsApp</button>
           <button type="button" onClick={shareMessage}><MessageCircle size={18} /> Share</button>
           <label><input type="checkbox" checked={doNotShowAgain} onChange={(event) => setDoNotShowAgain(event.target.checked)} /> Do not show invoice preview again</label>
@@ -356,13 +368,13 @@ function InvoicePreviewModal({ invoice, business, theme, onThemeChange, onSaveCl
   );
 }
 
-function InvoiceHistoryModal({ invoice, onClose }) {
+function InvoiceHistoryModal({ invoice, onClose, documentLabel = "Invoice" }) {
   return (
     <div className="sales-payment-overlay" role="dialog" aria-modal="true" aria-labelledby="invoice-history-title">
       <section className="invoice-history-dialog">
         <button type="button" className="sales-payment-close" aria-label="Close history" onClick={onClose}><X size={18} /></button>
-        <h2 id="invoice-history-title">Invoice History</h2>
-        <p>Invoice #{invoice.number}</p>
+        <h2 id="invoice-history-title">{documentLabel} History</h2>
+        <p>{documentLabel} #{invoice.number}</p>
         <dl>
           <div><dt>Status</dt><dd>{invoice.status || "Open"}</dd></div>
           <div><dt>Created</dt><dd>{invoice.createdAt ? new Date(invoice.createdAt).toLocaleString("en-IN") : "Not available"}</dd></div>
@@ -780,7 +792,7 @@ export default function SalesPage({ kind = "sale" }) {
         <button type="button" className="sales-add-button" onClick={openNewSale}>
           <Plus size={16} /> {addButtonLabel}
         </button>
-        <button type="button" className="sales-icon-button" aria-label="Print invoices" onClick={printInvoiceList}><Printer size={18} /></button>
+        <button type="button" className="sales-icon-button" aria-label={isQuotation ? "Print quotations" : "Print invoices"} onClick={printInvoiceList}><Printer size={18} /></button>
         {!isQuotation && (
           <button
             type="button"
@@ -866,7 +878,7 @@ export default function SalesPage({ kind = "sale" }) {
         </label>
       </div>
 
-      <section className="sales-summary-panel" aria-label="Sales totals">
+      <section className="sales-summary-panel" aria-label={isQuotation ? "Quotation totals" : "Sales totals"}>
         <div className="sales-total-card">
           <div className="sales-total-heading">
             <span>{isQuotation ? "Total Quotations" : "Total Sales Amount"}</span>
@@ -896,8 +908,14 @@ export default function SalesPage({ kind = "sale" }) {
             <span className="sales-empty-illustration" aria-hidden="true">
               <ClipboardList size={58} strokeWidth={1.5} />
             </span>
-            <h2>No Transactions to show</h2>
-            <p>You haven&apos;t added any transactions yet.</p>
+            <h2>{isEstimate ? "No estimates to show" : isProforma ? "No proforma invoices to show" : "No invoices to show"}</h2>
+            <p>
+              {isEstimate
+                ? "You haven't created any estimates yet."
+                : isProforma
+                  ? "You haven't created any proforma invoices yet."
+                  : "You haven't added any invoices yet."}
+            </p>
             <button type="button" className="sales-add-button" onClick={openNewSale}>
               <Plus size={16} /> {addButtonLabel}
             </button>
@@ -905,19 +923,30 @@ export default function SalesPage({ kind = "sale" }) {
         ) : (
           <div className="sales-invoice-table-wrap">
             <table className="sales-invoice-table">
-              <thead><tr><th>Date</th><th>Invoice no</th><th>Party Name</th><th>Transaction</th><th>Payment Type</th><th>Amount</th><th>Balance</th><th /></tr></thead>
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>{isEstimate ? "Estimate No." : isProforma ? "Proforma No." : "Invoice No."}</th>
+                  <th>Party Name</th>
+                  {isQuotation ? <th>Status</th> : <><th>Transaction</th><th>Payment Type</th></>}
+                  <th>Amount</th>
+                  {!isQuotation && <th>Balance</th>}
+                  <th />
+                </tr>
+              </thead>
               <tbody>
                 {filteredInvoices.map((invoice) => (
                   <tr key={invoice.id}>
                     <td>{formatInvoiceDate(invoice.date)}</td>
                     <td>{invoice.number}</td>
                     <td>{invoice.customer || "—"}</td>
-                    <td>{invoice.status === "cancelled" ? "Cancelled" : isProforma ? "Proforma Invoice" : isEstimate ? "Estimate" : "Sale"}</td>
-                    <td>{invoice.paymentMode || "Credit"}</td>
+                    {isQuotation
+                      ? <td>{invoice.status === "cancelled" ? "Cancelled" : invoice.status || "Open"}</td>
+                      : <><td>{invoice.status === "cancelled" ? "Cancelled" : "Sale"}</td><td>{invoice.paymentMode || "Credit"}</td></>}
                     <td>{formatCurrency(invoice.total)}</td>
-                    <td>{formatCurrency(invoice.balance ?? Number(invoice.total) - invoice.received)}</td>
+                    {!isQuotation && <td>{formatCurrency(invoice.balance ?? Number(invoice.total) - invoice.received)}</td>}
                     <td className="sales-row-menu-cell">
-                      <button type="button" className="sales-row-menu-button" aria-label={`Actions for invoice ${invoice.number}`} aria-expanded={activeInvoiceMenu === invoice.id} onClick={(event) => toggleInvoiceMenu(event, invoice.id)}>
+                      <button type="button" className="sales-row-menu-button" aria-label={`Actions for ${isEstimate ? "estimate" : isProforma ? "proforma invoice" : "invoice"} ${invoice.number}`} aria-expanded={activeInvoiceMenu === invoice.id} onClick={(event) => toggleInvoiceMenu(event, invoice.id)}>
                         <MoreVertical size={18} />
                       </button>
                     </td>
@@ -965,6 +994,7 @@ export default function SalesPage({ kind = "sale" }) {
           theme={theme}
           onThemeChange={setTheme}
           onSaveClose={closePreview}
+          documentType={documentType}
         />
       )}
       {receivePaymentInvoice && (
@@ -1063,7 +1093,13 @@ export default function SalesPage({ kind = "sale" }) {
           </form>
         </div>
       )}
-      {historyInvoice && <InvoiceHistoryModal invoice={historyInvoice} onClose={() => setHistoryInvoice(null)} />}
+      {historyInvoice && (
+        <InvoiceHistoryModal
+          invoice={historyInvoice}
+          documentLabel={isEstimate ? "Estimate" : isProforma ? "Proforma Invoice" : "Invoice"}
+          onClose={() => setHistoryInvoice(null)}
+        />
+      )}
       {invoiceSettingsOpen && (
         <InvoiceSettingsModal
           theme={theme}
@@ -1141,7 +1177,7 @@ export function AddSalePage({ kind = "sale" }) {
   const [description, setDescription] = useState(sourceDocument?.description || "");
   const [terms, setTerms] = useState(sourceDocument?.terms || "Thanks for doing business with us!");
   const [termsOpen, setTermsOpen] = useState(true);
-  const [termsTitle, setTermsTitle] = useState(sourceDocument?.termsTitle || (isProforma ? "Proforma Invoice" : isEstimate ? "Estimate/Quotation" : "Sale Invoice"));
+  const [termsTitle, setTermsTitle] = useState(sourceDocument?.termsTitle || (isProforma ? "Proforma Invoice" : isEstimate ? "Estimate Quotation" : "Sale Invoice"));
   const [columnSettings, setColumnSettings] = useState({ category: false, code: false, hsn: false, description: false });
   const [tableSettingsOpen, setTableSettingsOpen] = useState(false);
   const [unitDropdownIndex, setUnitDropdownIndex] = useState(null);
@@ -1226,9 +1262,7 @@ export function AddSalePage({ kind = "sale" }) {
     return subtotal + subtotal * ((Number(row.tax) || 0) / 100);
   });
   const total = rowTotals.reduce((sum, amount) => sum + amount, 0);
-  const roundedTotal = !isQuotation && roundOff
-    ? Math.round(total)
-    : total;
+  const roundedTotal = roundOff ? Math.round(total) : total;
   const nextNumber = documents.reduce(
     (largest, document) => Math.max(largest, Number(document.number) || 0),
     0,
@@ -1368,8 +1402,9 @@ export function AddSalePage({ kind = "sale" }) {
         phone: phone.trim(),
         date: invoiceDate,
         stateOfSupply,
-        paymentMode,
+        paymentMode: isQuotation ? "" : paymentMode,
         roundOff,
+        roundOffAmount: roundOff ? roundedTotal - total : 0,
         items: items.map((row) => ({
           itemId: row.itemId || undefined,
           name: row.item.trim(),
@@ -1501,7 +1536,7 @@ export function AddSalePage({ kind = "sale" }) {
             isProforma ? "/proforma-invoice" : isEstimate ? "/estimate-quotation" : "/sale-invoice",
           )}
         >
-          {isProforma ? "Proforma Invoice" : isEstimate ? "Estimate/Quotation" : "Sale"} #{invoiceNumber} <X size={15} />
+          {isProforma ? "Proforma Invoice" : isEstimate ? "Estimate" : "Sale"} #{invoiceNumber} <X size={15} />
         </button>
         <span className="sale-entry-new-tab" aria-hidden="true"><Plus size={16} /></span>
         <div className="sale-entry-tools">
@@ -1611,10 +1646,10 @@ export function AddSalePage({ kind = "sale" }) {
         </div>
         <div className="sale-entry-bill-fields">
           <label>
-            <span>{isProforma ? "Ref No." : isEstimate ? "Estimate No." : "Invoice Number"}</span>
+            <span>{isProforma || isEstimate ? "Ref No." : "Invoice Number"}</span>
             <input
               value={invoiceNumber}
-              aria-label={isProforma ? "Reference number" : isEstimate ? "Estimate number" : "Invoice number"}
+              aria-label={isProforma || isEstimate ? "Reference number" : "Invoice number"}
               readOnly
             />
           </label>
@@ -1772,6 +1807,8 @@ export function AddSalePage({ kind = "sale" }) {
               <label>
                 <span>Title</span>
                 <select value={termsTitle} onChange={(event) => setTermsTitle(event.target.value)} aria-label="Terms title">
+                  {isEstimate && <><option>Estimate Quotation</option><option>Estimate/Quotation</option></>}
+                  {isProforma && <option>Proforma Invoice</option>}
                   <option>Sale Invoice</option><option>Terms &amp; Conditions</option><option>Custom</option>
                 </select>
               </label>
@@ -1801,25 +1838,27 @@ export function AddSalePage({ kind = "sale" }) {
             <input type="file" aria-label="Attach document" />
           </label>
         </div>
-        {!isQuotation && <div className="sale-entry-grand-total">
+        <div className="sale-entry-grand-total">
           <label><input type="checkbox" checked={roundOff} onChange={(event) => setRoundOff(event.target.checked)} /> Round Off</label>
           <output className="sale-round-off-value" aria-label="Round off amount">{formatCurrency(roundOff ? roundedTotal - total : 0, true)}</output>
           <strong>Total</strong>
           <output>{formatCurrency(roundedTotal)}</output>
-          <label className="sale-received-label">Received
-            <input
-              type="number"
-              min="0"
-              max={roundedTotal}
-              step="0.01"
-              value={receivedAmount === null ? (paymentMode === "Cash" ? roundedTotal : "") : receivedAmount}
-              onChange={(event) => setReceivedAmount(event.target.value)}
-              aria-label="Received amount"
-            />
-          </label>
-          <strong>Balance</strong>
-          <output>{formatCurrency(balance)}</output>
-        </div>}
+          {!isQuotation && <>
+            <label className="sale-received-label">Received
+              <input
+                type="number"
+                min="0"
+                max={roundedTotal}
+                step="0.01"
+                value={receivedAmount === null ? (paymentMode === "Cash" ? roundedTotal : "") : receivedAmount}
+                onChange={(event) => setReceivedAmount(event.target.value)}
+                aria-label="Received amount"
+              />
+            </label>
+            <strong>Balance</strong>
+            <output>{formatCurrency(balance)}</output>
+          </>}
+        </div>
       </div>
 
       {error && <p className="sale-entry-error" role="alert">{error}</p>}
@@ -1827,19 +1866,17 @@ export function AddSalePage({ kind = "sale" }) {
         <span />
         <div className="sale-entry-footer-actions">
           <button type="button" className="sale-share-button" onClick={openDraftPreview}><Eye size={16} /> Preview</button>
-          {!isQuotation && (
-            <div className="sale-share-wrap">
-              <button type="button" className="sale-share-button" aria-expanded={shareOpen} onClick={() => setShareOpen((open) => !open)}>
-                Share <ChevronDown size={15} />
-              </button>
-              {shareOpen && (
-                <div className="sale-share-menu">
-                  <button type="button" onClick={() => { shareViaWhatsApp(shareMessage); setShareOpen(false); }}>Share by WhatsApp</button>
-                  <button type="button" onClick={() => { shareViaEmail(`${shareTitle} #${nextNumber}`, shareMessage); setShareOpen(false); }}>Share by email</button>
-                </div>
-              )}
-            </div>
-          )}
+          <div className="sale-share-wrap">
+            <button type="button" className="sale-share-button" aria-expanded={shareOpen} onClick={() => setShareOpen((open) => !open)}>
+              Share <ChevronDown size={15} />
+            </button>
+            {shareOpen && (
+              <div className="sale-share-menu">
+                <button type="button" onClick={() => { shareViaWhatsApp(shareMessage); setShareOpen(false); }}>Share by WhatsApp</button>
+                <button type="button" onClick={() => { shareViaEmail(`${shareTitle} #${nextNumber}`, shareMessage); setShareOpen(false); }}>Share by email</button>
+              </div>
+            )}
+          </div>
           <button type="button" className="sale-save-button" onClick={() => saveInvoice()}>Save</button>
         </div>
       </footer>
@@ -1851,6 +1888,7 @@ export function AddSalePage({ kind = "sale" }) {
           onThemeChange={setTheme}
           onSaveClose={closePreview}
           saved={previewSaved}
+          documentType={documentType}
         />
       )}
       {isAddPartyOpen && (

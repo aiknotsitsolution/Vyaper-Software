@@ -52,6 +52,10 @@ export function validateEnv(mongoUri = config.mongoUri) {
     throw new Error("MONGO_URI must use the mongodb:// or mongodb+srv:// scheme.");
   }
   if (scheme === "mongodb+srv") {
+    const authority = mongoUri.slice(scheme.length + 3).split(/[/?#]/, 1)[0];
+    if ((authority.match(/@/g) || []).length > 1) {
+      throw new Error("MONGO_URI credentials must percent-encode reserved characters (for example, @ as %40).");
+    }
     let hostname;
     try {
       hostname = new URL(mongoUri).hostname;

@@ -6,7 +6,9 @@ import {
 } from "@myapp/shared";
 import { Document } from "../models/index.js";
 
-const SALE_TYPES = new Set(["sale-invoice", "proforma-invoice", "quotation", "delivery-challan", "sales-order", "sale-return"]);
+const SALE_TYPES = new Set([
+  "sale-invoice", "proforma-invoice", "quotation", "estimate-quotation", "delivery-challan", "sales-order", "sale-return",
+]);
 const PURCHASE_TYPES = new Set(["purchase-bill", "purchase-order", "purchase-return"]);
 const STOCK_AFFECTING_TYPES = new Set(["sale-invoice", "delivery-challan", "sale-return", "purchase-bill", "purchase-return"]);
 const lineSchema = z.object({
@@ -28,7 +30,7 @@ const documentSchema = z.object({
   items: z.array(lineSchema).min(1).max(200),
 });
 
-function assertType(direction, type) {
+export function assertType(direction, type) {
   const allowed = direction === "sale" ? SALE_TYPES : PURCHASE_TYPES;
   if (!allowed.has(type)) throw notFound("Document type not found.");
 }

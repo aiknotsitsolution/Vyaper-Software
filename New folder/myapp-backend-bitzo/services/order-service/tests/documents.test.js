@@ -1,6 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { calculateDocumentTotals, calculateInventoryDeltas } from "../controller/documentController.js";
+import { assertType, calculateDocumentTotals, calculateInventoryDeltas } from "../controller/documentController.js";
+
+test("estimate quotations are supported sale documents without stock effects", () => {
+  assert.doesNotThrow(() => assertType("sale", "estimate-quotation"));
+  assert.deepEqual(calculateInventoryDeltas("estimate-quotation", [{ qty: 1 }]), []);
+  assert.throws(() => assertType("sale", "unknown-document"), /Document type not found/);
+});
 
 test("document totals calculate per-line GST and round off", () => {
   const result = calculateDocumentTotals([

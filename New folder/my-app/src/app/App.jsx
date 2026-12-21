@@ -12,6 +12,7 @@ import {
 import { businessAddedOrUpdated, businessesCleared, businessesLoaded } from "@/features/businesses/businessSlice";
 import DashboardLayout from "./layout/DashboardLayout";
 import HomePage from "@/features/dashboard/HomePage";
+import EstimateQuotationPage, { AddEstimatePage } from "@/features/sales/EstimateQuotationPage";
 import ItemsPage from "@/features/items/ItemsPage";
 import PartiesPage from "@/features/parties/PartiesPage";
 import WhatsAppConnectPage from "@/features/integrations/WhatsAppConnectPage";
@@ -91,7 +92,9 @@ export default function App() {
           }
           setAccessToken(null);
           dispatch(businessesCleared());
-          dispatch(sessionUnauthenticated(storageError));
+          dispatch(sessionUnauthenticated(
+            storageError || error.message || "Your session is no longer valid. Please sign in again.",
+          ));
           return;
         }
         dispatch(sessionUnavailable(error.message));
@@ -154,7 +157,7 @@ export default function App() {
                   <Route path="track-your-salesmen" element={<TrackSalesmenPage />} />
                   <Route path="sale/add" element={<AddSalePage />} />
                   <Route path="proforma/add" element={<AddSalePage kind="proforma" />} />
-                  <Route path="estimate/add" element={<AddSalePage kind="estimate" />} />
+                  <Route path="estimate/add" element={<AddEstimatePage />} />
                   <Route path="sale-order/add" element={<SaleOrderForm />} />
                   <Route path="delivery-challan/add" element={<DeliveryChallanForm />} />
                   <Route path="credit-note/add" element={<CreditNoteForm />} />
@@ -180,7 +183,7 @@ export default function App() {
                   <Route path="online-store" element={<OnlineStorePage />} />
                   <Route path="purchase-order" element={<PurchaseOrderPage />} />
                   <Route path="proforma-invoice" element={<SalesPage kind="proforma" />} />
-                  <Route path="estimate-quotation" element={<SalesPage kind="estimate" />} />
+                  <Route path="estimate-quotation" element={<EstimateQuotationPage />} />
                   <Route index element={<HomePage />} />
                   <Route path="items" element={<ItemsPage />} />
                   <Route path="parties" element={<PartiesPage />} />
