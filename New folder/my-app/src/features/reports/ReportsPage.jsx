@@ -1,6 +1,17 @@
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
+import { useDispatch, useSelector } from "react-redux";
 import { FileSpreadsheet, Filter, Printer, Search } from "lucide-react";
-import { getDashboardSummary, getGstSummary, getReportDetails } from "./reportsApi";
+import {
+  fetchReports,
+  setDateRange,
+  setExpandAllAccounts,
+  setFirm,
+  setPeriod,
+  setReportView,
+  setSearch,
+  setSelectedReport,
+  setShowZero,
+} from "./reportsSlice";
 
 const reportGroups = [
   {
@@ -141,21 +152,26 @@ function getPeriodRange(period, now = new Date()) {
 }
 
 export default function ReportsPage() {
-  const [selectedReport, setSelectedReport] = useState("Cash flow");
-  const [period, setPeriod] = useState("This Month");
-  const [dateRange, setDateRange] = useState(() => {
-    const range = getPeriodRange("This Month");
-    return { start: localDateValue(range.start), end: localDateValue(range.end) };
-  });
-  const [firm, setFirm] = useState("ALL FIRMS");
-  const [showZero, setShowZero] = useState(false);
-  const [reportView, setReportView] = useState("Vyapar");
-  const [expandAllAccounts, setExpandAllAccounts] = useState(true);
-  const [search, setSearch] = useState("");
-  const [dashboard, setDashboard] = useState(null);
-  const [gstSummary, setGstSummary] = useState(null);
-  const [reportDetails, setReportDetails] = useState(null);
-  const [reportError, setReportError] = useState("");
+  const dispatch = useDispatch();
+  const {
+    selectedReport,
+    period,
+    dateRange: savedDateRange,
+    firm,
+    showZero,
+    reportView,
+    expandAllAccounts,
+    search,
+    dashboard,
+    gstSummary,
+    reportDetails,
+    error: reportError,
+  } = useSelector((state) => state.reports);
+  const defaultRange = getPeriodRange("This Month");
+  const dateRange = savedDateRange || {
+    start: localDateValue(defaultRange.start),
+    end: localDateValue(defaultRange.end),
+  };
   const isCashFlow = selectedReport === "Cash flow";
   const isAllTransactions = selectedReport === "All Transactions";
   const isProfitAndLoss = selectedReport === "Profit And Loss";
@@ -164,23 +180,15 @@ export default function ReportsPage() {
   const columns = isCashFlow ? cashFlowColumns : generalColumns;
 
   useEffect(() => {
-    const controller = new AbortController();
-    Promise.all([
-      getDashboardSummary({ from: dateRange.start, to: dateRange.end }, controller.signal),
-      getGstSummary({ from: dateRange.start, to: dateRange.end }, controller.signal),
-      getReportDetails({ from: dateRange.start, to: dateRange.end }, controller.signal),
-    ])
-      .then(([summary, gst, details]) => {
-        setDashboard(summary);
-        setGstSummary(gst);
-        setReportDetails(details);
-        setReportError("");
-      })
-      .catch((error) => {
-        if (error.name !== "AbortError") setReportError(error.message);
-      });
-    return () => controller.abort();
-  }, [dateRange.end, dateRange.start]);
+    if (!savedDateRange) {
+      dispatch(setDateRange(dateRange));
+    }
+  }, [dispatch, savedDateRange, dateRange.start, dateRange.end]);
+
+  useEffect(() => {
+    const request = dispatch(fetchReports({ from: dateRange.start, to: dateRange.end }));
+    return () => request.abort();
+  }, [dispatch, dateRange.end, dateRange.start]);
 
   const gstReport = ["GSTR 1", "GSTR 2", "GSTR 3 B", "GSTR 9", "GST Report"].includes(selectedReport);
   const reportValue = (() => {
@@ -201,10 +209,10 @@ export default function ReportsPage() {
   })();
 
   const updatePeriod = (value) => {
-    setPeriod(value);
+    dispatch(setPeriod(value));
     if (value !== "Custom") {
       const range = getPeriodRange(value);
-      setDateRange({ start: localDateValue(range.start), end: localDateValue(range.end) });
+      dispatch(setDateRange({ start: localDateValue(range.start), end: localDateValue(range.end) }));
     }
   };
 
@@ -239,7 +247,7 @@ export default function ReportsPage() {
       <aside className="reports-navigation" aria-label="Reports">
         <label className="reports-mobile-picker">
           <span className="visually-hidden">Select report</span>
-          <select value={selectedReport} onChange={(event) => setSelectedReport(event.target.value)}>
+          <select value={selectedReport} onChange={(event) => dispatch(setSelectedReport(event.target.value))}>
             {reportGroups.map((group) => (
               <optgroup label={group.title} key={group.title}>
                 {group.reports.map((report) => <option key={report}>{report}</option>)}
@@ -257,7 +265,7 @@ export default function ReportsPage() {
                   className="reports-navigation-item"
                   key={report}
                   aria-current={selectedReport === report ? "page" : undefined}
-                  onClick={() => setSelectedReport(report)}
+                  onClick={() => dispatch(setSelectedReport(report))}
                 >
                   {report}
                   {report === "Trial Balance Report" && <span className="reports-new-indicator" aria-label="New" />}
@@ -275,11 +283,11 @@ export default function ReportsPage() {
             <span>View :</span>
             {["Vyapar", "Accounting"].map((option) => (
               <label key={option}>
-                <input type="radio" name="profit-view" checked={reportView === option} onChange={() => setReportView(option)} />
+                <input type="radio" name="profit-view" checked={reportView === option} onChange={() => dispatch(setReportView(option))} />
                 {option}
               </label>
             ))}
-            <button type="button" onClick={() => setExpandAllAccounts((expanded) => !expanded)}>
+            <button type="button" onClick={() => dispatch(setExpandAllAccounts(!expandAllAccounts))}>
               {expandAllAccounts ? "⌄ Collapse all accounts" : "› Expand all accounts"}
             </button>
           </div>
@@ -308,7 +316,7 @@ export default function ReportsPage() {
               value={dateRange.start}
               onChange={(event) => {
                 updatePeriod("Custom");
-                setDateRange((range) => ({ ...range, start: event.target.value }));
+                dispatch(setDateRange({ ...dateRange, start: event.target.value }));
               }}
             />
             <span>To</span>
@@ -318,13 +326,13 @@ export default function ReportsPage() {
               value={dateRange.end}
               onChange={(event) => {
                 updatePeriod("Custom");
-                setDateRange((range) => ({ ...range, end: event.target.value }));
+                dispatch(setDateRange({ ...dateRange, end: event.target.value }));
               }}
             />
           </div>
           <label className="reports-firm">
             <span className="visually-hidden">Filter by firm</span>
-            <select value={firm} onChange={(event) => setFirm(event.target.value)}>
+            <select value={firm} onChange={(event) => dispatch(setFirm(event.target.value))}>
               <option>ALL FIRMS</option>
               <option>Aditya Software</option>
             </select>
@@ -345,7 +353,7 @@ export default function ReportsPage() {
           <div className="reports-cash-options">
             <span>Opening Cash-in Hand: {new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" }).format(0)}</span>
             <label>
-              <input type="checkbox" checked={showZero} onChange={(event) => setShowZero(event.target.checked)} />
+              <input type="checkbox" checked={showZero} onChange={(event) => dispatch(setShowZero(event.target.checked))} />
               Show zero amount transaction
             </label>
           </div>
@@ -356,7 +364,7 @@ export default function ReportsPage() {
           <input
             aria-label={`Search ${selectedReport} report`}
             value={search}
-            onChange={(event) => setSearch(event.target.value)}
+            onChange={(event) => dispatch(setSearch(event.target.value))}
           />
         </label>
 
@@ -395,7 +403,7 @@ export default function ReportsPage() {
             <div className="reports-account-table reports-profit-loss">
               <div className="reports-profit-heading"><span>Particulars</span><span>Amount</span></div>
               <section>
-                <button type="button" className="reports-profit-group" onClick={() => setExpandAllAccounts((expanded) => !expanded)}>
+                <button type="button" className="reports-profit-group" onClick={() => dispatch(setExpandAllAccounts(!expandAllAccounts))}>
                   <span>{expandAllAccounts ? "⌄" : "›"} Incomes</span>
                 </button>
                 {expandAllAccounts && (
@@ -407,7 +415,7 @@ export default function ReportsPage() {
                 )}
               </section>
               <section>
-                <button type="button" className="reports-profit-group" onClick={() => setExpandAllAccounts((expanded) => !expanded)}>
+                <button type="button" className="reports-profit-group" onClick={() => dispatch(setExpandAllAccounts(!expandAllAccounts))}>
                   <span>{expandAllAccounts ? "⌄" : "›"} Expenses</span>
                 </button>
                 {expandAllAccounts && (

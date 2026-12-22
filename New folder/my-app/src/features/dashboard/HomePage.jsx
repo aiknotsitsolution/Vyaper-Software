@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useDispatch, useSelector } from "react-redux";
 import {
   ArrowDown,
   ArrowUp,
@@ -9,7 +10,7 @@ import {
   MessageCircle,
   Plus,
 } from "lucide-react";
-import { getDashboardSummary, getSalesTrend } from "@/features/reports/reportsApi";
+import { fetchHomeData } from "@/features/reports/reportsSlice";
 
 const reports = ["Sale Report", "All Transactions", "Daybook Report", "Party Statement"];
 const periodOptions = [
@@ -129,6 +130,7 @@ function SalesChart({ period, trend }) {
   const points = values.map((value, index) => {
     return `${xForIndex(index)},${yForValue(value)}`;
   }).join(" ");
+  const areaPoints = `30,${chartBottom} ${points} 752,${chartBottom}`;
   const labelLimit = period === "This Week" ? 7
     : period === "This Month" || period === "Last Month" ? 11
       : buckets.length;
@@ -142,6 +144,16 @@ function SalesChart({ period, trend }) {
       role="img"
       aria-label={`Sales chart for ${period}`}
     >
+      <defs>
+        <linearGradient id="sales-area-gradient" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#3685ff" stopOpacity="0.28" />
+          <stop offset="72%" stopColor="#3685ff" stopOpacity="0.07" />
+          <stop offset="100%" stopColor="#3685ff" stopOpacity="0" />
+        </linearGradient>
+        <filter id="sales-line-shadow" x="-10%" y="-20%" width="120%" height="140%">
+          <feDropShadow dx="0" dy="4" stdDeviation="4" floodColor="#3685ff" floodOpacity="0.22" />
+        </filter>
+      </defs>
       {Array.from({ length: 6 }, (_, index) => {
         const value = axisMaximum * (1 - index / 5);
         const y = chartTop + (index * (chartBottom - chartTop)) / 5;
@@ -155,6 +167,7 @@ function SalesChart({ period, trend }) {
         );
       })}
       <line x1="30" x2="30" y1={chartTop} y2={chartBottom} className="chart-axis-line" />
+      <polygon points={areaPoints} className="chart-sales-area" />
       <polyline points={points} className="chart-sales-line" fill="none" />
       {values.map((value, index) => (
         <circle
@@ -274,32 +287,26 @@ function ConnectionCard({ type }) {
 }
 
 export default function HomePage() {
+  const dispatch = useDispatch();
   const [salesPeriod, setSalesPeriod] = useState("This Month");
-  const [dashboard, setDashboard] = useState(null);
-  const [salesTrend, setSalesTrend] = useState([]);
-  const [loadError, setLoadError] = useState("");
+  const { homeDashboard: dashboard, homeSalesTrend: salesTrend, homeError: loadError, homeLoading } =
+    useSelector((state) => state.reports);
 
   useEffect(() => {
     const { start, end } = getPeriodRange(salesPeriod);
     const params = { from: localDateValue(start), to: localDateValue(end) };
-    const controller = new AbortController();
-    Promise.all([
-      getDashboardSummary(params, controller.signal),
-      getSalesTrend({ ...params, groupBy: salesPeriod === "This Month" || salesPeriod === "Last Month" ? "day" : "month" }, controller.signal),
-    ])
-      .then(([summary, trend]) => {
-        setDashboard(summary);
-        setSalesTrend(trend);
-        setLoadError("");
-      })
-      .catch((error) => {
-        if (error.name !== "AbortError") setLoadError(error.message);
-      });
-    return () => controller.abort();
-  }, [salesPeriod]);
+    const request = dispatch(fetchHomeData({
+      dashboardParams: params,
+      trendParams: {
+        ...params,
+        groupBy: salesPeriod === "This Month" || salesPeriod === "Last Month" ? "day" : "month",
+      },
+    }));
+    return () => request.abort();
+  }, [dispatch, salesPeriod]);
 
   return (
-    <div className="dashboard-grid">
+    <div className={`dashboard-grid${homeLoading ? " is-loading" : ""}`}>
       <div className="dashboard-main-column">
         <div className="summary-row">
           <SummaryCard title="Total Receivable" direction="down" tone="green" value={dashboard?.receivables?.toCollect} />

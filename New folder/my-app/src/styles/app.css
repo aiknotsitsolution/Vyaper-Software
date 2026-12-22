@@ -434,6 +434,27 @@ button {
   min-width: 0;
   grid-template-rows: auto 1fr;
   padding: 20px 16px 16px;
+  overflow: hidden;
+  border: 1px solid #e3eaf2;
+  box-shadow: 0 8px 24px rgb(56 78 104 / 6%);
+  transition: transform 180ms ease, box-shadow 180ms ease;
+  animation: dashboard-card-enter 500ms ease both;
+}
+
+.summary-card::after {
+  position: absolute;
+  right: -28px;
+  bottom: -42px;
+  width: 120px;
+  height: 120px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgb(54 133 255 / 8%), transparent 68%);
+  content: "";
+}
+
+.summary-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 12px 28px rgb(56 78 104 / 12%);
 }
 
 .card-label {
@@ -483,6 +504,9 @@ button {
   min-height: 0;
   flex-direction: column;
   padding: 22px 20px 20px;
+  border: 1px solid #e3eaf2;
+  box-shadow: 0 8px 24px rgb(56 78 104 / 5%);
+  animation: dashboard-card-enter 620ms 80ms ease both;
 }
 
 .sales-card-heading {
@@ -588,18 +612,36 @@ button {
 
 .chart-sales-line {
   stroke: #3685ff;
-  stroke-width: 1.2;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: url("#sales-line-shadow");
+  stroke-dasharray: 1100;
+  stroke-dashoffset: 1100;
+  animation: chart-line-reveal 900ms 120ms ease forwards;
+}
+
+.chart-sales-area {
+  fill: url("#sales-area-gradient");
+  opacity: 0;
+  animation: chart-area-reveal 700ms 300ms ease forwards;
 }
 
 .chart-data-point {
   fill: #3685ff;
   stroke: #fff;
-  stroke-width: 1;
+  stroke-width: 2;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: chart-point-pulse 2200ms ease-in-out infinite;
 }
 
 .reports-card {
   min-height: 0;
   padding: 20px;
+  border: 1px solid #e3eaf2;
+  box-shadow: 0 8px 24px rgb(56 78 104 / 5%);
+  animation: dashboard-card-enter 620ms 160ms ease both;
 }
 
 .reports-heading {
@@ -645,6 +687,14 @@ button {
   font-size: 14px;
   text-align: left;
   white-space: nowrap;
+  transition: transform 180ms ease, border-color 180ms ease, box-shadow 180ms ease, background 180ms ease;
+}
+
+.report-link:hover {
+  transform: translateY(-3px);
+  border-color: #bdd9fb;
+  background: linear-gradient(135deg, #fff 20%, #f3f8ff);
+  box-shadow: 0 8px 18px rgb(54 133 255 / 10%);
 }
 
 .report-link svg {
@@ -760,6 +810,57 @@ button {
 
 .add-widget-button svg {
   color: #74839b;
+}
+
+.connection-card,
+.add-widget-button {
+  transition: background 180ms ease, transform 180ms ease, box-shadow 180ms ease;
+}
+
+.connection-card:hover {
+  background: #fbfdff;
+}
+
+.add-widget-button:hover {
+  transform: translateY(-2px);
+  border-color: #bdd9fb;
+  box-shadow: 0 8px 18px rgb(54 133 255 / 8%);
+}
+
+.dashboard-grid.is-loading .summary-card,
+.dashboard-grid.is-loading .sales-card {
+  background-image: linear-gradient(90deg, #fff 20%, #f5f8fc 50%, #fff 80%);
+  background-size: 200% 100%;
+  animation: dashboard-skeleton 1.25s ease-in-out infinite, dashboard-card-enter 500ms ease both;
+}
+
+@keyframes dashboard-card-enter {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes chart-line-reveal {
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes chart-area-reveal {
+  to { opacity: 1; }
+}
+
+@keyframes chart-point-pulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.25); }
+}
+
+@keyframes dashboard-skeleton {
+  from { background-position: 200% 0; }
+  to { background-position: -200% 0; }
 }
 
 @media (max-width: 900px) {
