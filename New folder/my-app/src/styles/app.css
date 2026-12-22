@@ -9528,6 +9528,10 @@ button {
   color: #35445a;
 }
 
+.sale-entry-page[hidden] {
+  display: none;
+}
+
 .sale-entry-page::-webkit-scrollbar {
   width: 8px;
 }
@@ -9566,6 +9570,59 @@ button {
   font-size: 12px;
 }
 
+.sale-entry-page-estimate .sale-entry-tabs {
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+.sale-entry-tab-item {
+  display: flex;
+  height: 32px;
+  flex: 0 0 auto;
+  align-items: center;
+  border-right: 1px solid #dfe3e8;
+  border-radius: 8px 8px 0 0;
+  background: #dfe5ec;
+}
+
+.sale-entry-tab-item.is-active {
+  background: #fff;
+}
+
+.sale-entry-page-estimate .sale-entry-tab {
+  width: auto;
+  min-width: 95px;
+  max-width: 190px;
+  height: 32px;
+  flex: 0 1 auto;
+  overflow: hidden;
+  border-radius: 8px 0 0;
+  background: transparent;
+  padding: 0 5px 0 14px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.sale-entry-tab-close {
+  display: grid;
+  width: 25px;
+  height: 25px;
+  flex: 0 0 25px;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #707987;
+  cursor: pointer;
+}
+
+.sale-entry-tab-close:hover {
+  background: #edf1f5;
+  color: #34445c;
+}
+
 .sale-entry-tab svg {
   color: #707987;
 }
@@ -9574,12 +9631,15 @@ button {
   display: grid;
   width: 28px;
   height: 28px;
+  flex: 0 0 28px;
   place-items: center;
   margin-left: 8px;
+  border: 0;
   border-radius: 50%;
   background: #1687f5;
   color: #fff;
   cursor: pointer;
+  font: inherit;
   text-decoration: none;
   transition: background-color 120ms ease, transform 120ms ease;
 }

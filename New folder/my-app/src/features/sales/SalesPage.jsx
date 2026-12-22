@@ -1619,16 +1619,84 @@ function unitValue(unit) {
 }
 
 export function AddSalePage({ kind = "sale" }) {
+  return kind === "estimate" ? <EstimateTabWorkspace /> : <SaleEntryForm kind={kind} />;
+}
+
+function EstimateTabWorkspace() {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const initialEntryState = location.state || {};
+  const initialNumber = initialEntryState.editDocument?.number || initialEntryState.duplicateDocument?.number;
+  const [tabs, setTabs] = useState([{
+    id: 1,
+    label: initialNumber ? `Estimate #${initialNumber}` : "Estimate 1",
+    entryState: initialEntryState,
+  }]);
+  const [activeTabId, setActiveTabId] = useState(1);
+  const nextTabId = useRef(2);
+
+  const openNewTab = () => {
+    const id = nextTabId.current;
+    nextTabId.current += 1;
+    setTabs((current) => [...current, { id, label: `Estimate ${id}`, entryState: {} }]);
+    setActiveTabId(id);
+  };
+
+  const closeTab = (id, saved = false) => {
+    const tab = tabs.find((entry) => entry.id === id);
+    if (!tab) return;
+    if (!saved && !window.confirm(`Close ${tab.label}? Unsaved changes will be lost.`)) return;
+
+    const remaining = tabs.filter((entry) => entry.id !== id);
+    if (remaining.length === 0) {
+      navigate("/estimate-quotation");
+      return;
+    }
+    if (activeTabId === id) {
+      const currentIndex = tabs.findIndex((entry) => entry.id === id);
+      setActiveTabId(remaining[Math.max(0, currentIndex - 1)].id);
+    }
+    setTabs(remaining);
+  };
+
+  return tabs.map((tab) => (
+    <SaleEntryForm
+      key={tab.id}
+      kind="estimate"
+      tabId={tab.id}
+      tabItems={tabs}
+      entryState={tab.entryState}
+      isActive={activeTabId === tab.id}
+      onActivateTab={setActiveTabId}
+      onNewTab={openNewTab}
+      onCloseTab={closeTab}
+    />
+  ));
+}
+
+function SaleEntryForm({
+  kind = "sale",
+  tabId = null,
+  tabItems = [],
+  entryState = null,
+  isActive = true,
+  onActivateTab,
+  onNewTab,
+  onCloseTab,
+}) {
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const location = useLocation();
   const business = useBusinessProfile();
-  const editDocument = location.state?.editDocument || null;
-  const sourceDocument = editDocument || location.state?.duplicateDocument || null;
   const isProforma = kind === "proforma";
   const isEstimate = kind === "estimate";
   const isQuotation = isProforma || isEstimate;
+  const currentEntryState = entryState || location.state || {};
+  const editDocument = currentEntryState.editDocument || null;
+  const sourceDocument = editDocument || currentEntryState.duplicateDocument || null;
   const documentType = kind === "proforma" ? "proforma-invoice" : kind === "estimate" ? "estimate-quotation" : "sale-invoice";
+  const partyOptionsId = `sale-party-options-${kind}${tabId === null ? "" : `-${tabId}`}`;
+  const itemOptionsId = `sale-items-${kind}${tabId === null ? "" : `-${tabId}`}`;
   const termsBusinessId = business?.id || getActiveBusinessId();
   const termsState = useSelector((state) => (
     termsBusinessId ? state.businessTerms.byBusinessId[termsBusinessId] || emptyBusinessTerms : emptyBusinessTerms
@@ -1684,12 +1752,27 @@ export function AddSalePage({ kind = "sale" }) {
   const [error, setError] = useState("");
 
   useEffect(() => {
+    if (isActive) return;
+    setPartyMenuOpen(false);
+    setIsAddPartyOpen(false);
+    setUnitDropdownIndex(null);
+    setUnitModal(null);
+    setTermsMenuOpen(false);
+    setTermsModalOpen(false);
+    setTableSettingsOpen(false);
+    setItemSettingsOpen(false);
+    setShareOpen(false);
+    setPreviewInvoice(null);
+  }, [isActive]);
+
+  useEffect(() => {
     if (!isProforma || !termsBusinessId) return undefined;
     const request = dispatch(fetchBusinessTerms(termsBusinessId));
     return () => request.abort();
   }, [dispatch, isProforma, termsBusinessId]);
 
   useEffect(() => {
+    if (!isActive) return undefined;
     const controller = new AbortController();
     Promise.all([
       listParties({}, controller.signal),
@@ -1722,17 +1805,19 @@ export function AddSalePage({ kind = "sale" }) {
           if (loadError.name !== "AbortError") setUnitLoadError(loadError.message);
         });
     return () => controller.abort();
-  }, [documentType]);
+  }, [documentType, isActive]);
 
   useEffect(() => {
+    if (!isActive) return undefined;
     const closePartyMenu = (event) => {
       if (!partyPickerRef.current?.contains(event.target)) setPartyMenuOpen(false);
     };
     document.addEventListener("mousedown", closePartyMenu);
     return () => document.removeEventListener("mousedown", closePartyMenu);
-  }, []);
+  }, [isActive]);
 
   useEffect(() => {
+    if (!isActive) return undefined;
     const closeUnitMenu = (event) => {
       const insidePicker = [...unitPickerRefs.current.values()].some((element) => element.contains(event.target));
       if (!insidePicker && !unitMenuRef.current?.contains(event.target)) setUnitDropdownIndex(null);
@@ -1750,7 +1835,7 @@ export function AddSalePage({ kind = "sale" }) {
       window.removeEventListener("scroll", dismissUnitMenu, true);
       window.removeEventListener("resize", dismissUnitMenu);
     };
-  }, []);
+  }, [isActive]);
 
   const sizeResults = rows.map((row) => calculateSizeExpression(row.size));
   const rowTaxTotals = rows.map((row) => {
@@ -1819,6 +1904,14 @@ export function AddSalePage({ kind = "sale" }) {
     setRows((current) => current.map((row, rowIndex) =>
       rowIndex === index ? { ...row, [key]: value } : row,
     ));
+  };
+
+  const finishAfterSave = () => {
+    if (isEstimate && onCloseTab) {
+      onCloseTab(tabId, true);
+      return;
+    }
+    navigate(isProforma ? "/proforma-invoice" : isEstimate ? "/estimate-quotation" : "/sale-invoice");
   };
 
   const chooseTerms = (title) => {
@@ -2030,7 +2123,7 @@ export function AddSalePage({ kind = "sale" }) {
           termsTitle: savedDocument.termsTitle ?? termsTitle,
         });
       } else {
-        navigate(isProforma ? "/proforma-invoice" : isEstimate ? "/estimate-quotation" : "/sale-invoice");
+        finishAfterSave();
       }
     } catch (saveError) {
       setError(saveError.message);
@@ -2075,7 +2168,7 @@ export function AddSalePage({ kind = "sale" }) {
     if (hideAgain === null) {
       setPreviewInvoice(null);
       if (previewSaved) {
-        navigate(isProforma ? "/proforma-invoice" : isEstimate ? "/estimate-quotation" : "/sale-invoice");
+        finishAfterSave();
       }
       return;
     }
@@ -2087,7 +2180,7 @@ export function AddSalePage({ kind = "sale" }) {
       setShowPreviewAfterSave(!hideAgain);
       setPreviewInvoice(null);
       if (savedAlready) {
-        navigate(isProforma ? "/proforma-invoice" : isEstimate ? "/estimate-quotation" : "/sale-invoice");
+        finishAfterSave();
       } else {
         saveInvoice({ skipPreview: true });
       }
@@ -2130,31 +2223,64 @@ export function AddSalePage({ kind = "sale" }) {
     </div>
   );
   return (
-    <section className={`sale-entry-page${isEstimate ? " sale-entry-page-estimate" : ""}`}>
+    <section className={`sale-entry-page${isEstimate ? " sale-entry-page-estimate" : ""}`} hidden={!isActive}>
       <header className="sale-entry-tabs">
-        <button
-          type="button"
-          className="sale-entry-tab"
-          onClick={() => navigate(
-            isProforma ? "/proforma-invoice" : isEstimate ? "/estimate-quotation" : "/sale-invoice",
-          )}
-        >
-          {isProforma ? "Proforma Invoice" : isEstimate ? "Estimate" : "Sale"} #{invoiceNumber} <X size={15} />
-        </button>
-        <a
-          className="sale-entry-new-tab"
-          href={isProforma ? "/proforma/add" : isEstimate ? "/estimate/add" : "/sale/add"}
-          target="_blank"
-          rel="noopener noreferrer"
-          aria-label={`Open a new ${isProforma ? "proforma" : isEstimate ? "estimate" : "sale"} in a new tab`}
-          title="Open in a new tab"
-        >
-          <Plus size={16} />
-        </a>
+        {isEstimate ? tabItems.map((tab) => (
+          <div className={`sale-entry-tab-item${tab.id === tabId ? " is-active" : ""}`} key={tab.id}>
+            <button
+              type="button"
+              className="sale-entry-tab"
+              aria-current={tab.id === tabId ? "page" : undefined}
+              onClick={() => onActivateTab(tab.id)}
+            >
+              {tab.label}
+            </button>
+            <button
+              type="button"
+              className="sale-entry-tab-close"
+              aria-label={`Close ${tab.label}`}
+              onClick={() => onCloseTab(tab.id)}
+            >
+              <X size={13} />
+            </button>
+          </div>
+        )) : (
+          <>
+            <button
+              type="button"
+              className="sale-entry-tab"
+              onClick={() => navigate(isProforma ? "/proforma-invoice" : "/sale-invoice")}
+            >
+              {isProforma ? "Proforma Invoice" : "Sale"} #{invoiceNumber} <X size={15} />
+            </button>
+            <a
+              className="sale-entry-new-tab"
+              href={isProforma ? "/proforma/add" : "/sale/add"}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={`Open a new ${isProforma ? "proforma" : "sale"} in a new tab`}
+              title="Open in a new tab"
+            >
+              <Plus size={16} />
+            </a>
+          </>
+        )}
+        {isEstimate && (
+          <button type="button" className="sale-entry-new-tab" onClick={onNewTab} aria-label="Open a new estimate tab" title="New estimate tab">
+            <Plus size={16} />
+          </button>
+        )}
         <div className="sale-entry-tools">
           <SystemCalculatorButton label="Open calculator" />
           <button type="button" aria-label="Invoice item settings" title="Invoice item settings" onClick={() => setTableSettingsOpen(true)}><Settings size={18} /></button>
-          <button type="button" aria-label="Close sale" title="Close sale" onClick={() => navigate(isProforma ? "/proforma-invoice" : isEstimate ? "/estimate-quotation" : "/sale-invoice")}><X size={19} /></button>
+          <button
+            type="button"
+            aria-label={isEstimate ? "Close estimate tab" : "Close sale"}
+            title={isEstimate ? "Close estimate tab" : "Close sale"}
+            onClick={() => isEstimate ? onCloseTab(tabId) : navigate(isProforma ? "/proforma-invoice" : "/sale-invoice")}
+          >
+            <X size={19} />
+          </button>
         </div>
       </header>
 
@@ -2202,12 +2328,12 @@ export function AddSalePage({ kind = "sale" }) {
                 placeholder={isEstimate ? "Party *" : "Search by Name/Phone *"}
                 aria-label={isEstimate ? "Party" : "Customer name or phone"}
                 aria-expanded={partyMenuOpen}
-                aria-controls="sale-party-options"
+                aria-controls={partyOptionsId}
               />
               <ChevronDown size={17} />
             </label>
             {partyMenuOpen && (
-              <div className="sale-party-dropdown" id="sale-party-options">
+              <div className="sale-party-dropdown" id={partyOptionsId}>
                 <div className="sale-party-dropdown-heading">
                   <button
                     type="button"
@@ -2350,12 +2476,12 @@ export function AddSalePage({ kind = "sale" }) {
                 {columnSettings.code && <td><input value={row.code} onChange={(event) => updateRow(index, "code", event.target.value)} aria-label={`Item code for row ${index + 1}`} /></td>}
                 <td>
                   <input
-                    list={`sale-items-${kind}`}
+                    list={itemOptionsId}
                     value={row.item}
                     onChange={(event) => updateSaleItem(index, event.target.value)}
                     aria-label={`Item for row ${index + 1}`}
                   />
-                  <datalist id={`sale-items-${kind}`}>
+                  <datalist id={itemOptionsId}>
                     {availableItems.map((item) => <option key={item.id} value={item.name} />)}
                   </datalist>
                 </td>
