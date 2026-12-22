@@ -21,6 +21,9 @@ const itemSchema = new Schema({
   expiry: String,
   manufacturingDate: String,
   model: String,
+  size: String,
+  wholesalePrice: Number,
+  discount: Number,
 }, { timestamps: true });
 itemSchema.index({ workspaceId: 1, nameKey: 1 }, { unique: true });
 itemSchema.pre("validate", function setNameKey() { this.nameKey = (this.name || "").trim().toLowerCase(); });

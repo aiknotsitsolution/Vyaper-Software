@@ -45,14 +45,24 @@ const blankItem = {
   onlinePrice: "",
   onlineDescription: "",
   customFields: {},
+  mrp: "",
+  wholesalePrice: "",
+  discount: "",
+  serial: "",
+  batch: "",
+  expiry: "",
+  manufacturingDate: "",
+  model: "",
+  size: "",
 };
 const uncategorizedKey = "__uncategorized__";
 const uncategorizedLabel = "Items not in any Category";
 
-export function ItemModal({ onClose, onSave, categories = [], units = [], customFields = [], variant = "default" }) {
+export function ItemModal({ onClose, onSave, categories = [], units = [], customFields = [], itemSettings = {}, variant = "default" }) {
   const [form, setForm] = useState(blankItem);
   const [activeTab, setActiveTab] = useState("Pricing");
   const [imageError, setImageError] = useState("");
+  const [wholesaleOpen, setWholesaleOpen] = useState(false);
   const formRef = useRef(null);
 
   const update = (key, value) => {
@@ -217,6 +227,48 @@ export function ItemModal({ onClose, onSave, categories = [], units = [], custom
                 />
               </label>
             ))}
+            {itemSettings.mrp && (
+              <label className="floating-field">
+                <span>{itemSettings.labels?.mrp || "MRP"}</span>
+                <input type="number" min="0" value={form.mrp} onChange={(event) => update("mrp", event.target.value)} />
+              </label>
+            )}
+            {itemSettings.serial && (
+              <label className="floating-field">
+                <span>{itemSettings.labels?.serial || "Serial No."}</span>
+                <input value={form.serial} onChange={(event) => update("serial", event.target.value)} />
+              </label>
+            )}
+            {itemSettings.batch && (
+              <label className="floating-field">
+                <span>{itemSettings.labels?.batch || "Batch No."}</span>
+                <input value={form.batch} onChange={(event) => update("batch", event.target.value)} />
+              </label>
+            )}
+            {itemSettings.expiry && (
+              <label className="floating-field">
+                <span>{itemSettings.labels?.expiry || "Exp. Date"}</span>
+                <input type="text" value={form.expiry} placeholder={itemSettings.expiryFormat || "mm/yy"} onChange={(event) => update("expiry", event.target.value)} />
+              </label>
+            )}
+            {itemSettings.manufacturingDate && (
+              <label className="floating-field">
+                <span>{itemSettings.labels?.manufacturingDate || "Mfg. Date"}</span>
+                <input type="text" value={form.manufacturingDate} placeholder={itemSettings.manufacturingDateFormat || "dd/mm/yy"} onChange={(event) => update("manufacturingDate", event.target.value)} />
+              </label>
+            )}
+            {itemSettings.model && (
+              <label className="floating-field">
+                <span>{itemSettings.labels?.model || "Model No."}</span>
+                <input value={form.model} onChange={(event) => update("model", event.target.value)} />
+              </label>
+            )}
+            {itemSettings.size && (
+              <label className="floating-field">
+                <span>{itemSettings.labels?.size || "Size"}</span>
+                <input value={form.size} placeholder="e.g. 16*16" onChange={(event) => update("size", event.target.value)} />
+              </label>
+            )}
           </div>
 
           <div className="item-form-tabs" role="tablist" aria-label="Item information">
@@ -255,9 +307,22 @@ export function ItemModal({ onClose, onSave, categories = [], units = [], custom
                     <option>With Tax</option>
                   </select>
                 </div>
-                <button className="add-wholesale" type="button">
-                  <Plus size={16} /> Add Wholesale Price
-                </button>
+                {itemSettings.wholesalePrice && (wholesaleOpen || form.wholesalePrice) ? (
+                  <label className="modal-input-label">
+                    <span>Wholesale Price</span>
+                    <input type="number" min="0" step="0.01" value={form.wholesalePrice} onChange={(event) => update("wholesalePrice", event.target.value)} />
+                  </label>
+                ) : itemSettings.wholesalePrice ? (
+                  <button className="add-wholesale" type="button" onClick={() => setWholesaleOpen(true)}>
+                    <Plus size={16} /> Add Wholesale Price
+                  </button>
+                ) : null}
+                {itemSettings.discount && (
+                  <label className="modal-input-label">
+                    <span>Default Discount (%)</span>
+                    <input type="number" min="0" max="100" step="0.01" value={form.discount} onChange={(event) => update("discount", event.target.value)} />
+                  </label>
+                )}
               </section>
               {form.type === "Product" && (
                 <section className="pricing-panel">
@@ -1005,6 +1070,7 @@ function ItemsPage() {
           categories={categoryNames}
           units={units}
           customFields={itemCustomFields}
+          itemSettings={settingsBusiness?.settings?.item || {}}
           onClose={() => setModalOpen(false)}
           onSave={saveItem}
         />

@@ -1600,8 +1600,8 @@ export default function SalesPage({ kind = "sale" }) {
 
 function createInvoiceRows() {
   return [
-    { category: "ALL", code: "", item: "", hsn: "", description: "", customFields: {}, mrp: "", serial: "", batch: "", expiry: "", manufacturingDate: "", model: "", size: "", qty: "", unit: "NONE", price: "", tax: "0" },
-    { category: "ALL", code: "", item: "", hsn: "", description: "", customFields: {}, mrp: "", serial: "", batch: "", expiry: "", manufacturingDate: "", model: "", size: "", qty: "", unit: "NONE", price: "", tax: "0" },
+    { category: "ALL", code: "", item: "", hsn: "", description: "", customFields: {}, mrp: "", serial: "", batch: "", expiry: "", manufacturingDate: "", model: "", wholesalePrice: "", discount: "", size: "", qty: "", unit: "NONE", price: "", tax: "0" },
+    { category: "ALL", code: "", item: "", hsn: "", description: "", customFields: {}, mrp: "", serial: "", batch: "", expiry: "", manufacturingDate: "", model: "", wholesalePrice: "", discount: "", size: "", qty: "", unit: "NONE", price: "", tax: "0" },
   ];
 }
 
@@ -1621,13 +1621,15 @@ function invoiceRowsFromDocument(document) {
       expiry: item.expiry ?? "",
       manufacturingDate: item.manufacturingDate ?? "",
       model: item.model ?? "",
+      wholesalePrice: item.wholesalePrice ?? "",
+      discount: item.discount ?? "",
       size: item.size || "",
       qty: String(item.qty ?? ""),
       unit: item.unit || "NONE",
       price: String(item.price ?? ""),
       tax: String(item.taxPct ?? 0),
     })),
-    { category: "ALL", code: "", item: "", hsn: "", description: "", customFields: {}, mrp: "", serial: "", batch: "", expiry: "", manufacturingDate: "", model: "", size: "", qty: "", unit: "NONE", price: "", tax: "0" },
+    { category: "ALL", code: "", item: "", hsn: "", description: "", customFields: {}, mrp: "", serial: "", batch: "", expiry: "", manufacturingDate: "", model: "", wholesalePrice: "", discount: "", size: "", qty: "", unit: "NONE", price: "", tax: "0" },
   ];
 }
 
@@ -2097,6 +2099,8 @@ function SaleEntryForm({
         expiry: selectedItem?.expiry || row.expiry,
         manufacturingDate: selectedItem?.manufacturingDate || row.manufacturingDate,
         model: selectedItem?.model || row.model,
+        wholesalePrice: selectedItem?.wholesalePrice || row.wholesalePrice,
+        discount: selectedItem?.discount || row.discount,
         unit: selectedItem?.unit || row.unit,
         price: selectedItem ? String(selectedItem.salePrice || 0) : row.price,
         tax: selectedItem ? String(selectedItem.taxPct || 0) : row.tax,
@@ -2144,6 +2148,8 @@ function SaleEntryForm({
           expiry: row.expiry,
           manufacturingDate: row.manufacturingDate,
           model: row.model,
+          wholesalePrice: row.wholesalePrice,
+          discount: row.discount,
           size: row.size.trim() || undefined,
           unit: row.unit === "NONE" ? "" : row.unit,
           qty: Number(row.qty),
@@ -2216,6 +2222,8 @@ function SaleEntryForm({
       expiry: row.expiry,
       manufacturingDate: row.manufacturingDate,
       model: row.model,
+      wholesalePrice: row.wholesalePrice,
+      discount: row.discount,
       unit: row.unit === "NONE" ? "" : row.unit,
       qty: Number(row.qty),
       price: Number(row.price) || 0,

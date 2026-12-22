@@ -23,6 +23,8 @@ const lineSchema = z.object({
   expiry: z.string().optional(),
   manufacturingDate: z.string().optional(),
   model: z.string().optional(),
+  wholesalePrice: z.union([z.string(), z.number()]).optional(),
+  discount: z.union([z.string(), z.number()]).optional(),
   qty: z.coerce.number().finite().positive(),
   price: z.coerce.number().finite().min(0),
   taxPct: z.coerce.number().finite().min(0).max(100).optional(),
