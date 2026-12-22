@@ -634,6 +634,21 @@ button {
   transform-box: fill-box;
   transform-origin: center;
   animation: chart-point-pulse 2200ms ease-in-out infinite;
+  cursor: pointer;
+  outline: none;
+}
+
+.chart-tooltip rect {
+  fill: #1f2d43;
+  filter: drop-shadow(0 5px 8px rgb(31 45 67 / 18%));
+}
+
+.chart-tooltip text {
+  fill: #fff;
+  font-family: "Roboto", Arial, sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+  paint-order: stroke;
 }
 
 .reports-card {
@@ -750,7 +765,9 @@ button {
 }
 
 .whatsapp-icon {
-  color: #25c85a;
+  width: 24px;
+  height: 24px;
+  filter: drop-shadow(0 3px 6px rgb(37 211 102 / 18%));
 }
 
 .google-icon {
