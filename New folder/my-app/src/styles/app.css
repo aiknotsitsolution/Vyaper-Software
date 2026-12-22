@@ -9518,9 +9518,30 @@ button {
   height: 100vh;
   min-height: 620px;
   flex-direction: column;
-  overflow: auto;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  scrollbar-color: #aab2bd #f4f4f4;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
   background: #f4f4f4;
   color: #35445a;
+}
+
+.sale-entry-page::-webkit-scrollbar {
+  width: 8px;
+}
+
+.sale-entry-page::-webkit-scrollbar-thumb {
+  border: 2px solid #f4f4f4;
+  border-radius: 8px;
+  background: #aab2bd;
+}
+
+@media (min-width: 901px) {
+  .dashboard > .sale-entry-page {
+    height: 0;
+  }
 }
 
 .sale-entry-tabs {

@@ -5,6 +5,7 @@ const { createApp } = await import("@myapp/shared");
 const { serviceConfig } = await import("../config/index.js");
 const { workspaceRoutes } = await import("../routes/index.js");
 const { workspaceSchema } = await import("../controller/workspaceController.js");
+const { businessTermSchema } = await import("../controller/businessTermController.js");
 
 test("workspace schema accepts the business profile form payload", () => {
   const logoUrl = "x".repeat(580_000);
@@ -20,6 +21,26 @@ test("workspace schema accepts the business profile form payload", () => {
   assert.equal(parsed.signatureUrl.length, 580_000);
 });
 
+test("business terms require valid content and unique document applicability", () => {
+  const term = businessTermSchema.parse({
+    title: "  Payment terms  ",
+    content: "  Payment is due within 30 days.  ",
+    appliesTo: ["proforma-invoice", "sale-invoice"],
+  });
+  assert.equal(term.title, "Payment terms");
+  assert.equal(term.content, "Payment is due within 30 days.");
+  assert.throws(() => businessTermSchema.parse({
+    title: "Invalid",
+    content: "Terms",
+    appliesTo: ["proforma-invoice", "proforma-invoice"],
+  }));
+  assert.throws(() => businessTermSchema.parse({
+    title: "Invalid",
+    content: "Terms",
+    appliesTo: ["unknown-document"],
+  }));
+});
+
 test("workspace-service: /health, auth guard, internal guard", async () => {
   const app = createApp({ name: serviceConfig.name, routes: (a) => a.use(serviceConfig.mount, workspaceRoutes()) });
   const server = app.listen(0);
@@ -31,6 +52,7 @@ test("workspace-service: /health, auth guard, internal guard", async () => {
 
     const protectedPath = serviceConfig.mount === "/auth" ? "/auth/me" : serviceConfig.mount === "/reports" ? "/reports/dashboard" : serviceConfig.mount;
     assert.equal((await fetch(`${base}${protectedPath}`)).status, 401);
+    assert.equal((await fetch(`${base}${serviceConfig.mount}/65d000000000000000000001/terms`)).status, 401);
 
     const internal = await fetch(`${base}${serviceConfig.mount}/internal/summary`);
     assert.ok([401, 403, 404].includes(internal.status), `internal returned ${internal.status}`);

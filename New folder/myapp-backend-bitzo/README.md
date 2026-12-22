@@ -66,6 +66,7 @@ For local MongoDB, set `MONGO_URI=mongodb://127.0.0.1:27017`. For Atlas, use the
 | POST | /auth/otp/send, /auth/otp/verify | public; verified response includes `accessToken` |
 | GET | /auth/session, POST /auth/logout | Bearer token |
 | GET/POST/PATCH | /businesses, /businesses/:id | business management; workspace membership is enforced |
+| GET/POST/PUT/DELETE | /businesses/:id/terms, /businesses/:id/terms/:termId | business-scoped terms and conditions; create/update/delete requires owner or admin |
 | GET/POST/PATCH/DELETE | /parties, /parties/:id | paginated party records; `POST /parties/import`; party ledger at `/:id/ledger` |
 | GET/POST/PATCH/DELETE | /items, /items/:id | inventory, categories, units, imports, bulk updates, stock adjustments and ledgers |
 | GET/POST/PUT/PATCH/DELETE | /sales/:type, /purchases/:type | paginated documents, conversions and cancellation |

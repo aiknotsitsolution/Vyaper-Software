@@ -9,7 +9,9 @@ import { createFinanceRecord, listFinanceRecords } from "@/features/finance/fina
 import { getBusinesses } from "@/features/businesses/businessApi";
 import { getActiveBusinessId } from "@/features/businesses/businessStorage";
 import SettingsPage from "@/features/settings/SettingsPage";
-import useBusinessSettings from "@/features/settings/useBusinessSettings";
+import {
+  createBusinessTerm, listBusinessTerms, updateBusinessTerm,
+} from "./businessTermsApi";
 import {
   cancelSalesDocument, convertSalesDocument, createSalesDocument, deleteSalesDocument, listSalesDocuments, updateSalesDocument,
 } from "./salesApi";
@@ -1619,11 +1621,7 @@ export function AddSalePage({ kind = "sale" }) {
   const isEstimate = kind === "estimate";
   const isQuotation = isProforma || isEstimate;
   const documentType = kind === "proforma" ? "proforma-invoice" : kind === "estimate" ? "estimate-quotation" : "sale-invoice";
-  const { settings: termsSettings, updateSetting: updateTermsSetting, saveMessage: termsSaveMessage } = useBusinessSettings(
-    "terms",
-    { customTerms: [] },
-  );
-  const customTerms = Array.isArray(termsSettings.customTerms) ? termsSettings.customTerms : [];
+  const termsBusinessId = business?.id || getActiveBusinessId();
   const [paymentMode, setPaymentMode] = useState(sourceDocument?.paymentMode || "Cash");
   const [customer, setCustomer] = useState(sourceDocument?.partyName || "");
   const [partyId, setPartyId] = useState(sourceDocument?.partyId || "");
@@ -1654,6 +1652,9 @@ export function AddSalePage({ kind = "sale" }) {
   const [termsDraft, setTermsDraft] = useState({ title: "", content: "" });
   const [termsApplyTo, setTermsApplyTo] = useState([]);
   const [termsModalError, setTermsModalError] = useState("");
+  const [termsState, setTermsState] = useState({ customTerms: [], error: "", saveMessage: "" });
+  const [termsSaving, setTermsSaving] = useState(false);
+  const customTerms = termsState.customTerms;
   const [columnSettings, setColumnSettings] = useState({ category: false, code: false, hsn: false, description: false });
   const [tableSettingsOpen, setTableSettingsOpen] = useState(false);
   const [itemSettingsOpen, setItemSettingsOpen] = useState(false);
@@ -1670,6 +1671,28 @@ export function AddSalePage({ kind = "sale" }) {
   const [theme, setTheme] = useState(readInvoiceTheme);
   const [showPreviewAfterSave, setShowPreviewAfterSave] = useState(() => !readPreviewPreference());
   const [error, setError] = useState("");
+
+  useEffect(() => {
+    if (!isProforma) return undefined;
+    if (!termsBusinessId) {
+      setTermsState((current) => ({ ...current, error: "Select a business before loading its terms." }));
+      return undefined;
+    }
+
+    const controller = new AbortController();
+    listBusinessTerms(termsBusinessId, controller.signal)
+      .then((result) => setTermsState({
+        customTerms: result.data,
+        error: "",
+        saveMessage: "",
+      }))
+      .catch((loadError) => {
+        if (loadError.name !== "AbortError") {
+          setTermsState((current) => ({ ...current, error: loadError.message }));
+        }
+      });
+    return () => controller.abort();
+  }, [isProforma, termsBusinessId]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -1824,7 +1847,7 @@ export function AddSalePage({ kind = "sale" }) {
     setTermsModalOpen(true);
   };
 
-  const saveCustomTerms = (event) => {
+  const saveCustomTerms = async (event) => {
     event.preventDefault();
     const title = termsDraft.title.trim();
     const content = termsDraft.content.trim();
@@ -1836,14 +1859,40 @@ export function AddSalePage({ kind = "sale" }) {
       setTermsModalError("Select at least one document type.");
       return;
     }
-    const savedTerm = { title, content, appliesTo: termsApplyTo };
-    const nextTerms = [...customTerms.filter((entry) => entry.title !== title), savedTerm];
-    updateTermsSetting("customTerms", nextTerms);
-    if (termsApplyTo.includes(documentType)) {
-      setTermsTitle(title);
-      setTerms(content);
+    if (!termsBusinessId) {
+      setTermsModalError("Select a business before saving terms.");
+      return;
     }
-    setTermsModalOpen(false);
+
+    setTermsSaving(true);
+    setTermsModalError("");
+    setTermsState((current) => ({ ...current, saveMessage: "Saving..." }));
+    try {
+      const payload = { title, content, appliesTo: termsApplyTo };
+      const existing = customTerms.find((entry) => entry.title.toLocaleLowerCase() === title.toLocaleLowerCase());
+      const savedTerm = existing?.id
+        ? await updateBusinessTerm(termsBusinessId, existing.id, payload)
+        : await createBusinessTerm(termsBusinessId, payload);
+      setTermsState((current) => ({
+        ...current,
+        customTerms: [
+          ...current.customTerms.filter((entry) => entry.title.toLocaleLowerCase() !== title.toLocaleLowerCase()),
+          savedTerm,
+        ],
+        error: "",
+        saveMessage: "Saved",
+      }));
+      if (termsApplyTo.includes(documentType)) {
+        setTermsTitle(title);
+        setTerms(content);
+      }
+      setTermsModalOpen(false);
+    } catch (saveError) {
+      setTermsModalError(saveError.message);
+      setTermsState((current) => ({ ...current, saveMessage: "" }));
+    } finally {
+      setTermsSaving(false);
+    }
   };
 
   const saveNewUnit = async (event) => {
@@ -2443,7 +2492,8 @@ export function AddSalePage({ kind = "sale" }) {
               {termsTitle !== "None" && (
                 <textarea value={terms} onChange={(event) => setTerms(event.target.value)} placeholder="Enter terms and conditions" aria-label="Terms and conditions" />
               )}
-              {isProforma && termsSaveMessage && <p className="sale-terms-save-status" role="status">{termsSaveMessage}</p>}
+              {isProforma && termsState.error && <p className="sale-terms-modal-error" role="alert">{termsState.error}</p>}
+              {isProforma && termsState.saveMessage && <p className="sale-terms-save-status" role="status">{termsState.saveMessage}</p>}
             </div>
           )}
         </div>
@@ -2623,7 +2673,7 @@ export function AddSalePage({ kind = "sale" }) {
           <form className="sale-terms-modal" onSubmit={saveCustomTerms} role="dialog" aria-modal="true" aria-labelledby="sale-terms-modal-title">
             <header>
               <h2 id="sale-terms-modal-title">Add Terms &amp; Conditions</h2>
-              <button type="button" aria-label="Close dialog" onClick={() => setTermsModalOpen(false)}><X size={20} /></button>
+              <button type="button" aria-label="Close dialog" disabled={termsSaving} onClick={() => setTermsModalOpen(false)}><X size={20} /></button>
             </header>
             <label>
               <span>Title</span>
@@ -2665,8 +2715,8 @@ export function AddSalePage({ kind = "sale" }) {
             </fieldset>
             {termsModalError && <p className="sale-terms-modal-error" role="alert">{termsModalError}</p>}
             <footer>
-              <button type="button" onClick={() => setTermsModalOpen(false)}>Cancel</button>
-              <button type="submit">Save Changes</button>
+              <button type="button" disabled={termsSaving} onClick={() => setTermsModalOpen(false)}>Cancel</button>
+              <button type="submit" disabled={termsSaving}>{termsSaving ? "Saving..." : "Save Changes"}</button>
             </footer>
           </form>
         </div>
