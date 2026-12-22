@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { useDispatch, useSelector } from "react-redux";
 import { useLocation, useNavigate, useOutletContext } from "react-router-dom";
 import SystemCalculatorButton from "@/shared/components/SystemCalculatorButton";
 import { PartyModal } from "@/features/parties/PartiesPage";
@@ -9,9 +10,7 @@ import { createFinanceRecord, listFinanceRecords } from "@/features/finance/fina
 import { getBusinesses } from "@/features/businesses/businessApi";
 import { getActiveBusinessId } from "@/features/businesses/businessStorage";
 import SettingsPage from "@/features/settings/SettingsPage";
-import {
-  createBusinessTerm, listBusinessTerms, updateBusinessTerm,
-} from "./businessTermsApi";
+import { fetchBusinessTerms, saveBusinessTerm } from "./businessTermsSlice";
 import {
   cancelSalesDocument, convertSalesDocument, createSalesDocument, deleteSalesDocument, listSalesDocuments, updateSalesDocument,
 } from "./salesApi";
@@ -78,6 +77,14 @@ const termsApplicationOptions = [
   ["purchase-order", "Purchase Order"],
   ["proforma-invoice", "Proforma Invoice"],
 ];
+
+const emptyBusinessTerms = {
+  customTerms: [],
+  loading: false,
+  saving: false,
+  error: "",
+  saveMessage: "",
+};
 
 const defaultInvoiceUnits = [
   { name: "Pieces", shortName: "PCS" },
@@ -1612,6 +1619,7 @@ function unitValue(unit) {
 }
 
 export function AddSalePage({ kind = "sale" }) {
+  const dispatch = useDispatch();
   const navigate = useNavigate();
   const location = useLocation();
   const business = useBusinessProfile();
@@ -1622,6 +1630,11 @@ export function AddSalePage({ kind = "sale" }) {
   const isQuotation = isProforma || isEstimate;
   const documentType = kind === "proforma" ? "proforma-invoice" : kind === "estimate" ? "estimate-quotation" : "sale-invoice";
   const termsBusinessId = business?.id || getActiveBusinessId();
+  const termsState = useSelector((state) => (
+    termsBusinessId ? state.businessTerms.byBusinessId[termsBusinessId] || emptyBusinessTerms : emptyBusinessTerms
+  ));
+  const customTerms = termsState.customTerms;
+  const termsError = termsBusinessId ? termsState.error : "Select a business before loading its terms.";
   const [paymentMode, setPaymentMode] = useState(sourceDocument?.paymentMode || "Cash");
   const [customer, setCustomer] = useState(sourceDocument?.partyName || "");
   const [partyId, setPartyId] = useState(sourceDocument?.partyId || "");
@@ -1652,9 +1665,7 @@ export function AddSalePage({ kind = "sale" }) {
   const [termsDraft, setTermsDraft] = useState({ title: "", content: "" });
   const [termsApplyTo, setTermsApplyTo] = useState([]);
   const [termsModalError, setTermsModalError] = useState("");
-  const [termsState, setTermsState] = useState({ customTerms: [], error: "", saveMessage: "" });
-  const [termsSaving, setTermsSaving] = useState(false);
-  const customTerms = termsState.customTerms;
+  const termsSaving = termsState.saving;
   const [columnSettings, setColumnSettings] = useState({ category: false, code: false, hsn: false, description: false });
   const [tableSettingsOpen, setTableSettingsOpen] = useState(false);
   const [itemSettingsOpen, setItemSettingsOpen] = useState(false);
@@ -1673,26 +1684,10 @@ export function AddSalePage({ kind = "sale" }) {
   const [error, setError] = useState("");
 
   useEffect(() => {
-    if (!isProforma) return undefined;
-    if (!termsBusinessId) {
-      setTermsState((current) => ({ ...current, error: "Select a business before loading its terms." }));
-      return undefined;
-    }
-
-    const controller = new AbortController();
-    listBusinessTerms(termsBusinessId, controller.signal)
-      .then((result) => setTermsState({
-        customTerms: result.data,
-        error: "",
-        saveMessage: "",
-      }))
-      .catch((loadError) => {
-        if (loadError.name !== "AbortError") {
-          setTermsState((current) => ({ ...current, error: loadError.message }));
-        }
-      });
-    return () => controller.abort();
-  }, [isProforma, termsBusinessId]);
+    if (!isProforma || !termsBusinessId) return undefined;
+    const request = dispatch(fetchBusinessTerms(termsBusinessId));
+    return () => request.abort();
+  }, [dispatch, isProforma, termsBusinessId]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -1864,34 +1859,17 @@ export function AddSalePage({ kind = "sale" }) {
       return;
     }
 
-    setTermsSaving(true);
     setTermsModalError("");
-    setTermsState((current) => ({ ...current, saveMessage: "Saving..." }));
     try {
       const payload = { title, content, appliesTo: termsApplyTo };
-      const existing = customTerms.find((entry) => entry.title.toLocaleLowerCase() === title.toLocaleLowerCase());
-      const savedTerm = existing?.id
-        ? await updateBusinessTerm(termsBusinessId, existing.id, payload)
-        : await createBusinessTerm(termsBusinessId, payload);
-      setTermsState((current) => ({
-        ...current,
-        customTerms: [
-          ...current.customTerms.filter((entry) => entry.title.toLocaleLowerCase() !== title.toLocaleLowerCase()),
-          savedTerm,
-        ],
-        error: "",
-        saveMessage: "Saved",
-      }));
+      await dispatch(saveBusinessTerm({ businessId: termsBusinessId, term: payload })).unwrap();
       if (termsApplyTo.includes(documentType)) {
         setTermsTitle(title);
         setTerms(content);
       }
       setTermsModalOpen(false);
     } catch (saveError) {
-      setTermsModalError(saveError.message);
-      setTermsState((current) => ({ ...current, saveMessage: "" }));
-    } finally {
-      setTermsSaving(false);
+      setTermsModalError(typeof saveError === "string" ? saveError : saveError.message);
     }
   };
 
@@ -2492,7 +2470,8 @@ export function AddSalePage({ kind = "sale" }) {
               {termsTitle !== "None" && (
                 <textarea value={terms} onChange={(event) => setTerms(event.target.value)} placeholder="Enter terms and conditions" aria-label="Terms and conditions" />
               )}
-              {isProforma && termsState.error && <p className="sale-terms-modal-error" role="alert">{termsState.error}</p>}
+              {isProforma && termsState.loading && <p className="sale-terms-save-status" role="status">Loading saved terms...</p>}
+              {isProforma && termsError && <p className="sale-terms-modal-error" role="alert">{termsError}</p>}
               {isProforma && termsState.saveMessage && <p className="sale-terms-save-status" role="status">{termsState.saveMessage}</p>}
             </div>
           )}

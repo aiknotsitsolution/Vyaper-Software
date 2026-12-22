@@ -13,6 +13,7 @@ import {
   retrySession, sessionAuthenticated, sessionChecking, sessionUnauthenticated, sessionUnavailable,
 } from "@/features/auth/authSlice";
 import { businessAddedOrUpdated, businessesCleared, businessesLoaded } from "@/features/businesses/businessSlice";
+import { businessTermsCleared } from "@/features/sales/businessTermsSlice";
 import DashboardLayout from "./layout/DashboardLayout";
 import HomePage from "@/features/dashboard/HomePage";
 import EstimateQuotationPage, { AddEstimatePage } from "@/features/sales/EstimateQuotationPage";
@@ -63,6 +64,7 @@ export default function App() {
   useEffect(() => {
     if (!accessToken) {
       dispatch(businessesCleared());
+      dispatch(businessTermsCleared());
       return undefined;
     }
 
@@ -101,6 +103,7 @@ export default function App() {
           }
           setAccessToken(null);
           dispatch(businessesCleared());
+          dispatch(businessTermsCleared());
           dispatch(sessionUnauthenticated(
             storageError || error.message || "Your session is no longer valid. Please sign in again.",
           ));
