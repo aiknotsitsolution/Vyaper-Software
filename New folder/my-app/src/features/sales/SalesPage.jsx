@@ -503,7 +503,7 @@ function InvoicePreviewModal({
                   <span>{amountInWords(invoiceTotal)}</span>
                 </strong>
                 {!isQuotation && <div><span>Received</span><strong>{formatCurrency(received, true)}</strong></div>}
-                {!isQuotation && <div><span>Balance</span><strong>{formatCurrency(calculateBalance(invoiceTotal, received), true)}</strong></div>}
+                <div><span>Balance</span><strong>{formatCurrency(calculateBalance(invoiceTotal, received), true)}</strong></div>
               </section>
             </div>
             {invoice.terms && <section className="invoice-preview-terms"><strong>{invoice.termsTitle || "Terms & Conditions"}:</strong><p>{invoice.terms}</p></section>}
