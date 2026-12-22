@@ -389,6 +389,7 @@ const itemDefaults = {
   labels: { mrp: "MRP", serial: "Serial No.", batch: "Batch No.", expiry: "Exp. Date", manufacturingDate: "Mfg. Date", model: "Model No.", size: "Size", description: "Description" },
   expiryFormat: "mm/yy",
   manufacturingDateFormat: "dd/mm/yy",
+  customFields: [],
   customFieldAdded: false,
 };
 
@@ -396,7 +397,7 @@ const customFieldPlaceholders = ["E.g: Material", "E.g: Mfg. Date", "E.g: Exp. D
 const customFieldDefaults = customFieldPlaceholders.map(() => ({ enabled: false, name: "", showInPrint: false }));
 
 function ItemSettings() {
-  const { saveMessage, settings, updateSetting } = useBusinessSettings("item", itemDefaults);
+  const { saveMessage, settings, updateSetting, updateSettings } = useBusinessSettings("item", itemDefaults);
   const [descriptionEditing, setDescriptionEditing] = useState(false);
   const [customFieldsOpen, setCustomFieldsOpen] = useState(false);
   const [customFieldDraft, setCustomFieldDraft] = useState(customFieldDefaults);
@@ -425,11 +426,15 @@ function ItemSettings() {
       return;
     }
 
-    updateSetting("customFields", customFieldDraft.map((field) => ({
+    const savedCustomFields = customFieldDraft.map((field) => ({
       ...field,
       name: field.name.trim(),
       showInPrint: field.enabled && field.showInPrint,
-    })));
+    }));
+    updateSettings({
+      customFields: savedCustomFields,
+      customFieldAdded: savedCustomFields.some((field) => field.enabled),
+    });
     setCustomFieldsOpen(false);
   };
   const checkbox = (label, key) => (

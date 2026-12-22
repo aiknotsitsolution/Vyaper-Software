@@ -14,6 +14,13 @@ const itemSchema = new Schema({
   stock: { type: Number, default: 0 },
   openingQuantity: Number, type: { type: String, enum: ["Product", "Service"], default: "Product" },
   categoryId: Schema.Types.ObjectId,
+  customFields: { type: Schema.Types.Mixed, default: {} },
+  mrp: Schema.Types.Mixed,
+  serial: String,
+  batch: String,
+  expiry: String,
+  manufacturingDate: String,
+  model: String,
 }, { timestamps: true });
 itemSchema.index({ workspaceId: 1, nameKey: 1 }, { unique: true });
 itemSchema.pre("validate", function setNameKey() { this.nameKey = (this.name || "").trim().toLowerCase(); });

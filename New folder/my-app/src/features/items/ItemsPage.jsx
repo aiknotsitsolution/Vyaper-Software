@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useSelector } from "react-redux";
 import {
   ArrowDown,
   ChevronDown,
@@ -19,6 +20,7 @@ import {
   listUnits, updateItem, updateUnit,
 } from "./itemsApi";
 import { resizeImageForUpload } from "@/shared/utils/imageUpload";
+import { getActiveBusinessId } from "@/features/businesses/businessStorage";
 
 const todayDate = new Date();
 const localToday = `${todayDate.getFullYear()}-${String(todayDate.getMonth() + 1).padStart(2, "0")}-${String(todayDate.getDate()).padStart(2, "0")}`;
@@ -42,11 +44,12 @@ const blankItem = {
   location: "",
   onlinePrice: "",
   onlineDescription: "",
+  customFields: {},
 };
 const uncategorizedKey = "__uncategorized__";
 const uncategorizedLabel = "Items not in any Category";
 
-export function ItemModal({ onClose, onSave, categories = [], units = [], variant = "default" }) {
+export function ItemModal({ onClose, onSave, categories = [], units = [], customFields = [], variant = "default" }) {
   const [form, setForm] = useState(blankItem);
   const [activeTab, setActiveTab] = useState("Pricing");
   const [imageError, setImageError] = useState("");
@@ -87,6 +90,12 @@ export function ItemModal({ onClose, onSave, categories = [], units = [], varian
   const changeType = (type) => {
     update("type", type);
     if (type === "Service" && activeTab === "Stock") setActiveTab("Pricing");
+  };
+  const updateCustomField = (key, value) => {
+    setForm((previous) => ({
+      ...previous,
+      customFields: { ...(previous.customFields || {}), [key]: value },
+    }));
   };
 
   return (
@@ -199,6 +208,15 @@ export function ItemModal({ onClose, onSave, categories = [], units = [], varian
                 Assign Code
               </button>
             </div>
+            {customFields.map((field) => (
+              <label className="floating-field" key={field.key}>
+                <span>{field.name}</span>
+                <input
+                  value={form.customFields?.[field.key] || ""}
+                  onChange={(event) => updateCustomField(field.key, event.target.value)}
+                />
+              </label>
+            ))}
           </div>
 
           <div className="item-form-tabs" role="tablist" aria-label="Item information">
@@ -355,6 +373,12 @@ export function ItemModal({ onClose, onSave, categories = [], units = [], varian
 }
 
 function ItemsPage() {
+  const settingsBusiness = useSelector((state) => {
+    const activeId = getActiveBusinessId();
+    return (state.businesses || []).find((entry) => entry.id === activeId)
+      || (state.businesses || [])[0]
+      || null;
+  });
   const [items, setItems] = useState([]);
   const [categories, setCategories] = useState([]);
   const [units, setUnits] = useState([]);
@@ -386,6 +410,11 @@ function ItemsPage() {
   const [categorySaving, setCategorySaving] = useState(false);
   const [movingItems, setMovingItems] = useState(false);
   const [loadingError, setLoadingError] = useState("");
+  const itemCustomFields = Array.isArray(settingsBusiness?.settings?.item?.customFields)
+    ? settingsBusiness.settings.item.customFields
+      .map((field, index) => ({ ...field, key: `customField_${index}` }))
+      .filter((field) => field.enabled && String(field.name || "").trim())
+    : [];
 
   useEffect(() => {
     const controller = new AbortController();
@@ -971,7 +1000,15 @@ function ItemsPage() {
         </div>
       )}
 
-      {modalOpen && <ItemModal categories={categoryNames} units={units} onClose={() => setModalOpen(false)} onSave={saveItem} />}
+      {modalOpen && (
+        <ItemModal
+          categories={categoryNames}
+          units={units}
+          customFields={itemCustomFields}
+          onClose={() => setModalOpen(false)}
+          onSave={saveItem}
+        />
+      )}
       {categoryModalOpen && (
         <AddCategoryModal
           name={categoryName}
