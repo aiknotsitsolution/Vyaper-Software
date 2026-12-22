@@ -1737,7 +1737,6 @@ function SaleEntryForm({
     ["expiry", itemLabels.expiry, itemSettings.expiry === true],
     ["manufacturingDate", itemLabels.manufacturingDate, itemSettings.manufacturingDate === true],
     ["model", itemLabels.model, itemSettings.model === true],
-    ["size", itemLabels.size, itemSettings.size === true],
   ].filter(([, , enabled]) => enabled);
   const isProforma = kind === "proforma";
   const isEstimate = kind === "estimate";
@@ -1911,10 +1910,11 @@ function SaleEntryForm({
   const shareTitle = isProforma ? "Proforma Invoice" : isEstimate ? "Estimate" : "Sale Invoice";
   const shareMessage = `${shareTitle} #${invoiceNumber}\nParty: ${customer.trim() || "Not selected"}\nTotal: ${formatCurrency(roundedTotal)}`;
   const visibleColumns = invoiceColumnOptions.filter(([key]) => columnSettings[key]);
-  const tableMinWidth = 1440
-    + visibleColumns.length * 90
-    + itemSettingColumns.length * 100
-    + enabledCustomFields.length * 120;
+  const tableMinWidth = 980
+    + visibleColumns.length * 70
+    + itemSettingColumns.length * 75
+    + 170
+    + enabledCustomFields.length * 100;
   const visiblePartyOptions = parties.filter((party) =>
     party.name.toLowerCase().includes(customer.trim().toLowerCase()) ||
     (party.phone || "").includes(customer.trim()),
@@ -2511,7 +2511,8 @@ function SaleEntryForm({
                   {columnSettings.hsn && <th rowSpan="2">HSN/SAC Code</th>}
                   {itemSettingColumns.filter(([key]) => !["category", "size"].includes(key)).map(([key, label]) => <th key={key} rowSpan="2">{label}</th>)}
                   {enabledCustomFields.map((field) => <th key={field.key} rowSpan="2">{field.name}</th>)}
-                  {itemSettingColumns.some(([key]) => key === "size") && <th className="sale-size-heading" rowSpan="2">{itemLabels.size}</th>}
+                  <th className="sale-size-heading" rowSpan="2">Size</th>
+                  <th className="sale-size-result-heading" rowSpan="2">Calculated Size</th>
                   <th rowSpan="2">Qty</th>
                   <th rowSpan="2">Unit</th>
                   <th rowSpan="2">Price/Unit<small>Without Tax</small></th>
@@ -2535,12 +2536,8 @@ function SaleEntryForm({
                 {columnSettings.hsn && <th>HSN/SAC Code</th>}
                 {itemSettingColumns.filter(([key]) => !["category", "size"].includes(key)).map(([key, label]) => <th key={key}>{label}</th>)}
                 {enabledCustomFields.map((field) => <th key={field.key}>{field.name}</th>)}
-                {itemSettingColumns.some(([key]) => key === "size") && (
-                  <>
-                    <th className="sale-size-heading">{itemLabels.size}</th>
-                    <th className="sale-size-result-heading">Calculated Size</th>
-                  </>
-                )}
+                <th className="sale-size-heading">Size</th>
+                <th className="sale-size-result-heading">Calculated Size</th>
                 <th>Qty</th>
                 <th>Unit</th>
                 <th>Price/Unit<small>Without Tax</small></th>
@@ -2594,24 +2591,18 @@ function SaleEntryForm({
                     />
                   </td>
                 ))}
-                {itemSettingColumns.some(([key]) => key === "size") && (
-                  <>
-                    <td className="sale-size-cell">
-                      <input
-                        type="text"
-                        value={row.size}
-                        onChange={(event) => updateRow(index, "size", event.target.value)}
-                        placeholder="e.g. 16*16"
-                        aria-label={`Size calculation for row ${index + 1}`}
-                      />
-                    </td>
-                    {!isProforma && (
-                      <td className="sale-size-result-cell">
-                        <output>{sizeResults[index] || "—"}</output>
-                      </td>
-                    )}
-                  </>
-                )}
+                <td className="sale-size-cell">
+                  <input
+                    type="text"
+                    value={row.size}
+                    onChange={(event) => updateRow(index, "size", event.target.value)}
+                    placeholder="e.g. 16*16"
+                    aria-label={`Size calculation for row ${index + 1}`}
+                  />
+                </td>
+                <td className="sale-size-result-cell">
+                  <output>{sizeResults[index] || "—"}</output>
+                </td>
                 <td><input type="number" min="0" value={row.qty} onChange={(event) => updateRow(index, "qty", event.target.value)} aria-label={`Quantity for row ${index + 1}`} /></td>
                 <td>
                   <div
@@ -2655,7 +2646,7 @@ function SaleEntryForm({
               </tr>
             ))}
             <tr className="sale-entry-total-row">
-              <td colSpan={(isProforma ? 3 : 4) + visibleColumns.length + itemSettingColumns.length + enabledCustomFields.length}>
+              <td colSpan={(isProforma ? 3 : 4) + visibleColumns.length + itemSettingColumns.length + enabledCustomFields.length + 2}>
                 <button type="button" onClick={() => setRows((current) => [...current, createInvoiceRows()[0]])}>ADD ROW</button>
               </td>
               <td>{rows.reduce((sum, row) => sum + (Number(row.qty) || 0), 0)}</td>

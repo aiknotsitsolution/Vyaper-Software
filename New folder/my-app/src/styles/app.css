@@ -9924,7 +9924,7 @@ button {
 
 .sale-entry-table {
   width: 100%;
-  min-width: 1440px;
+  min-width: 980px;
   border-collapse: collapse;
   color: #526179;
   table-layout: auto;
@@ -9989,6 +9989,15 @@ button {
   width: 42px;
   min-width: 42px;
   text-align: center;
+}
+
+.sale-entry-table thead .sale-row-number,
+.sale-entry-table tbody td:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 4;
+  background: #f7f9fc;
+  box-shadow: 1px 0 0 #dfe3e8;
 }
 
 .sale-entry-table .sale-item-heading {
