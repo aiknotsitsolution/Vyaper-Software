@@ -2623,9 +2623,15 @@ function SaleEntryForm({
           )}
         </div>
         <div className="sale-entry-attachments">
-          <label className="sale-extra-button">
-            <FileText size={16} /> ADD DESCRIPTION
-            <input type="text" value={description} onChange={(event) => setDescription(event.target.value)} aria-label="Description" />
+          <label className="sale-extra-button sale-description-field" title={description || "Add description"}>
+            <FileText size={16} />
+            <input
+              type="text"
+              value={description}
+              onChange={(event) => setDescription(event.target.value)}
+              placeholder="Add Description"
+              aria-label="Description"
+            />
           </label>
           {!isQuotation && (
             <label className="sale-payment-type-field">
@@ -2658,12 +2664,14 @@ function SaleEntryForm({
                 step="0.01"
                 value={receivedAmount === null ? (paymentMode === "Cash" ? roundedTotal : "") : receivedAmount}
                 onChange={(event) => setReceivedAmount(event.target.value)}
+                readOnly={Boolean(editDocument)}
+                title={editDocument ? "Manage payments from the invoice actions." : "Amount received for this invoice"}
                 aria-label="Received amount"
               />
             </label>
-            <strong>Balance</strong>
-            <output>{formatCurrency(balance)}</output>
           </>}
+          <strong>Balance</strong>
+          <output aria-label="Balance amount">{formatCurrency(balance)}</output>
         </div>
       </div>
 

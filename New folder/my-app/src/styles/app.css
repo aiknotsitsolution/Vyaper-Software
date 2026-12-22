@@ -10765,18 +10765,34 @@ button {
   font-size: 12px;
 }
 
-.sale-entry-attachments label:first-child {
-  position: relative;
+.sale-entry-attachments .sale-description-field {
+  width: 100%;
+  min-width: 148px;
+  max-width: 360px;
+  padding: 0 10px;
+  color: #64748b;
+  cursor: text;
 }
 
-.sale-entry-attachments label:first-child input {
-  position: absolute;
-  inset: 0;
+.sale-entry-attachments .sale-description-field input {
+  position: static;
   width: 100%;
+  min-width: 0;
+  height: 38px;
   border: 0;
+  outline: 0;
   background: transparent;
-  opacity: 0;
+  padding: 0;
+  color: #344054;
+  font: inherit;
+  font-size: 12px;
+  opacity: 1;
   cursor: text;
+}
+
+.sale-entry-attachments .sale-description-field input::placeholder {
+  color: #7d8998;
+  opacity: 1;
 }
 
 .sale-entry-attachments .sale-file-button {
@@ -10935,6 +10951,11 @@ button {
   background: #fff;
   padding: 0 8px;
   color: #39475d;
+}
+
+.sale-entry-grand-total .sale-received-label input[readonly] {
+  background: #f2f4f7;
+  cursor: not-allowed;
 }
 
 .invoice-preview-overlay {
