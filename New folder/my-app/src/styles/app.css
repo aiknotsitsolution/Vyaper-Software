@@ -9917,32 +9917,40 @@ button {
   width: auto;
   overflow-x: auto;
   background: #fff;
+  border: 1px solid #dfe5ec;
+  border-radius: 8px;
+  box-shadow: 0 2px 8px rgb(38 56 77 / 5%);
 }
 
 .sale-entry-table {
   width: 100%;
-  min-width: 1360px;
+  min-width: 1440px;
   border-collapse: collapse;
   color: #526179;
-  font-size: 11px;
+  table-layout: auto;
+  font-size: 12px;
 }
 
 .sale-entry-table th,
 .sale-entry-table td {
   position: relative;
-  height: 37px;
+  height: 44px;
   border: 1px solid #dfe3e8;
-  padding: 0 7px;
+  padding: 5px 7px;
   text-align: left;
+  vertical-align: middle;
 }
 
 .sale-entry-table th {
-  height: 40px;
-  background: #fff;
+  height: 44px;
+  background: #f7f9fc;
   color: #465a76;
   font-size: 10px;
   font-weight: 700;
+  line-height: 1.25;
+  text-align: center;
   text-transform: uppercase;
+  white-space: nowrap;
 }
 
 .sale-proforma-table thead tr:first-child th {
@@ -9979,31 +9987,66 @@ button {
 
 .sale-entry-table .sale-row-number {
   width: 42px;
+  min-width: 42px;
   text-align: center;
 }
 
 .sale-entry-table .sale-item-heading {
   min-width: 180px;
+  text-align: left;
+}
+
+.sale-entry-table td:nth-child(1) {
+  color: #8794a6;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.sale-entry-table td input[type="number"] {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
 }
 
 .sale-entry-table tbody tr:nth-child(odd) {
-  background: #f2f4f7;
+  background: #fff;
 }
 
 .sale-entry-table tbody tr:nth-child(even) {
-  background: #fafafa;
+  background: #f8fafc;
+}
+
+.sale-entry-table tbody tr {
+  transition: background-color 0.15s ease;
+}
+
+.sale-entry-table tbody tr:hover {
+  background: #f2f8ff;
 }
 
 .sale-entry-table td input,
 .sale-entry-table td select {
   width: 100%;
   min-width: 48px;
-  height: 32px;
-  border: 0;
-  outline-color: #1687f5;
+  height: 34px;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  outline: none;
   background: transparent;
   color: #56647a;
   font: inherit;
+  padding: 0 7px;
+}
+
+.sale-entry-table td input:not([list]):hover,
+.sale-entry-table td input:not([list]):focus {
+  border-color: #b9c9dc;
+  background: #fff;
+}
+
+.sale-entry-table td input:focus,
+.sale-entry-table td select:focus {
+  border-color: #1687f5;
+  box-shadow: 0 0 0 2px rgb(22 135 245 / 10%);
 }
 
 .sale-entry-table td input[type="date"] {
@@ -10426,10 +10469,23 @@ button {
 }
 
 .sale-entry-table .sale-entry-total-row {
-  background: #fff;
+  height: 48px;
+  background: #f7f9fc;
   color: #50617a;
   font-weight: 700;
   text-transform: uppercase;
+}
+
+.sale-entry-table .sale-entry-total-row td {
+  height: 48px;
+  background: #f7f9fc;
+  border-top: 2px solid #ccd6e2;
+}
+
+.sale-entry-table .sale-entry-total-row td:nth-last-child(2),
+.sale-entry-table .sale-entry-total-row td:last-child {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
 }
 
 .sale-entry-total-row button {

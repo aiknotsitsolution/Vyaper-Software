@@ -1911,6 +1911,10 @@ function SaleEntryForm({
   const shareTitle = isProforma ? "Proforma Invoice" : isEstimate ? "Estimate" : "Sale Invoice";
   const shareMessage = `${shareTitle} #${invoiceNumber}\nParty: ${customer.trim() || "Not selected"}\nTotal: ${formatCurrency(roundedTotal)}`;
   const visibleColumns = invoiceColumnOptions.filter(([key]) => columnSettings[key]);
+  const tableMinWidth = 1440
+    + visibleColumns.length * 90
+    + itemSettingColumns.length * 100
+    + enabledCustomFields.length * 120;
   const visiblePartyOptions = parties.filter((party) =>
     party.name.toLowerCase().includes(customer.trim().toLowerCase()) ||
     (party.phone || "").includes(customer.trim()),
@@ -2492,7 +2496,10 @@ function SaleEntryForm({
       </div>
 
       <div className="sale-entry-table-scroll">
-        <table className={`sale-entry-table${isProforma ? " sale-proforma-table" : ""}`}>
+        <table
+          className={`sale-entry-table${isProforma ? " sale-proforma-table" : ""}`}
+          style={{ minWidth: `${tableMinWidth}px` }}
+        >
           <thead>
             {isProforma ? (
               <>
