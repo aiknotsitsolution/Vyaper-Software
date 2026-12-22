@@ -9579,6 +9579,19 @@ button {
   border-radius: 50%;
   background: #1687f5;
   color: #fff;
+  cursor: pointer;
+  text-decoration: none;
+  transition: background-color 120ms ease, transform 120ms ease;
+}
+
+.sale-entry-new-tab:hover {
+  transform: translateY(-1px);
+  background: #0876e8;
+}
+
+.sale-entry-new-tab:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
 }
 
 .sale-entry-tools {

@@ -1842,6 +1842,13 @@ export function AddSalePage({ kind = "sale" }) {
     setTermsModalOpen(true);
   };
 
+  const closeTermsModal = () => {
+    if (termsSaving) return;
+    if (window.confirm("Close without saving this terms entry?")) {
+      setTermsModalOpen(false);
+    }
+  };
+
   const saveCustomTerms = async (event) => {
     event.preventDefault();
     const title = termsDraft.title.trim();
@@ -2123,7 +2130,7 @@ export function AddSalePage({ kind = "sale" }) {
     </div>
   );
   return (
-    <section className="sale-entry-page">
+    <section className={`sale-entry-page${isEstimate ? " sale-entry-page-estimate" : ""}`}>
       <header className="sale-entry-tabs">
         <button
           type="button"
@@ -2134,7 +2141,16 @@ export function AddSalePage({ kind = "sale" }) {
         >
           {isProforma ? "Proforma Invoice" : isEstimate ? "Estimate" : "Sale"} #{invoiceNumber} <X size={15} />
         </button>
-        <span className="sale-entry-new-tab" aria-hidden="true"><Plus size={16} /></span>
+        <a
+          className="sale-entry-new-tab"
+          href={isProforma ? "/proforma/add" : isEstimate ? "/estimate/add" : "/sale/add"}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label={`Open a new ${isProforma ? "proforma" : isEstimate ? "estimate" : "sale"} in a new tab`}
+          title="Open in a new tab"
+        >
+          <Plus size={16} />
+        </a>
         <div className="sale-entry-tools">
           <SystemCalculatorButton label="Open calculator" />
           <button type="button" aria-label="Invoice item settings" title="Invoice item settings" onClick={() => setTableSettingsOpen(true)}><Settings size={18} /></button>
@@ -2470,7 +2486,11 @@ export function AddSalePage({ kind = "sale" }) {
               {termsTitle !== "None" && (
                 <textarea value={terms} onChange={(event) => setTerms(event.target.value)} placeholder="Enter terms and conditions" aria-label="Terms and conditions" />
               )}
-              {isProforma && termsState.loading && <p className="sale-terms-save-status" role="status">Loading saved terms...</p>}
+              {isProforma && termsState.loading && (
+                <p className="sale-terms-save-status" role="status">
+                  <span className="sale-terms-spinner" aria-hidden="true" /> Loading saved terms...
+                </p>
+              )}
               {isProforma && termsError && <p className="sale-terms-modal-error" role="alert">{termsError}</p>}
               {isProforma && termsState.saveMessage && <p className="sale-terms-save-status" role="status">{termsState.saveMessage}</p>}
             </div>
@@ -2647,12 +2667,12 @@ export function AddSalePage({ kind = "sale" }) {
       )}
       {termsModalOpen && (
         <div className="sale-terms-modal-backdrop" onMouseDown={(event) => {
-          if (event.target === event.currentTarget) setTermsModalOpen(false);
+          if (event.target === event.currentTarget) closeTermsModal();
         }}>
           <form className="sale-terms-modal" onSubmit={saveCustomTerms} role="dialog" aria-modal="true" aria-labelledby="sale-terms-modal-title">
             <header>
               <h2 id="sale-terms-modal-title">Add Terms &amp; Conditions</h2>
-              <button type="button" aria-label="Close dialog" disabled={termsSaving} onClick={() => setTermsModalOpen(false)}><X size={20} /></button>
+              <button type="button" aria-label="Close dialog" disabled={termsSaving} onClick={closeTermsModal}><X size={20} /></button>
             </header>
             <label>
               <span>Title</span>
@@ -2694,8 +2714,11 @@ export function AddSalePage({ kind = "sale" }) {
             </fieldset>
             {termsModalError && <p className="sale-terms-modal-error" role="alert">{termsModalError}</p>}
             <footer>
-              <button type="button" disabled={termsSaving} onClick={() => setTermsModalOpen(false)}>Cancel</button>
-              <button type="submit" disabled={termsSaving}>{termsSaving ? "Saving..." : "Save Changes"}</button>
+              <button type="button" disabled={termsSaving} onClick={closeTermsModal}>Cancel</button>
+              <button type="submit" disabled={termsSaving}>
+                {termsSaving && <span className="sale-terms-spinner" aria-hidden="true" />}
+                {termsSaving ? "Saving..." : "Save Changes"}
+              </button>
             </footer>
           </form>
         </div>
