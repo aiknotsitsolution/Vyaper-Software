@@ -14,11 +14,11 @@ import {
   X,
 } from "lucide-react";
 
-const STORAGE_KEY = "vyapar-sale-orders";
+export const SALE_ORDERS_STORAGE_KEY = "vyapar-sale-orders";
 
 function readOrders() {
   try {
-    const stored = window.localStorage.getItem(STORAGE_KEY);
+    const stored = window.localStorage.getItem(SALE_ORDERS_STORAGE_KEY);
     if (!stored) return { orders: [], error: "" };
     const orders = JSON.parse(stored);
     if (!Array.isArray(orders)) throw new Error("Saved sale order data is invalid.");
@@ -208,7 +208,7 @@ export function SaleOrderForm() {
       items: items.map((row) => ({ ...row })),
     };
     try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify([order, ...stored.orders]));
+      window.localStorage.setItem(SALE_ORDERS_STORAGE_KEY, JSON.stringify([order, ...stored.orders]));
       navigate("/sale-order");
     } catch {
       setError("The sale order could not be saved to this browser. Check available storage and try again.");

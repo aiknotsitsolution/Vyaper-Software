@@ -8887,6 +8887,66 @@ button {
   background: #fff;
 }
 
+.sales-transactions-heading {
+  display: flex;
+  min-height: 72px;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid #e6ebf0;
+  padding: 0 14px;
+}
+
+.sales-transactions-heading h2 {
+  margin: 0;
+  color: #34445c;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.sales-transactions-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.sales-transactions-search-input {
+  display: flex;
+  width: min(250px, 36vw);
+  min-height: 34px;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid #dce5ed;
+  border-radius: 6px;
+  padding: 0 10px;
+  color: #75839a;
+}
+
+.sales-transactions-search-input input {
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: #34445c;
+  font: inherit;
+}
+
+.sales-transactions-search-button {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #75839a;
+}
+
+.sales-transactions-search-button:hover {
+  background: #edf6ff;
+  color: #0876e8;
+}
+
 .sales-empty-state {
   display: flex;
   min-height: 300px;
@@ -8983,6 +9043,322 @@ button {
   font-size: 12px;
 }
 
+.sales-invoice-table-estimate {
+  min-width: 1040px;
+  table-layout: fixed;
+}
+
+.sales-invoice-table-estimate th:nth-child(1) { width: 10%; }
+.sales-invoice-table-estimate th:nth-child(2) { width: 12%; }
+.sales-invoice-table-estimate th:nth-child(3) { width: 26%; }
+.sales-invoice-table-estimate th:nth-child(4),
+.sales-invoice-table-estimate th:nth-child(5) { width: 14%; }
+.sales-invoice-table-estimate th:nth-child(6) { width: 10%; }
+.sales-invoice-table-estimate th:nth-child(7) { width: 14%; }
+
+.sales-invoice-table-estimate tbody td {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sales-invoice-table-estimate td:nth-child(4),
+.sales-invoice-table-estimate td:nth-child(5) {
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+}
+
+.sales-invoice-table-estimate td.sales-estimate-amount-cell {
+  overflow: visible;
+  text-overflow: clip;
+  white-space: nowrap;
+}
+
+.sales-invoice-table-estimate td.sales-estimate-status-cell {
+  overflow: visible;
+  text-overflow: clip;
+}
+
+.sales-invoice-table-estimate .sales-row-menu-cell-estimate {
+  overflow: visible;
+}
+
+.sales-estimate-filter-column {
+  position: sticky;
+}
+
+.sales-estimate-filter-column.is-open {
+  z-index: 4;
+}
+
+.sales-estimate-filter-header {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.sales-estimate-filter-button {
+  display: grid;
+  width: 22px;
+  height: 24px;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: #78869a;
+}
+
+.sales-estimate-filter-button:hover,
+.sales-estimate-filter-button.is-active,
+.sales-estimate-filter-column.is-open .sales-estimate-filter-button {
+  background: #e8f3ff;
+  color: #0876e8;
+}
+
+.sales-estimate-filter-popover {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: calc(100% - 24px);
+  z-index: 10;
+  width: 240px;
+  border: 1px solid #e0e6ee;
+  border-radius: 9px;
+  background: #fff;
+  padding: 18px 16px 14px;
+  box-shadow: 0 8px 24px rgb(34 49 69 / 18%);
+  color: #526179;
+  font-size: 12px;
+  font-weight: 400;
+  text-align: left;
+  white-space: normal;
+}
+
+.sales-estimate-filter-header-status .sales-estimate-filter-popover {
+  right: 0;
+  left: auto;
+}
+
+.sales-estimate-filter-title {
+  display: block;
+  margin-bottom: 12px;
+  color: #68778e;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.sales-estimate-range-slider {
+  position: relative;
+  height: 24px;
+  margin: 0 7px 12px;
+}
+
+.sales-estimate-range-track {
+  position: absolute;
+  top: 10px;
+  right: 0;
+  left: 0;
+  height: 4px;
+  border-radius: 4px;
+  background: #dce5ed;
+}
+
+.sales-estimate-range-track span {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  border-radius: inherit;
+  background: #0876e8;
+}
+
+.sales-estimate-range-slider input[type="range"] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 24px;
+  margin: 0;
+  appearance: none;
+  background: transparent;
+  pointer-events: none;
+}
+
+.sales-estimate-range-slider input[type="range"]::-webkit-slider-runnable-track {
+  height: 4px;
+  background: transparent;
+}
+
+.sales-estimate-range-slider input[type="range"]::-moz-range-track {
+  height: 4px;
+  background: transparent;
+}
+
+.sales-estimate-range-slider input[type="range"]::-webkit-slider-thumb {
+  width: 14px;
+  height: 14px;
+  margin-top: -5px;
+  appearance: none;
+  border: 1px solid #1687f5;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 0 1px rgb(22 135 245 / 10%);
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.sales-estimate-range-slider input[type="range"]::-moz-range-thumb {
+  width: 12px;
+  height: 12px;
+  border: 1px solid #1687f5;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 0 1px rgb(22 135 245 / 10%);
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.sales-estimate-range-slider input[type="range"]:last-child {
+  z-index: 1;
+}
+
+.sales-estimate-range-labels,
+.sales-estimate-range-inputs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.sales-estimate-range-labels {
+  margin-bottom: 7px;
+  color: #75839a;
+}
+
+.sales-estimate-range-labels span:last-child {
+  text-align: right;
+}
+
+.sales-estimate-currency-input {
+  display: flex;
+  min-width: 0;
+  min-height: 34px;
+  align-items: center;
+  gap: 4px;
+  border: 1px solid #d6dee8;
+  border-radius: 5px;
+  padding: 0 8px;
+  color: #526179;
+}
+
+.sales-estimate-currency-input:focus-within {
+  border-color: #1687f5;
+  box-shadow: 0 0 0 2px rgb(22 135 245 / 12%);
+}
+
+.sales-estimate-currency-input input {
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: #34445c;
+  font: inherit;
+  font-size: 11px;
+}
+
+.sales-estimate-currency-input input::-webkit-inner-spin-button,
+.sales-estimate-currency-input input::-webkit-outer-spin-button {
+  margin: 0;
+  appearance: none;
+}
+
+.sales-estimate-filter-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.sales-estimate-filter-actions button {
+  min-width: 64px;
+  min-height: 34px;
+  border: 0;
+  border-radius: 18px;
+  padding: 0 13px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.sales-estimate-filter-clear {
+  background: #f2f4f7;
+  color: #68778e;
+}
+
+.sales-estimate-filter-clear:not(:disabled):hover {
+  background: #e8edf3;
+}
+
+.sales-estimate-filter-clear:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.sales-estimate-filter-apply {
+  background: #f21443;
+  color: #fff;
+}
+
+.sales-estimate-filter-apply:hover {
+  background: #d90d38;
+}
+
+.sales-estimate-status-filter {
+  width: 180px;
+  padding: 12px;
+}
+
+.sales-estimate-status-option {
+  display: flex;
+  min-height: 29px;
+  align-items: center;
+  gap: 9px;
+  color: #34445c;
+  cursor: pointer;
+}
+
+.sales-estimate-status-option input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: #0876e8;
+}
+
+.sales-estimate-status-filter .sales-estimate-filter-actions {
+  margin-top: 12px;
+}
+
+.sales-estimate-status {
+  display: inline-flex;
+  min-height: 24px;
+  align-items: center;
+  border-radius: 12px;
+  background: #fff4e5;
+  padding: 0 9px;
+  color: #c77700;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.sales-estimate-status.is-cancelled {
+  background: #fdecec;
+  color: #b42335;
+}
+
+.sales-estimate-status.is-converted {
+  background: #e7f6ec;
+  color: #24804a;
+}
+
 .sales-invoice-table th,
 .sales-invoice-table td {
   height: 45px;
@@ -9010,6 +9386,29 @@ button {
   position: relative;
   width: 36px;
   text-align: center !important;
+}
+
+.sales-row-menu-cell-estimate {
+  width: 108px;
+}
+
+.sales-convert-button {
+  display: inline-flex;
+  min-height: 32px;
+  align-items: center;
+  gap: 4px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  padding: 0 7px;
+  color: #0876e8;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.sales-convert-button:hover,
+.sales-convert-button[aria-expanded="true"] {
+  background: #e5f2ff;
 }
 
 .sales-row-menu-button {

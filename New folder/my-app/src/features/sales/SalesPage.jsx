@@ -11,6 +11,7 @@ import { getActiveBusinessId } from "@/features/businesses/businessStorage";
 import {
   cancelSalesDocument, convertSalesDocument, createSalesDocument, deleteSalesDocument, listSalesDocuments, updateSalesDocument,
 } from "./salesApi";
+import { SALE_ORDERS_STORAGE_KEY } from "./SaleOrdersPage";
 import { notify } from "@/shared/notifications/toastQueue";
 import { shareViaEmail, shareViaWhatsApp } from "@/shared/utils/sharing";
 import {
@@ -22,6 +23,7 @@ import {
   Download,
   Eye,
   FileText,
+  Filter,
   Image,
   List,
   Mail,
@@ -86,6 +88,136 @@ function formatCurrency(value, showPaise = false) {
     minimumFractionDigits: showPaise ? 2 : 0,
     maximumFractionDigits: 2,
   }).format(Number(value) || 0);
+}
+
+function formatEstimateStatus(status) {
+  if (!status || ["draft", "open", "confirmed"].includes(status)) return "Open";
+  if (status === "cancelled") return "Cancelled";
+  return "Completed";
+}
+
+function getEstimateStatusFilterValue(status) {
+  return !status || ["draft", "open", "confirmed"].includes(status) ? "open" : "completed";
+}
+
+function EstimateRangeFilter({
+  label, value, rangeMax, onChange, onApply, onClear, clearDisabled,
+}) {
+  const minValue = Math.max(0, Number(value.min) || 0);
+  const maxValue = value.max === null ? rangeMax : Math.max(0, Number(value.max) || 0);
+  const minSliderValue = Math.min(minValue, rangeMax);
+  const maxSliderValue = Math.max(minSliderValue, Math.min(maxValue, rangeMax));
+  const step = Math.max(1, Math.round(rangeMax / 1000));
+  const minPercent = (minSliderValue / rangeMax) * 100;
+  const maxPercent = (maxSliderValue / rangeMax) * 100;
+
+  return (
+    <div
+      className="sales-estimate-filter-popover sales-estimate-range-filter"
+      role="dialog"
+      aria-label={`${label} filter`}
+    >
+      <span className="sales-estimate-filter-title">{label} range</span>
+      <div className="sales-estimate-range-slider">
+        <div className="sales-estimate-range-track">
+          <span style={{ left: `${minPercent}%`, width: `${maxPercent - minPercent}%` }} />
+        </div>
+        <input
+          type="range"
+          min="0"
+          max={rangeMax}
+          step={step}
+          value={minSliderValue}
+          aria-label={`Minimum ${label.toLowerCase()}`}
+          onChange={(event) => onChange({ ...value, min: Number(event.target.value) })}
+        />
+        <input
+          type="range"
+          min="0"
+          max={rangeMax}
+          step={step}
+          value={maxSliderValue}
+          aria-label={`Maximum ${label.toLowerCase()}`}
+          onChange={(event) => onChange({ ...value, max: Number(event.target.value) })}
+        />
+      </div>
+      <div className="sales-estimate-range-labels">
+        <span>Min.</span>
+        <span>Max.</span>
+      </div>
+      <div className="sales-estimate-range-inputs">
+        <label className="sales-estimate-currency-input">
+          <span>₹</span>
+          <input
+            type="number"
+            min="0"
+            step="0.01"
+            aria-label={`Minimum ${label.toLowerCase()}`}
+            value={value.min}
+            onChange={(event) => onChange({ ...value, min: Math.max(0, Number(event.target.value) || 0) })}
+          />
+        </label>
+        <label className="sales-estimate-currency-input">
+          <span>₹</span>
+          <input
+            type="number"
+            min="0"
+            step="0.01"
+            aria-label={`Maximum ${label.toLowerCase()}`}
+            value={value.max === null ? rangeMax : value.max}
+            onChange={(event) => onChange({
+              ...value,
+              max: event.target.value === "" ? null : Math.max(0, Number(event.target.value) || 0),
+            })}
+          />
+          {value.max === null && <span aria-hidden="true">+</span>}
+        </label>
+      </div>
+      <div className="sales-estimate-filter-actions">
+        <button type="button" className="sales-estimate-filter-clear" disabled={clearDisabled} onClick={onClear}>Clear</button>
+        <button
+          type="button"
+          className="sales-estimate-filter-apply"
+          onClick={() => onApply({ min: minValue, max: maxValue < minValue ? minValue : value.max })}
+        >
+          Apply
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function EstimateStatusFilter({
+  value, onChange, onApply, onClear, clearDisabled,
+}) {
+  const toggleStatus = (status) => {
+    onChange(value.includes(status)
+      ? value.filter((selected) => selected !== status)
+      : [...value, status]);
+  };
+
+  return (
+    <div
+      className="sales-estimate-filter-popover sales-estimate-status-filter"
+      role="dialog"
+      aria-label="Status filter"
+    >
+      {["open", "completed"].map((status) => (
+        <label className="sales-estimate-status-option" key={status}>
+          <input
+            type="checkbox"
+            checked={value.includes(status)}
+            onChange={() => toggleStatus(status)}
+          />
+          <span>{status === "open" ? "Open" : "Completed"}</span>
+        </label>
+      ))}
+      <div className="sales-estimate-filter-actions">
+        <button type="button" className="sales-estimate-filter-clear" disabled={clearDisabled} onClick={onClear}>Clear</button>
+        <button type="button" className="sales-estimate-filter-apply" onClick={onApply}>Apply</button>
+      </div>
+    </div>
+  );
 }
 
 function calculateSizeExpression(value) {
@@ -430,10 +562,24 @@ export default function SalesPage({ kind = "sale" }) {
   const [invoiceState, setInvoiceState] = useState({ invoices: [], error: "" });
   const [period, setPeriod] = useState("This Month");
   const [firm, setFirm] = useState("All Firms");
+  const [tableSearch, setTableSearch] = useState("");
+  const [tableSearchOpen, setTableSearchOpen] = useState(false);
+  const [openEstimateFilter, setOpenEstimateFilter] = useState(null);
+  const [estimateFilters, setEstimateFilters] = useState({
+    amount: { min: 0, max: null },
+    balance: { min: 0, max: null },
+    status: [],
+  });
+  const [draftEstimateFilters, setDraftEstimateFilters] = useState({
+    amount: { min: 0, max: null },
+    balance: { min: 0, max: null },
+    status: [],
+  });
   const [customStart, setCustomStart] = useState(asDateInputValue(getRange("This Month").start));
   const [customEnd, setCustomEnd] = useState(asDateInputValue(getRange("This Month").end));
   const [periodOpen, setPeriodOpen] = useState(false);
   const [activeInvoiceMenu, setActiveInvoiceMenu] = useState("");
+  const [invoiceMenuType, setInvoiceMenuType] = useState("actions");
   const [invoiceMenuPosition, setInvoiceMenuPosition] = useState(null);
   const [previewInvoice, setPreviewInvoice] = useState(null);
   const [printingInvoiceList, setPrintingInvoiceList] = useState(false);
@@ -455,6 +601,7 @@ export default function SalesPage({ kind = "sale" }) {
   const [invoiceSettingsOpen, setInvoiceSettingsOpen] = useState(false);
   const [showPreviewAfterSave, setShowPreviewAfterSave] = useState(() => !readPreviewPreference());
   const periodWrapRef = useRef(null);
+  const estimateFilterPopoverRef = useRef(null);
   const invoiceMenuRef = useRef(null);
   const invoiceMenuTriggerRef = useRef(null);
   const [theme, setTheme] = useState(readInvoiceTheme);
@@ -491,6 +638,24 @@ export default function SalesPage({ kind = "sale" }) {
       document.removeEventListener("keydown", closeOnEscape);
     };
   }, [periodOpen]);
+
+  useEffect(() => {
+    if (!openEstimateFilter) return undefined;
+    const closeOnOutsideClick = (event) => {
+      if (!estimateFilterPopoverRef.current?.contains(event.target)) {
+        setOpenEstimateFilter(null);
+      }
+    };
+    const closeOnEscape = (event) => {
+      if (event.key === "Escape") setOpenEstimateFilter(null);
+    };
+    document.addEventListener("pointerdown", closeOnOutsideClick);
+    document.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.removeEventListener("pointerdown", closeOnOutsideClick);
+      document.removeEventListener("keydown", closeOnEscape);
+    };
+  }, [openEstimateFilter]);
 
   useEffect(() => {
     if (!activeInvoiceMenu) return undefined;
@@ -563,6 +728,30 @@ export default function SalesPage({ kind = "sale" }) {
     }
   };
 
+  const toggleEstimateFilter = (filterName) => {
+    if (openEstimateFilter === filterName) {
+      setOpenEstimateFilter(null);
+      return;
+    }
+    setDraftEstimateFilters({
+      amount: { ...estimateFilters.amount },
+      balance: { ...estimateFilters.balance },
+      status: [...estimateFilters.status],
+    });
+    setOpenEstimateFilter(filterName);
+  };
+
+  const applyEstimateFilter = (filterName, value) => {
+    setEstimateFilters((current) => ({ ...current, [filterName]: value }));
+    setOpenEstimateFilter(null);
+  };
+
+  const clearEstimateFilter = (filterName) => {
+    const value = filterName === "status" ? [] : { min: 0, max: null };
+    setDraftEstimateFilters((current) => ({ ...current, [filterName]: value }));
+    applyEstimateFilter(filterName, value);
+  };
+
   const printInvoiceList = () => {
     setPrintingInvoiceList(true);
     window.setTimeout(() => {
@@ -582,12 +771,26 @@ export default function SalesPage({ kind = "sale" }) {
   };
 
   const invoices = invoiceState.invoices;
-  const search = globalSearch;
+  const estimateFilterRangeMax = useMemo(() => {
+    const largestValue = invoices.reduce((largest, invoice) => {
+      const amount = Number(invoice.total) || 0;
+      const balance = Number(invoice.balance ?? amount - Number(invoice.received)) || 0;
+      return Math.max(largest, amount, balance);
+    }, 0);
+    return Math.max(5_000_000, Math.ceil(largestValue / 1_000_000) * 1_000_000);
+  }, [invoices]);
+  const isEstimateRangeFilterActive = (filterName) => {
+    const range = estimateFilters[filterName];
+    return range.min > 0 || range.max !== null;
+  };
   const firms = useMemo(
     () => ["All Firms", ...new Set(invoices.map((invoice) => invoice.firm).filter(Boolean))],
     [invoices],
   );
   const filteredInvoices = useMemo(() => {
+    const searchTerms = [globalSearch, isEstimate ? tableSearch : ""]
+      .map((term) => String(term).trim().toLowerCase())
+      .filter(Boolean);
     let start;
     let end;
     if (period === "Custom") {
@@ -599,17 +802,27 @@ export default function SalesPage({ kind = "sale" }) {
 
     return invoices.filter((invoice) => {
       const date = toLocalDate(invoice.date);
-      const matchesSearch = `${invoice.number} ${invoice.customer} ${invoice.paymentMode || ""}`
-        .toLowerCase()
-        .includes(search.trim().toLowerCase());
+      const searchableText = `${invoice.number} ${invoice.customer} ${invoice.paymentMode || ""}`.toLowerCase();
+      const matchesSearch = searchTerms.every((term) => searchableText.includes(term));
+      const amount = Number(invoice.total) || 0;
+      const balance = Number(invoice.balance ?? amount - Number(invoice.received)) || 0;
+      const status = getEstimateStatusFilterValue(invoice.status);
+      const matchesEstimateFilters = !isEstimate || (
+        amount >= estimateFilters.amount.min &&
+        (estimateFilters.amount.max === null || amount <= estimateFilters.amount.max) &&
+        balance >= estimateFilters.balance.min &&
+        (estimateFilters.balance.max === null || balance <= estimateFilters.balance.max) &&
+        (!estimateFilters.status.length || estimateFilters.status.includes(status))
+      );
       return (
         matchesSearch &&
+        matchesEstimateFilters &&
         (firm === "All Firms" || invoice.firm === firm) &&
         (!start || (date && date >= start)) &&
         (!end || (date && date <= end))
       );
     });
-  }, [allInvoicesLabel, customEnd, customStart, firm, invoices, period, search]);
+  }, [allInvoicesLabel, customEnd, customStart, estimateFilters, firm, globalSearch, invoices, isEstimate, period, tableSearch]);
   const totals = filteredInvoices.reduce(
     (result, invoice) => invoice.status === "cancelled" ? result : ({
       amount: result.amount + (Number(invoice.total) || 0),
@@ -626,8 +839,8 @@ export default function SalesPage({ kind = "sale" }) {
     });
   };
 
-  const toggleInvoiceMenu = (event, invoiceId) => {
-    if (activeInvoiceMenu === invoiceId) {
+  const toggleInvoiceMenu = (event, invoiceId, menuType = "actions") => {
+    if (activeInvoiceMenu === invoiceId && invoiceMenuType === menuType) {
       setActiveInvoiceMenu("");
       setInvoiceMenuPosition(null);
       return;
@@ -640,6 +853,7 @@ export default function SalesPage({ kind = "sale" }) {
       : Math.max(8, rect.top - menuHeight - 4);
     const left = Math.max(8, Math.min(rect.right - menuWidth, window.innerWidth - menuWidth - 8));
     invoiceMenuTriggerRef.current = event.currentTarget;
+    setInvoiceMenuType(menuType);
     setInvoiceMenuPosition({ top, left });
     setActiveInvoiceMenu(invoiceId);
   };
@@ -708,6 +922,63 @@ export default function SalesPage({ kind = "sale" }) {
         const creditNote = await convertSalesDocument(documentType, invoice.id, "credit-note");
         notify("Return created", `Credit Note #${creditNote.number} was created.`);
         await refreshInvoices();
+      } catch (error) {
+        setInvoiceState((previous) => ({ ...previous, error: error.message }));
+      }
+      return;
+    }
+    if (action === "convert-sale") {
+      try {
+        const saleInvoice = await convertSalesDocument(documentType, invoice.id, "sale-invoice");
+        notify("Estimate converted", `Sale Invoice #${saleInvoice.number} was created.`);
+        navigate("/sale-invoice");
+      } catch (error) {
+        setInvoiceState((previous) => ({ ...previous, error: error.message }));
+      }
+      return;
+    }
+    if (action === "convert-sale-order") {
+      try {
+        const storedOrders = window.localStorage.getItem(SALE_ORDERS_STORAGE_KEY);
+        const orders = storedOrders ? JSON.parse(storedOrders) : [];
+        if (!Array.isArray(orders)) throw new Error("Saved sale order data is invalid.");
+        const number = orders.reduce(
+          (largest, order) => Math.max(largest, Number(order.number) || 0),
+          0,
+        ) + 1;
+        const orderDate = invoice.date || asDateInputValue(new Date());
+        const order = {
+          id: `sale-order-${number}`,
+          number,
+          party: invoice.partyName || invoice.customer || "",
+          phone: invoice.phone || "",
+          orderDate,
+          dueDate: invoice.dueDate || orderDate,
+          stateOfSupply: invoice.stateOfSupply || "",
+          paymentType: invoice.paymentMode || "Cash",
+          description: invoice.description || "",
+          terms: invoice.terms || "",
+          total: Number(invoice.total) || 0,
+          items: (invoice.items || []).map((item) => ({
+            category: item.category || "ALL",
+            code: item.code || "",
+            item: item.name || item.item || "",
+            hsn: item.hsn || "",
+            description: item.description || "",
+            size: item.size || "",
+            expiry: "",
+            qty: String(item.qty ?? ""),
+            unit: item.unit || "NONE",
+            price: String(item.price ?? ""),
+            tax: String(item.taxPct ?? item.tax ?? "0"),
+          })),
+        };
+        window.localStorage.setItem(
+          SALE_ORDERS_STORAGE_KEY,
+          JSON.stringify([order, ...orders]),
+        );
+        notify("Sale order created", `Sale Order #${number} was created.`);
+        navigate("/sale-order");
       } catch (error) {
         setInvoiceState((previous) => ({ ...previous, error: error.message }));
       }
@@ -911,20 +1182,53 @@ export default function SalesPage({ kind = "sale" }) {
         </div>
       </section>
 
-      <section className="sales-transactions-panel">
+      <section className={`sales-transactions-panel${isEstimate ? " sales-transactions-panel-estimate" : ""}`}>
+        {isEstimate && (
+          <div className="sales-transactions-heading">
+            <h2>Transactions</h2>
+            <div className="sales-transactions-search">
+              {tableSearchOpen && (
+                <label className="sales-transactions-search-input">
+                  <Search size={16} aria-hidden="true" />
+                  <input
+                    autoFocus
+                    type="search"
+                    aria-label="Search estimates"
+                    placeholder="Search estimates"
+                    value={tableSearch}
+                    onChange={(event) => setTableSearch(event.target.value)}
+                  />
+                </label>
+              )}
+              <button
+                type="button"
+                className="sales-transactions-search-button"
+                aria-label={tableSearchOpen ? "Close estimate search" : "Search estimates"}
+                aria-expanded={tableSearchOpen}
+                onClick={() => {
+                  if (tableSearchOpen) setTableSearch("");
+                  setTableSearchOpen((open) => !open);
+                }}
+              >
+                {tableSearchOpen ? <X size={17} /> : <Search size={18} />}
+              </button>
+            </div>
+          </div>
+        )}
         {invoiceState.error && <p className="sales-storage-error" role="alert">{invoiceState.error}</p>}
         {filteredInvoices.length === 0 ? (
           <div className="sales-empty-state">
             <span className="sales-empty-illustration" aria-hidden="true">
               <ClipboardList size={58} strokeWidth={1.5} />
             </span>
-            <h2>{isEstimate ? "No estimates to show" : isProforma ? "No proforma invoices to show" : "No invoices to show"}</h2>
+            <h2>{isEstimate ? invoices.length > 0 ? "No estimates match your filters" : "No estimates to show" : isProforma ? "No proforma invoices to show" : "No invoices to show"}</h2>
             <p>
-              {isEstimate
+              {isEstimate && invoices.length > 0 && "Adjust or clear the search and column filters to see matching estimates."}
+              {isEstimate && invoices.length === 0
                 ? "You haven't created any estimates yet."
                 : isProforma
                   ? "You haven't created any proforma invoices yet."
-                  : "You haven't added any invoices yet."}
+                  : !isEstimate && !isProforma ? "You haven't added any invoices yet." : null}
             </p>
             <button type="button" className="sales-add-button" onClick={openNewSale}>
               <Plus size={16} /> {addButtonLabel}
@@ -932,31 +1236,162 @@ export default function SalesPage({ kind = "sale" }) {
           </div>
         ) : (
           <div className="sales-invoice-table-wrap">
-            <table className="sales-invoice-table">
+            <table className={`sales-invoice-table${isEstimate ? " sales-invoice-table-estimate" : ""}`}>
               <thead>
                 <tr>
                   <th>Date</th>
                   <th>{isEstimate ? "Estimate No." : isProforma ? "Proforma No." : "Invoice No."}</th>
                   <th>Party Name</th>
-                  {isQuotation ? <th>Status</th> : <><th>Transaction</th><th>Payment Type</th></>}
-                  <th>Amount</th>
-                  {!isQuotation && <th>Balance</th>}
-                  <th />
+                  {isEstimate ? (
+                    <>
+                      <th className={openEstimateFilter === "amount" ? "sales-estimate-filter-column is-open" : "sales-estimate-filter-column"}>
+                        <div ref={openEstimateFilter === "amount" ? estimateFilterPopoverRef : null} className="sales-estimate-filter-header">
+                          <span>Amount</span>
+                          <button
+                            type="button"
+                            className={`sales-estimate-filter-button${isEstimateRangeFilterActive("amount") ? " is-active" : ""}`}
+                            aria-label="Filter by amount"
+                            aria-haspopup="dialog"
+                            aria-expanded={openEstimateFilter === "amount"}
+                            onClick={() => toggleEstimateFilter("amount")}
+                          >
+                            <Filter size={13} aria-hidden="true" />
+                          </button>
+                          {openEstimateFilter === "amount" && (
+                            <EstimateRangeFilter
+                              label="Price"
+                              value={draftEstimateFilters.amount}
+                              rangeMax={estimateFilterRangeMax}
+                              onChange={(value) => setDraftEstimateFilters((current) => ({ ...current, amount: value }))}
+                              onApply={(value) => applyEstimateFilter("amount", {
+                                ...value,
+                                max: value.max === null || value.max >= estimateFilterRangeMax ? null : value.max,
+                              })}
+                              onClear={() => clearEstimateFilter("amount")}
+                              clearDisabled={draftEstimateFilters.amount.min === 0 && draftEstimateFilters.amount.max === null}
+                            />
+                          )}
+                        </div>
+                      </th>
+                      <th className={openEstimateFilter === "balance" ? "sales-estimate-filter-column is-open" : "sales-estimate-filter-column"}>
+                        <div ref={openEstimateFilter === "balance" ? estimateFilterPopoverRef : null} className="sales-estimate-filter-header">
+                          <span>Balance</span>
+                          <button
+                            type="button"
+                            className={`sales-estimate-filter-button${isEstimateRangeFilterActive("balance") ? " is-active" : ""}`}
+                            aria-label="Filter by balance"
+                            aria-haspopup="dialog"
+                            aria-expanded={openEstimateFilter === "balance"}
+                            onClick={() => toggleEstimateFilter("balance")}
+                          >
+                            <Filter size={13} aria-hidden="true" />
+                          </button>
+                          {openEstimateFilter === "balance" && (
+                            <EstimateRangeFilter
+                              label="Price"
+                              value={draftEstimateFilters.balance}
+                              rangeMax={estimateFilterRangeMax}
+                              onChange={(value) => setDraftEstimateFilters((current) => ({ ...current, balance: value }))}
+                              onApply={(value) => applyEstimateFilter("balance", {
+                                ...value,
+                                max: value.max === null || value.max >= estimateFilterRangeMax ? null : value.max,
+                              })}
+                              onClear={() => clearEstimateFilter("balance")}
+                              clearDisabled={draftEstimateFilters.balance.min === 0 && draftEstimateFilters.balance.max === null}
+                            />
+                          )}
+                        </div>
+                      </th>
+                      <th className={openEstimateFilter === "status" ? "sales-estimate-filter-column is-open" : "sales-estimate-filter-column"}>
+                        <div ref={openEstimateFilter === "status" ? estimateFilterPopoverRef : null} className="sales-estimate-filter-header sales-estimate-filter-header-status">
+                          <span>Status</span>
+                          <button
+                            type="button"
+                            className={`sales-estimate-filter-button${estimateFilters.status.length ? " is-active" : ""}`}
+                            aria-label="Filter by status"
+                            aria-haspopup="dialog"
+                            aria-expanded={openEstimateFilter === "status"}
+                            onClick={() => toggleEstimateFilter("status")}
+                          >
+                            <Filter size={13} aria-hidden="true" />
+                          </button>
+                          {openEstimateFilter === "status" && (
+                            <EstimateStatusFilter
+                              value={draftEstimateFilters.status}
+                              onChange={(value) => setDraftEstimateFilters((current) => ({ ...current, status: value }))}
+                              onApply={() => applyEstimateFilter("status", [...draftEstimateFilters.status])}
+                              onClear={() => clearEstimateFilter("status")}
+                              clearDisabled={!draftEstimateFilters.status.length}
+                            />
+                          )}
+                        </div>
+                      </th>
+                    </>
+                  ) : isQuotation ? (
+                    <>
+                      <th>Status</th>
+                      <th>Amount</th>
+                    </>
+                  ) : (
+                    <>
+                      <th>Transaction</th>
+                      <th>Payment Type</th>
+                      <th>Amount</th>
+                      <th>Balance</th>
+                    </>
+                  )}
+                  <th>Actions</th>
                 </tr>
               </thead>
               <tbody>
                 {filteredInvoices.map((invoice) => (
                   <tr key={invoice.id}>
-                    <td>{formatInvoiceDate(invoice.date)}</td>
-                    <td>{invoice.number}</td>
-                    <td>{invoice.customer || "—"}</td>
-                    {isQuotation
-                      ? <td>{invoice.status === "cancelled" ? "Cancelled" : invoice.status || "Open"}</td>
-                      : <><td>{invoice.status === "cancelled" ? "Cancelled" : "Sale"}</td><td>{invoice.paymentMode || "Credit"}</td></>}
-                    <td>{formatCurrency(invoice.total)}</td>
-                    {!isQuotation && <td>{formatCurrency(invoice.balance ?? Number(invoice.total) - invoice.received)}</td>}
-                    <td className="sales-row-menu-cell">
-                      <button type="button" className="sales-row-menu-button" aria-label={`Actions for ${isEstimate ? "estimate" : isProforma ? "proforma invoice" : "invoice"} ${invoice.number}`} aria-expanded={activeInvoiceMenu === invoice.id} onClick={(event) => toggleInvoiceMenu(event, invoice.id)}>
+                    <td title={formatInvoiceDate(invoice.date)}>{formatInvoiceDate(invoice.date)}</td>
+                    <td title={String(invoice.number)}>{invoice.number}</td>
+                    <td title={invoice.customer || "—"}>{invoice.customer || "—"}</td>
+                    {isEstimate ? (
+                      <>
+                        <td className="sales-estimate-amount-cell" title={formatCurrency(invoice.total, true)}>
+                          {formatCurrency(invoice.total, true)}
+                        </td>
+                        <td
+                          className="sales-estimate-amount-cell"
+                          title={formatCurrency(invoice.balance ?? Number(invoice.total) - invoice.received, true)}
+                        >
+                          {formatCurrency(invoice.balance ?? Number(invoice.total) - invoice.received, true)}
+                        </td>
+                        <td className="sales-estimate-status-cell">
+                          <span className={`sales-estimate-status${invoice.status === "cancelled" ? " is-cancelled" : invoice.status === "converted" ? " is-converted" : ""}`}>
+                            {formatEstimateStatus(invoice.status)}
+                          </span>
+                        </td>
+                      </>
+                    ) : isQuotation ? (
+                      <>
+                        <td>{invoice.status === "cancelled" ? "Cancelled" : invoice.status || "Open"}</td>
+                        <td>{formatCurrency(invoice.total)}</td>
+                      </>
+                    ) : (
+                      <>
+                        <td>{invoice.status === "cancelled" ? "Cancelled" : "Sale"}</td>
+                        <td>{invoice.paymentMode || "Credit"}</td>
+                        <td>{formatCurrency(invoice.total)}</td>
+                        <td>{formatCurrency(invoice.balance ?? Number(invoice.total) - invoice.received)}</td>
+                      </>
+                    )}
+                    <td className={`sales-row-menu-cell${isEstimate ? " sales-row-menu-cell-estimate" : ""}`}>
+                      {isEstimate && (
+                        <button
+                          type="button"
+                          className="sales-convert-button"
+                          aria-label={`Convert estimate ${invoice.number}`}
+                          aria-expanded={activeInvoiceMenu === invoice.id && invoiceMenuType === "convert"}
+                          onClick={(event) => toggleInvoiceMenu(event, invoice.id, "convert")}
+                        >
+                          Convert <ChevronDown size={14} />
+                        </button>
+                      )}
+                      <button type="button" className="sales-row-menu-button" aria-label={`Actions for ${isEstimate ? "estimate" : isProforma ? "proforma invoice" : "invoice"} ${invoice.number}`} aria-expanded={activeInvoiceMenu === invoice.id && invoiceMenuType === "actions"} onClick={(event) => toggleInvoiceMenu(event, invoice.id)}>
                         <MoreVertical size={18} />
                       </button>
                     </td>
@@ -977,6 +1412,14 @@ export default function SalesPage({ kind = "sale" }) {
           {(() => {
             const invoice = invoices.find((entry) => entry.id === activeInvoiceMenu);
             if (!invoice) return null;
+            if (invoiceMenuType === "convert" && isEstimate) {
+              return (
+                <>
+                  <button type="button" role="menuitem" disabled={["converted", "cancelled"].includes(invoice.status)} onClick={() => runInvoiceAction("convert-sale", invoice)}>Convert to sale</button>
+                  <button type="button" role="menuitem" disabled={["converted", "cancelled"].includes(invoice.status)} onClick={() => runInvoiceAction("convert-sale-order", invoice)}>Convert to sale order</button>
+                </>
+              );
+            }
             return (
               <>
                 <button type="button" role="menuitem" disabled={["converted", "cancelled"].includes(invoice.status)} onClick={() => runInvoiceAction("edit", invoice)}>View/Edit</button>
