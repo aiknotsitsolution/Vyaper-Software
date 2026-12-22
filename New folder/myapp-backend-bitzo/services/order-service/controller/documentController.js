@@ -304,6 +304,27 @@ export const documentSummary = asyncHandler(async (req, res) => {
   })));
 });
 
+export const documentList = asyncHandler(async (req, res) => {
+  const workspaceId = String(req.query.workspaceId || "");
+  if (!mongoose.isValidObjectId(workspaceId)) throw badRequest("workspaceId is required.");
+  const filter = { workspaceId: new mongoose.Types.ObjectId(workspaceId), status: { $ne: "cancelled" } };
+  if (req.query.from || req.query.to) {
+    filter.date = {};
+    if (req.query.from) filter.date.$gte = new Date(String(req.query.from));
+    if (req.query.to) {
+      const to = new Date(String(req.query.to));
+      to.setHours(23, 59, 59, 999);
+      filter.date.$lte = to;
+    }
+    if (Object.values(filter.date).some((value) => Number.isNaN(value.getTime()))) throw badRequest("Invalid date range.");
+  }
+  const documents = await Document.find(filter).sort("-date").limit(500);
+  res.json(documents.map((document) => ({
+    ...responseData(document),
+    documentType: document.type,
+  })));
+});
+
 export const documentPartyLedger = asyncHandler(async (req, res) => {
   const { workspaceId, partyId } = req.query;
   if (!mongoose.isValidObjectId(workspaceId) || !mongoose.isValidObjectId(partyId)) {

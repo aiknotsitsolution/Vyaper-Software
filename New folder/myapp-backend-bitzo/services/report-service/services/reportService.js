@@ -64,3 +64,61 @@ export async function getGstSummary(workspaceId, query = {}) {
     salesTax, purchaseTax, netPayable: round2(salesTax - purchaseTax),
   };
 }
+
+export async function getReportDetails(workspaceId, query = {}) {
+  const q = queryString(workspaceId, query);
+  const [documents, finance, stock] = await Promise.all([
+    internalRequest(config.urls.order, `/orders/internal/documents/list${q}`),
+    internalRequest(config.urls.payment, `/payments/internal/finance/summary${q}`),
+    internalRequest(config.urls.catalog, `/items/internal/summary${q}`),
+  ]);
+  const sales = round2(documents.filter((document) => document.direction === "sale").reduce((sum, document) => sum + Number(document.total || 0), 0));
+  const purchases = round2(documents.filter((document) => document.direction === "purchase").reduce((sum, document) => sum + Number(document.total || 0), 0));
+  const expenses = round2(finance.expenses?.total || 0);
+  const paymentsIn = round2(finance["payment-in"]?.total || 0);
+  const paymentsOut = round2(finance["payment-out"]?.total || 0);
+  const cashInHand = round2((finance.cash?.balance || 0) + (finance["bank-accounts"]?.balance || 0));
+  const sundryDebtors = round2(documents.filter((document) => document.direction === "sale").reduce((sum, document) => sum + Math.max(0, Number(document.balance || 0)), 0));
+  const sundryCreditors = round2(documents.filter((document) => document.direction === "purchase").reduce((sum, document) => sum + Math.max(0, Number(document.balance || 0)), 0));
+  const profit = round2(sales - purchases - expenses);
+
+  return {
+    documents,
+    profitAndLoss: {
+      sales,
+      creditNotes: 0,
+      purchases,
+      debitNotes: 0,
+      openingStock: 0,
+      closingStock: round2(stock.stockValue || 0),
+      directExpenses: expenses,
+      otherExpenses: 0,
+      grossProfit: round2(sales - purchases),
+      netProfit: profit,
+    },
+    trialBalance: {
+      cashInHand,
+      sundryDebtors,
+      sundryCreditors,
+      sales,
+      purchases,
+      directExpenses: expenses,
+      paymentsIn,
+      paymentsOut,
+      taxPayable: round2(documents.reduce((sum, document) => sum + Number(document.taxTotal || 0), 0) * (sales >= purchases ? 1 : -1)),
+    },
+    balanceSheet: {
+      currentAssets: round2(cashInHand + sundryDebtors),
+      fixedAssets: 0,
+      sundryDebtors,
+      cashInHand,
+      capital: profit,
+      reserves: 0,
+      retainedEarnings: profit,
+      currentLiabilities: sundryCreditors,
+      sundryCreditors,
+      totalAssets: round2(cashInHand + sundryDebtors),
+      totalLiabilities: round2(sundryCreditors + profit),
+    },
+  };
+}

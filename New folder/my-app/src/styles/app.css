@@ -8332,6 +8332,9 @@ button {
 .purchase-table-scroll {
   overflow-x: auto;
   background: #fff;
+  border: 1px solid #dfe5ec;
+  border-radius: 8px;
+  box-shadow: 0 2px 8px rgb(38 56 77 / 5%);
 }
 
 .purchase-table {
@@ -8345,19 +8348,22 @@ button {
 .purchase-table th,
 .purchase-table td {
   position: relative;
-  height: 37px;
+  height: 44px;
   border: 1px solid #dfe3e8;
-  padding: 0 7px;
+  padding: 5px 7px;
   text-align: left;
+  vertical-align: middle;
 }
 
 .purchase-table th {
-  height: 40px;
-  background: #fff;
+  height: 44px;
+  background: #f7f9fc;
   color: #465a76;
   font-size: 10px;
   font-weight: 700;
+  text-align: center;
   text-transform: uppercase;
+  white-space: nowrap;
 }
 
 .purchase-table th small {
@@ -8374,26 +8380,65 @@ button {
 }
 
 .purchase-table tbody tr:nth-child(odd) {
-  background: #f2f4f7;
+  background: #fff;
 }
 
 .purchase-table tbody tr:nth-child(even) {
-  background: #fafafa;
+  background: #f8fafc;
+}
+
+.purchase-table tbody tr:hover {
+  background: #f2f8ff;
 }
 
 .purchase-table td input,
 .purchase-table td select {
   width: 100%;
-  height: 32px;
-  border: 0;
-  outline-color: #1687f5;
+  height: 34px;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  outline: none;
   background: transparent;
   color: #56647a;
   font: inherit;
+  padding: 0 7px;
+}
+
+.purchase-table td input:focus,
+.purchase-table td select:focus {
+  border-color: #1687f5;
+  background: #fff;
+  box-shadow: 0 0 0 2px rgb(22 135 245 / 10%);
 }
 
 .purchase-table td select {
   min-width: 58px;
+}
+
+.purchase-table .purchase-size-heading,
+.purchase-table .purchase-size-cell {
+  min-width: 145px;
+}
+
+.purchase-table .purchase-size-result-heading,
+.purchase-table .purchase-size-result-cell {
+  min-width: 125px;
+  text-align: center;
+}
+
+.purchase-table .purchase-size-result-cell output {
+  color: #176e55;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.purchase-table thead .purchase-row-number,
+.purchase-table tbody td:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 4;
+  background: #f7f9fc;
+  box-shadow: 1px 0 0 #dfe3e8;
 }
 
 .purchase-table .purchase-total-row {
@@ -23331,6 +23376,208 @@ button {
   font-size: 13px;
   text-align: center;
   vertical-align: middle;
+}
+
+.reports-transactions-table {
+  height: auto;
+  min-width: 1050px;
+}
+
+.reports-transactions-table tbody tr {
+  height: 42px;
+  border-bottom: 1px solid #edf0f2;
+}
+
+.reports-transactions-table tbody td {
+  border-right: 1px solid #edf0f2;
+  padding: 8px;
+  text-align: left;
+}
+
+.reports-transactions-table .reports-number {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.reports-empty-row {
+  height: 180px;
+  text-align: center !important;
+  color: #87909a !important;
+}
+
+.reports-profit-toolbar {
+  display: flex;
+  min-height: 54px;
+  align-items: center;
+  gap: 16px;
+  border-bottom: 1px solid #e4e7eb;
+  background: #fff;
+  padding: 0 16px;
+  color: #69727c;
+  font-size: 13px;
+}
+
+.reports-profit-toolbar label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+.reports-profit-toolbar input {
+  accent-color: #1687f5;
+}
+
+.reports-profit-toolbar button {
+  margin-left: auto;
+  border: 0;
+  background: transparent;
+  color: #1687f5;
+  font: inherit;
+  cursor: pointer;
+}
+
+.reports-profit-heading {
+  display: grid;
+  height: 38px;
+  grid-template-columns: 1fr 180px;
+  align-items: center;
+  border-bottom: 1px solid #edf0f2;
+  color: #69727c;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.reports-profit-heading span:last-child {
+  text-align: right;
+}
+
+.reports-profit-loss section {
+  border-bottom: 1px solid #edf0f2;
+}
+
+.reports-profit-group {
+  width: 100%;
+  height: 42px;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  color: #1687f5;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.reports-profit-children {
+  padding: 0 0 6px 30px;
+}
+
+.reports-profit-children > div {
+  display: grid;
+  min-height: 38px;
+  grid-template-columns: 1fr 180px;
+  align-items: center;
+  color: #465269;
+  font-size: 13px;
+}
+
+.reports-profit-children strong {
+  text-align: right;
+  color: #13a687;
+  font-variant-numeric: tabular-nums;
+}
+
+.reports-profit-nested {
+  padding-left: 30px;
+  color: #69727c !important;
+}
+
+.reports-profit-nested strong {
+  color: #69727c;
+}
+
+.reports-account-table {
+  width: 100%;
+  min-height: 100%;
+  background: #fff;
+  border: 1px solid #dfe3e8;
+  border-radius: 4px;
+  padding: 12px 18px;
+}
+
+.reports-account-heading,
+.reports-account-row {
+  display: grid;
+  min-height: 46px;
+  grid-template-columns: minmax(220px, 1fr) 1fr;
+  align-items: center;
+  border-bottom: 1px solid #edf0f2;
+  color: #465269;
+  font-size: 13px;
+}
+
+.reports-account-heading {
+  min-height: 38px;
+  color: #69727c;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.reports-account-heading > div,
+.reports-account-row > div {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  text-align: right;
+}
+
+.reports-account-heading span,
+.reports-account-row strong {
+  text-align: right;
+}
+
+.reports-account-heading span:first-child,
+.reports-account-row strong {
+  font-weight: 600;
+}
+
+.reports-account-row strong {
+  color: #3e4a5b;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.reports-account-row.reports-account-total {
+  min-height: 52px;
+  border-bottom: 0;
+  color: #1687f5;
+  font-weight: 700;
+}
+
+.reports-account-row.reports-account-total strong {
+  color: #1687f5;
+}
+
+.reports-balance-sheet {
+  display: grid;
+  height: 100%;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+.reports-balance-sheet section {
+  border: 1px solid #dfe3e8;
+  border-radius: 4px;
+  background: #fff;
+  padding: 12px 16px;
+}
+
+.reports-balance-sheet h2 {
+  margin: 0 0 8px;
+  border-bottom: 1px solid #edf0f2;
+  padding: 8px 0;
+  color: #465269;
+  font-size: 16px;
 }
 
 .reports-cash-totals {

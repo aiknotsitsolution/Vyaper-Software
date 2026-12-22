@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useSelector } from "react-redux";
 import { useLocation, useNavigate } from "react-router-dom";
 import {
   CalendarDays,
@@ -12,6 +13,7 @@ import { listParties } from "@/features/parties/partiesApi";
 import { listItems } from "@/features/items/itemsApi";
 import { createFinanceRecord } from "@/features/finance/financeApi";
 import { createPurchaseDocument, listPurchaseDocuments, updatePurchaseDocument } from "./purchasesApi";
+import { getActiveBusinessId } from "@/features/businesses/businessStorage";
 
 const columnOptions = [
   { key: "category", label: "Item Category", checked: true },
@@ -27,7 +29,11 @@ function localDateValue() {
 }
 
 function newItem() {
-  return { category: "ALL", item: "", itemId: "", hsn: "", expiry: "", qty: "", unit: "NONE", price: "", tax: "" };
+  return {
+    category: "ALL", item: "", itemId: "", code: "", hsn: "", description: "",
+    customFields: {}, mrp: "", serial: "", batch: "", expiry: "", manufacturingDate: "",
+    model: "", size: "", qty: "", unit: "NONE", price: "", tax: "", discount: "",
+  };
 }
 
 function itemTotal(item) {
@@ -44,9 +50,48 @@ function displayAmount(value) {
   return String(Number((Number(value) || 0).toFixed(2)));
 }
 
+function calculateSizeExpression(value) {
+  const factors = String(value || "").split("*").map((factor) => factor.trim());
+  if (factors.length < 2 || factors.some((factor) => !/^(?:\d+(?:\.\d+)?|\.\d+)$/.test(factor))) return "";
+  const result = factors.reduce((product, factor) => product * Number(factor), 1);
+  if (!Number.isFinite(result)) return "";
+  return new Intl.NumberFormat("en-IN", { maximumFractionDigits: 4 }).format(result);
+}
+
 export default function PurchasePage() {
   const navigate = useNavigate();
   const location = useLocation();
+  const settingsBusiness = useSelector((state) => {
+    const activeId = getActiveBusinessId();
+    return (state.businesses || []).find((entry) => entry.id === activeId)
+      || (state.businesses || [])[0]
+      || null;
+  });
+  const itemSettings = settingsBusiness?.settings?.item || {};
+  const itemLabels = {
+    mrp: "MRP",
+    serial: "Serial No.",
+    batch: "Batch No.",
+    expiry: "Exp. Date",
+    manufacturingDate: "Mfg. Date",
+    model: "Model No.",
+    size: "Size",
+    description: "Description",
+    ...(itemSettings.labels || {}),
+  };
+  const enabledItemColumns = [
+    ["mrp", itemLabels.mrp, itemSettings.mrp === true],
+    ["serial", itemLabels.serial, itemSettings.serial === true],
+    ["batch", itemLabels.batch, itemSettings.batch === true],
+    ["expiry", itemLabels.expiry, itemSettings.expiry === true],
+    ["manufacturingDate", itemLabels.manufacturingDate, itemSettings.manufacturingDate === true],
+    ["model", itemLabels.model, itemSettings.model === true],
+  ].filter(([, , enabled]) => enabled);
+  const enabledCustomFields = Array.isArray(itemSettings.customFields)
+    ? itemSettings.customFields
+      .map((field, index) => ({ ...field, key: `customField_${index}` }))
+      .filter((field) => field.enabled && String(field.name || "").trim())
+    : [];
   const bill = location.state?.bill || null;
   const [columnsOpen, setColumnsOpen] = useState(false);
   const [columns, setColumns] = useState(
@@ -103,8 +148,15 @@ export default function PurchasePage() {
   const total = items.reduce((sum, item) => sum + itemTotal(item), 0);
   const taxTotal = items.reduce((sum, item) => sum + itemTax(item), 0);
   const quantityTotal = items.reduce((sum, item) => sum + (Number(item.qty) || 0), 0);
-  const leadingColumnCount = 1 + Number(columns.category) + Number(columns.code) +
-    1 + Number(columns.hsn) + 1;
+  const leadingColumnCount = 1
+    + Number(itemSettings.category !== false)
+    + Number(columns.code)
+    + 1
+    + Number(columns.hsn)
+    + Number(itemSettings.description === true)
+    + enabledItemColumns.length
+    + enabledCustomFields.length
+    + 2;
 
   const toggleColumn = (key) => {
     setColumns((previous) => ({ ...previous, [key]: !previous[key] }));
@@ -123,7 +175,21 @@ export default function PurchasePage() {
         ...item,
         item: value,
         itemId: selectedItem?.id || "",
+        code: selectedItem?.code || item.code,
+        category: selectedItem?.category || item.category,
         hsn: selectedItem?.hsn || item.hsn,
+        description: selectedItem?.description || item.description,
+        customFields: selectedItem?.customFields && typeof selectedItem.customFields === "object"
+          ? { ...selectedItem.customFields }
+          : item.customFields,
+        mrp: selectedItem?.mrp ?? item.mrp,
+        serial: selectedItem?.serial ?? item.serial,
+        batch: selectedItem?.batch ?? item.batch,
+        expiry: selectedItem?.expiry ?? item.expiry,
+        manufacturingDate: selectedItem?.manufacturingDate ?? item.manufacturingDate,
+        model: selectedItem?.model ?? item.model,
+        size: selectedItem?.size ?? item.size,
+        discount: selectedItem?.discount ?? item.discount,
         unit: selectedItem?.unit || item.unit,
         price: selectedItem ? String(selectedItem.purchasePrice || 0) : item.price,
         tax: selectedItem ? String(selectedItem.taxPct || 0) : item.tax,
@@ -155,7 +221,19 @@ export default function PurchasePage() {
         items: savedItems.map((item) => ({
           itemId: item.itemId || undefined,
           name: item.item.trim(),
+          category: item.category,
+          code: item.code,
           hsn: item.hsn,
+          description: item.description,
+          customFields: item.customFields,
+          mrp: item.mrp,
+          serial: item.serial,
+          batch: item.batch,
+          expiry: item.expiry,
+          manufacturingDate: item.manufacturingDate,
+          model: item.model,
+          size: item.size,
+          discount: item.discount,
           unit: item.unit === "NONE" ? "" : item.unit,
           qty: Number(item.qty),
           price: Number(item.price) || 0,
@@ -249,21 +327,28 @@ export default function PurchasePage() {
       </div>
 
       <div className="purchase-table-scroll">
-        <table className="purchase-table">
+        <table
+          className="purchase-table"
+          style={{ minWidth: `${980 + enabledItemColumns.length * 90 + enabledCustomFields.length * 110 + 170}px` }}
+        >
           <thead>
             <tr>
               <th className="purchase-row-number">#</th>
-              {columns.category && <th>Category</th>}
+              {itemSettings.category !== false && <th>Category</th>}
               {columns.code && <th>Item Code</th>}
               <th>Item</th>
               {columns.hsn && <th>HSN Code</th>}
-              <th>Exp. Date</th>
+              {itemSettings.description === true && <th>{itemLabels.description}</th>}
+              {enabledItemColumns.map(([key, label]) => <th key={key}>{label}</th>)}
+              {enabledCustomFields.map((field) => <th key={field.key}>{field.name}</th>)}
+              <th className="purchase-size-heading">Size</th>
+              <th className="purchase-size-result-heading">Calculated Size</th>
               <th>Qty</th>
               <th>Unit</th>
               <th className="purchase-price-heading">Price/Unit <small>Without Tax</small></th>
               <th className="purchase-tax-heading">Tax <small>%</small></th>
               <th>Tax Amount</th>
-              {columns.discount && <th>Discount</th>}
+              {(itemSettings.discount === true || columns.discount) && <th>Discount</th>}
               <th>Amount</th>
               <th className="purchase-columns-cell">
                 <button
@@ -303,10 +388,10 @@ export default function PurchasePage() {
             {items.map((item, index) => (
               <tr key={index}>
                 <td>{index + 1}</td>
-                {columns.category && (
+                {itemSettings.category !== false && (
                   <td><select aria-label={`Category for row ${index + 1}`} value={item.category || "ALL"} onChange={(event) => updateItem(index, "category", event.target.value)}><option>ALL</option></select></td>
                 )}
-                {columns.code && <td />}
+                {columns.code && <td><input aria-label={`Item code for row ${index + 1}`} value={item.code || ""} onChange={(event) => updateItem(index, "code", event.target.value)} /></td>}
                 <td>
                   <input aria-label={`Item for row ${index + 1}`} list="purchase-items" value={item.item} onChange={(event) => updateItem(index, "item", event.target.value)} />
                   <datalist id="purchase-items">
@@ -314,13 +399,40 @@ export default function PurchasePage() {
                   </datalist>
                 </td>
                 {columns.hsn && <td><input aria-label={`HSN code for row ${index + 1}`} value={item.hsn || ""} onChange={(event) => updateItem(index, "hsn", event.target.value)} /></td>}
-                <td><input aria-label={`Expiry date for row ${index + 1}`} type="date" value={item.expiry || ""} onChange={(event) => updateItem(index, "expiry", event.target.value)} /></td>
+                {itemSettings.description === true && <td><input aria-label={`Description for row ${index + 1}`} value={item.description || ""} onChange={(event) => updateItem(index, "description", event.target.value)} /></td>}
+                {enabledItemColumns.map(([key, label]) => (
+                  <td key={key}>
+                    {key === "expiry" ? (
+                      <input aria-label={`${label} for row ${index + 1}`} type="text" value={item[key] || ""} placeholder={itemSettings.expiryFormat || "mm/yy"} onChange={(event) => updateItem(index, key, event.target.value)} />
+                    ) : key === "manufacturingDate" ? (
+                      <input aria-label={`${label} for row ${index + 1}`} type="text" value={item[key] || ""} placeholder={itemSettings.manufacturingDateFormat || "dd/mm/yy"} onChange={(event) => updateItem(index, key, event.target.value)} />
+                    ) : (
+                      <input aria-label={`${label} for row ${index + 1}`} value={item[key] || ""} onChange={(event) => updateItem(index, key, event.target.value)} />
+                    )}
+                  </td>
+                ))}
+                {enabledCustomFields.map((field) => (
+                  <td key={field.key}>
+                    <input
+                      aria-label={`${field.name} for row ${index + 1}`}
+                      value={item.customFields?.[field.key] || ""}
+                      onChange={(event) => updateItem(index, "customFields", {
+                        ...(item.customFields || {}),
+                        [field.key]: event.target.value,
+                      })}
+                    />
+                  </td>
+                ))}
+                <td className="purchase-size-cell"><input aria-label={`Size for row ${index + 1}`} type="text" value={item.size || ""} placeholder="e.g. 16*16" onChange={(event) => updateItem(index, "size", event.target.value)} /></td>
+                <td className="purchase-size-result-cell"><output>{calculateSizeExpression(item.size) || "—"}</output></td>
                 <td><input aria-label={`Quantity for row ${index + 1}`} type="number" value={item.qty} onChange={(event) => updateItem(index, "qty", event.target.value)} /></td>
                 <td><select aria-label={`Unit for row ${index + 1}`} value={item.unit || "NONE"} onChange={(event) => updateItem(index, "unit", event.target.value)}><option>NONE</option><option>Sqf</option><option>Kmt</option><option>Nos</option><option>Kg</option></select></td>
                 <td><input aria-label={`Price per unit for row ${index + 1}`} type="number" value={item.price} onChange={(event) => updateItem(index, "price", event.target.value)} /></td>
                 <td><select aria-label={`Tax for row ${index + 1}`} value={item.tax || ""} onChange={(event) => updateItem(index, "tax", event.target.value)}><option value="">Select</option><option value="0">0%</option><option value="5">5%</option><option value="12">12%</option><option value="18">18%</option><option value="28">28%</option></select></td>
                 <td><input aria-label={`Tax amount for row ${index + 1}`} value={displayAmount(itemTax(item))} readOnly /></td>
-                {columns.discount && <td><input aria-label={`Discount for row ${index + 1}`} /></td>}
+                {(itemSettings.discount === true || columns.discount) && (
+                  <td><input aria-label={`Discount for row ${index + 1}`} type="number" min="0" max="100" value={item.discount || ""} onChange={(event) => updateItem(index, "discount", event.target.value)} /></td>
+                )}
                 <td><input aria-label={`Amount for row ${index + 1}`} value={displayAmount(itemTotal(item))} readOnly /></td>
                 <td />
               </tr>
@@ -335,7 +447,7 @@ export default function PurchasePage() {
               <td />
               <td />
               <td>{displayAmount(taxTotal)}</td>
-              {columns.discount && <td />}
+              {(itemSettings.discount === true || columns.discount) && <td />}
               <td>{displayAmount(total)}</td>
               <td />
             </tr>

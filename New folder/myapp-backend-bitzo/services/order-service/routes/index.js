@@ -4,7 +4,7 @@ import { requireAuth } from "../middlewares/isAuthenticated.js";
 import { requireInternal } from "../middlewares/requireInternal.js";
 import { requireWorkspace } from "../middlewares/requireWorkspace.js";
 import { applyPayment, getInternalOrder, orderCrudConfig, summary } from "../controller/orderController.js";
-import { applyDocumentPayment, documentPartyLedger, documentRoutes, documentSummary } from "../controller/documentController.js";
+import { applyDocumentPayment, documentList, documentPartyLedger, documentRoutes, documentSummary } from "../controller/documentController.js";
 
 export function orderRoutes() {
   const router = express.Router();
@@ -13,6 +13,7 @@ export function orderRoutes() {
 
   internal.use(requireInternal);
   internal.get("/documents/summary", documentSummary);
+  internal.get("/documents/list", documentList);
   internal.get("/documents/party-ledger", documentPartyLedger);
   internal.post("/documents/:id/payment", applyDocumentPayment);
   internal.get("/summary", summary);

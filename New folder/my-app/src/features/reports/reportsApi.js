@@ -27,3 +27,8 @@ export function getGstSummary(params, signal) {
   const query = queryString(params);
   return apiRequest(`reports/gst-summary${query ? `?${query}` : ""}`, { signal });
 }
+
+export function getReportDetails(params, signal) {
+  const query = queryString(params);
+  return apiRequest(`reports/details${query ? `?${query}` : ""}`, { signal });
+}

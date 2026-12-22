@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { FileSpreadsheet, Filter, Printer, Search } from "lucide-react";
-import { getDashboardSummary, getGstSummary } from "./reportsApi";
+import { getDashboardSummary, getGstSummary, getReportDetails } from "./reportsApi";
 
 const reportGroups = [
   {
@@ -102,6 +102,14 @@ function localDateValue(date) {
   return localDate.toISOString().slice(0, 10);
 }
 
+function formatReportAmount(value) {
+  return new Intl.NumberFormat("en-IN", {
+    style: "currency",
+    currency: "INR",
+    maximumFractionDigits: 2,
+  }).format(Number(value) || 0);
+}
+
 function getPeriodRange(period, now = new Date()) {
   const year = now.getFullYear();
   const month = now.getMonth();
@@ -141,11 +149,18 @@ export default function ReportsPage() {
   });
   const [firm, setFirm] = useState("ALL FIRMS");
   const [showZero, setShowZero] = useState(false);
+  const [reportView, setReportView] = useState("Vyapar");
+  const [expandAllAccounts, setExpandAllAccounts] = useState(true);
   const [search, setSearch] = useState("");
   const [dashboard, setDashboard] = useState(null);
   const [gstSummary, setGstSummary] = useState(null);
+  const [reportDetails, setReportDetails] = useState(null);
   const [reportError, setReportError] = useState("");
   const isCashFlow = selectedReport === "Cash flow";
+  const isAllTransactions = selectedReport === "All Transactions";
+  const isProfitAndLoss = selectedReport === "Profit And Loss";
+  const isTrialBalance = selectedReport === "Trial Balance Report";
+  const isBalanceSheet = selectedReport === "Balance Sheet";
   const columns = isCashFlow ? cashFlowColumns : generalColumns;
 
   useEffect(() => {
@@ -153,10 +168,12 @@ export default function ReportsPage() {
     Promise.all([
       getDashboardSummary({ from: dateRange.start, to: dateRange.end }, controller.signal),
       getGstSummary({ from: dateRange.start, to: dateRange.end }, controller.signal),
+      getReportDetails({ from: dateRange.start, to: dateRange.end }, controller.signal),
     ])
-      .then(([summary, gst]) => {
+      .then(([summary, gst, details]) => {
         setDashboard(summary);
         setGstSummary(gst);
+        setReportDetails(details);
         setReportError("");
       })
       .catch((error) => {
@@ -192,7 +209,23 @@ export default function ReportsPage() {
   };
 
   const exportReport = () => {
-    const csv = `${columns.join(",")}\r\n`;
+    const rows = [];
+    if (isAllTransactions) {
+      rows.push(["DATE", "REF NO.", "PARTY NAME", "CATEGORY", "TYPE", "TOTAL", "RECEIVED", "BALANCE"]);
+      (reportDetails?.documents || []).forEach((document) => rows.push([
+        String(document.date || "").slice(0, 10),
+        document.number || "",
+        document.partyName || "",
+        document.category || "",
+        document.direction === "sale" ? "Sale" : "Purchase",
+        document.total || 0,
+        document.paid || 0,
+        document.balance || 0,
+      ]));
+    } else {
+      rows.push(columns);
+    }
+    const csv = rows.map((row) => row.map((value) => `"${String(value).replace(/"/g, '""')}"`).join(",")).join("\r\n");
     const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
     const link = document.createElement("a");
     link.href = url;
@@ -237,6 +270,20 @@ export default function ReportsPage() {
 
       <section className="reports-workspace" aria-label={`${selectedReport} report`}>
         {!isCashFlow && <h1 className="reports-selected-title">{selectedReport}</h1>}
+        {isProfitAndLoss && (
+          <div className="reports-profit-toolbar">
+            <span>View :</span>
+            {["Vyapar", "Accounting"].map((option) => (
+              <label key={option}>
+                <input type="radio" name="profit-view" checked={reportView === option} onChange={() => setReportView(option)} />
+                {option}
+              </label>
+            ))}
+            <button type="button" onClick={() => setExpandAllAccounts((expanded) => !expanded)}>
+              {expandAllAccounts ? "⌄ Collapse all accounts" : "› Expand all accounts"}
+            </button>
+          </div>
+        )}
         {reportError && <p role="alert">{reportError}</p>}
         {reportValue !== undefined && (
           <p className="reports-selected-title">
@@ -314,27 +361,112 @@ export default function ReportsPage() {
         </label>
 
         <div className="reports-table-scroll">
-          <table className="reports-table">
-            <thead>
-              <tr>
-                {columns.map((column) => (
-                  <th key={column}>
-                    <span>{column}</span>
-                    <Filter size={12} aria-hidden="true" />
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td colSpan={columns.length}>
-                  {reportValue === undefined
-                    ? "This report is not available from the backend yet."
-                    : "Summary loaded from the backend. Detailed transaction rows are not available in this report API."}
-                </td>
-              </tr>
-            </tbody>
-          </table>
+          {isAllTransactions ? (
+            <table className="reports-table reports-transactions-table">
+              <thead>
+                <tr>
+                  {["DATE", "REF NO.", "PARTY NAME", "CATEGORY", "TYPE", "TOTAL", "RECEIVED", "BALANCE", "PRINT / SHARE"].map((column) => (
+                    <th key={column}><span>{column}</span><Filter size={12} aria-hidden="true" /></th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {(reportDetails?.documents || [])
+                  .filter((document) => !search || JSON.stringify(document).toLowerCase().includes(search.toLowerCase()))
+                  .map((document) => (
+                    <tr key={document.id}>
+                      <td>{String(document.date || "").slice(0, 10)}</td>
+                      <td>{document.number || "—"}</td>
+                      <td>{document.partyName || "—"}</td>
+                      <td>{document.category || "—"}</td>
+                      <td>{document.direction === "sale" ? "Sale" : "Purchase"}</td>
+                      <td className="reports-number">{formatReportAmount(document.total)}</td>
+                      <td className="reports-number">{formatReportAmount(document.paid)}</td>
+                      <td className="reports-number">{formatReportAmount(document.balance)}</td>
+                      <td>—</td>
+                    </tr>
+                  ))}
+                {(!reportDetails?.documents || reportDetails.documents.length === 0) && (
+                  <tr><td className="reports-empty-row" colSpan="9">No transactions found for this period.</td></tr>
+                )}
+              </tbody>
+            </table>
+          ) : isProfitAndLoss && reportDetails ? (
+            <div className="reports-account-table reports-profit-loss">
+              <div className="reports-profit-heading"><span>Particulars</span><span>Amount</span></div>
+              <section>
+                <button type="button" className="reports-profit-group" onClick={() => setExpandAllAccounts((expanded) => !expanded)}>
+                  <span>{expandAllAccounts ? "⌄" : "›"} Incomes</span>
+                </button>
+                {expandAllAccounts && (
+                  <div className="reports-profit-children">
+                    <div><span>⌄ Sale Accounts</span><strong>{formatReportAmount(reportDetails.profitAndLoss.sales)}</strong></div>
+                    <div><span>⌄ Other Incomes (Direct)</span><strong>{formatReportAmount(0)}</strong></div>
+                    <div><span>⌄ Other Incomes (Indirect)</span><strong>{formatReportAmount(0)}</strong></div>
+                  </div>
+                )}
+              </section>
+              <section>
+                <button type="button" className="reports-profit-group" onClick={() => setExpandAllAccounts((expanded) => !expanded)}>
+                  <span>{expandAllAccounts ? "⌄" : "›"} Expenses</span>
+                </button>
+                {expandAllAccounts && (
+                  <div className="reports-profit-children">
+                    <div><span>⌄ Cost of Goods Sold</span><strong>{formatReportAmount(reportDetails.profitAndLoss.purchases)}</strong></div>
+                    <div className="reports-profit-nested"><span>• Purchase Accounts</span><strong>{formatReportAmount(reportDetails.profitAndLoss.purchases)}</strong></div>
+                    <div className="reports-profit-nested"><span>• Opening Stock</span><strong>{formatReportAmount(reportDetails.profitAndLoss.openingStock)}</strong></div>
+                    <div className="reports-profit-nested"><span>• Closing Stock</span><strong>{formatReportAmount(reportDetails.profitAndLoss.closingStock)}</strong></div>
+                    <div><span>⌄ Direct Expenses</span><strong>{formatReportAmount(reportDetails.profitAndLoss.directExpenses)}</strong></div>
+                    <div><span>⌄ Indirect Expenses</span><strong>{formatReportAmount(0)}</strong></div>
+                  </div>
+                )}
+              </section>
+              <div className="reports-account-row reports-account-total"><span>{reportDetails.profitAndLoss.netProfit >= 0 ? "Net Profit" : "Net Loss"}</span><strong>{formatReportAmount(Math.abs(reportDetails.profitAndLoss.netProfit))}</strong></div>
+            </div>
+          ) : isTrialBalance && reportDetails ? (
+            <div className="reports-account-table reports-trial-balance">
+              <div className="reports-account-heading"><span>ACCOUNT</span><div><span>CLOSING BALANCE</span><span>DEBIT</span><span>CREDIT</span></div></div>
+              {[
+                ["Sundry Debtors", reportDetails.trialBalance.sundryDebtors, "debit"],
+                ["Cash Accounts", reportDetails.trialBalance.cashInHand, "debit"],
+                ["Bank Accounts", 0, "debit"],
+                ["Sundry Creditors", reportDetails.trialBalance.sundryCreditors, "credit"],
+                ["Outward Duties & Taxes", reportDetails.trialBalance.taxPayable > 0 ? reportDetails.trialBalance.taxPayable : 0, "credit"],
+                ["Sale Accounts", reportDetails.trialBalance.sales, "credit"],
+                ["Purchase Accounts", reportDetails.trialBalance.purchases, "debit"],
+                ["Direct Expenses", reportDetails.trialBalance.directExpenses, "debit"],
+              ].map(([label, amount, side]) => (
+                <div className="reports-account-row" key={label}>
+                  <span>{label}</span>
+                  <div><strong>{formatReportAmount(amount)}</strong><strong>{side === "debit" ? formatReportAmount(amount) : "-"}</strong><strong>{side === "credit" ? formatReportAmount(amount) : "-"}</strong></div>
+                </div>
+              ))}
+              <div className="reports-account-row reports-account-total"><span>Total</span><div><strong>{formatReportAmount(reportDetails.trialBalance.debit ?? 0)}</strong><strong>{formatReportAmount(reportDetails.trialBalance.paymentsOut + reportDetails.trialBalance.purchases + reportDetails.trialBalance.directExpenses)}</strong><strong>{formatReportAmount(reportDetails.trialBalance.paymentsIn + reportDetails.trialBalance.sales)}</strong></div></div>
+            </div>
+          ) : isBalanceSheet && reportDetails ? (
+            <div className="reports-balance-sheet">
+              <section>
+                <h2>Equities &amp; Liabilities</h2>
+                <div className="reports-account-row"><span>Capital Account</span><strong>{formatReportAmount(reportDetails.balanceSheet.capital)}</strong></div>
+                <div className="reports-account-row"><span>Reserves &amp; Surplus</span><strong>{formatReportAmount(reportDetails.balanceSheet.reserves)}</strong></div>
+                <div className="reports-account-row"><span>Current Liabilities</span><strong>{formatReportAmount(reportDetails.balanceSheet.currentLiabilities)}</strong></div>
+                <div className="reports-account-row reports-account-total"><span>Total Equities &amp; Liabilities</span><strong>{formatReportAmount(reportDetails.balanceSheet.totalLiabilities)}</strong></div>
+              </section>
+              <section>
+                <h2>Assets</h2>
+                <div className="reports-account-row"><span>Fixed Assets</span><strong>{formatReportAmount(reportDetails.balanceSheet.fixedAssets)}</strong></div>
+                <div className="reports-account-row"><span>Current Assets</span><strong>{formatReportAmount(reportDetails.balanceSheet.currentAssets)}</strong></div>
+                <div className="reports-account-row"><span>Sundry Debtors</span><strong>{formatReportAmount(reportDetails.balanceSheet.sundryDebtors)}</strong></div>
+                <div className="reports-account-row"><span>Cash &amp; Bank Accounts</span><strong>{formatReportAmount(reportDetails.balanceSheet.cashInHand)}</strong></div>
+                <div className="reports-account-row reports-account-total"><span>Total Assets</span><strong>{formatReportAmount(reportDetails.balanceSheet.totalAssets)}</strong></div>
+              </section>
+            </div>
+          ) : (
+            <table className="reports-table">
+              <thead><tr>{columns.map((column) => <th key={column}><span>{column}</span><Filter size={12} aria-hidden="true" /></th>)}</tr></thead>
+              <tbody><tr><td colSpan={columns.length}>{reportValue === undefined ? "This report is not available yet." : "Summary loaded from the backend."}</td></tr></tbody>
+            </table>
+          )}
         </div>
 
         {isCashFlow && (
