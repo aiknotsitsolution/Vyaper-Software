@@ -111,6 +111,11 @@ function formatCurrency(value, showPaise = false) {
   }).format(Number(value) || 0);
 }
 
+function calculateBalance(total, received) {
+  const difference = Number(total) - Number(received);
+  return Math.max(0, Math.round((difference + Number.EPSILON) * 100) / 100);
+}
+
 function formatEstimateStatus(status) {
   if (!status || ["draft", "open", "confirmed"].includes(status)) return "Open";
   if (status === "cancelled") return "Cancelled";
@@ -498,7 +503,7 @@ function InvoicePreviewModal({
                   <span>{amountInWords(invoiceTotal)}</span>
                 </strong>
                 {!isQuotation && <div><span>Received</span><strong>{formatCurrency(received, true)}</strong></div>}
-                {!isQuotation && <div><span>Balance</span><strong>{formatCurrency(Number(invoice.balance ?? invoiceTotal - received), true)}</strong></div>}
+                {!isQuotation && <div><span>Balance</span><strong>{formatCurrency(calculateBalance(invoiceTotal, received), true)}</strong></div>}
               </section>
             </div>
             {invoice.terms && <section className="invoice-preview-terms"><strong>{invoice.termsTitle || "Terms & Conditions"}:</strong><p>{invoice.terms}</p></section>}
@@ -635,13 +640,17 @@ export default function SalesPage({ kind = "sale" }) {
   );
   const loadInvoices = useCallback(async (signal) => {
     const result = await listSalesDocuments(documentType, { limit: 200 }, signal);
-    return result.data.map((document) => ({
-      ...document,
-      customer: document.partyName || "",
-      received: Number(document.paid) || 0,
-      date: String(document.date || "").slice(0, 10),
-      firm: "",
-    }));
+    return result.data.map((document) => {
+      const received = Number(document.paid ?? document.received) || 0;
+      return {
+        ...document,
+        customer: document.partyName || "",
+        received,
+        balance: calculateBalance(document.total, received),
+        date: String(document.date || "").slice(0, 10),
+        firm: "",
+      };
+    });
   }, [documentType]);
 
   useEffect(() => {
@@ -795,7 +804,7 @@ export default function SalesPage({ kind = "sale" }) {
   const estimateFilterRangeMax = useMemo(() => {
     const largestValue = invoices.reduce((largest, invoice) => {
       const amount = Number(invoice.total) || 0;
-      const balance = Number(invoice.balance ?? amount - Number(invoice.received)) || 0;
+      const balance = calculateBalance(amount, invoice.received);
       return Math.max(largest, amount, balance);
     }, 0);
     return Math.max(5_000_000, Math.ceil(largestValue / 1_000_000) * 1_000_000);
@@ -826,7 +835,7 @@ export default function SalesPage({ kind = "sale" }) {
       const searchableText = `${invoice.number} ${invoice.customer} ${invoice.paymentMode || ""}`.toLowerCase();
       const matchesSearch = searchTerms.every((term) => searchableText.includes(term));
       const amount = Number(invoice.total) || 0;
-      const balance = Number(invoice.balance ?? amount - Number(invoice.received)) || 0;
+      const balance = calculateBalance(amount, invoice.received);
       const status = getEstimateStatusFilterValue(invoice.status);
       const matchesEstimateFilters = !isEstimate || (
         amount >= estimateFilters.amount.min &&
@@ -848,8 +857,9 @@ export default function SalesPage({ kind = "sale" }) {
     (result, invoice) => invoice.status === "cancelled" ? result : ({
       amount: result.amount + (Number(invoice.total) || 0),
       received: result.received + (Number(invoice.received) || 0),
+      balance: result.balance + calculateBalance(invoice.total, invoice.received),
     }),
-    { amount: 0, received: 0 },
+    { amount: 0, received: 0, balance: 0 },
   );
 
   const openInvoiceEditor = (invoice, duplicate = false) => {
@@ -892,7 +902,7 @@ export default function SalesPage({ kind = "sale" }) {
     }
     if (action === "receive") {
       setReceivePaymentInvoice(invoice);
-      setPaymentAmount(String(Math.max(0, Number(invoice.balance ?? invoice.total - invoice.received))));
+      setPaymentAmount(String(calculateBalance(invoice.total, invoice.received)));
       setPaymentType("Cash");
       setPaymentError("");
       setPaymentDate(asDateInputValue(new Date()));
@@ -1011,7 +1021,7 @@ export default function SalesPage({ kind = "sale" }) {
   const savePayment = async (event) => {
     event.preventDefault();
     const amount = Number(paymentAmount);
-    const balance = Number(receivePaymentInvoice?.balance ?? receivePaymentInvoice?.total - receivePaymentInvoice?.received);
+    const balance = calculateBalance(receivePaymentInvoice?.total, receivePaymentInvoice?.received);
     if (!receivePaymentInvoice?.partyId) {
       setPaymentError("This invoice does not have a linked customer.");
       return;
@@ -1079,7 +1089,7 @@ export default function SalesPage({ kind = "sale" }) {
     }
   };
   const paymentBalanceDue = Number(
-    receivePaymentInvoice?.balance ?? receivePaymentInvoice?.total - receivePaymentInvoice?.received,
+    calculateBalance(receivePaymentInvoice?.total, receivePaymentInvoice?.received),
   );
   const remainingPaymentBalance = Math.max(0, paymentBalanceDue - (Number(paymentAmount) || 0));
   const paymentShareMessage = `Payment-In for Sale Invoice #${receivePaymentInvoice?.number}\nParty: ${receivePaymentInvoice?.partyName || "Customer"}\nDate: ${paymentDate}\nReceived: ${formatCurrency(paymentAmount)}`;
@@ -1197,7 +1207,7 @@ export default function SalesPage({ kind = "sale" }) {
             <p>
               Received: <b>{formatCurrency(totals.received)}</b>
               <span aria-hidden="true"> | </span>
-              Balance: <b>{formatCurrency(totals.amount - totals.received)}</b>
+              Balance: <b>{formatCurrency(totals.balance)}</b>
             </p>
           )}
         </div>
@@ -1377,9 +1387,9 @@ export default function SalesPage({ kind = "sale" }) {
                         </td>
                         <td
                           className="sales-estimate-amount-cell"
-                          title={formatCurrency(invoice.balance ?? Number(invoice.total) - invoice.received, true)}
+                          title={formatCurrency(calculateBalance(invoice.total, invoice.received), true)}
                         >
-                          {formatCurrency(invoice.balance ?? Number(invoice.total) - invoice.received, true)}
+                          {formatCurrency(calculateBalance(invoice.total, invoice.received), true)}
                         </td>
                         <td className="sales-estimate-status-cell">
                           <span className={`sales-estimate-status${invoice.status === "cancelled" ? " is-cancelled" : invoice.status === "converted" ? " is-converted" : ""}`}>
@@ -1397,7 +1407,7 @@ export default function SalesPage({ kind = "sale" }) {
                         <td>{invoice.status === "cancelled" ? "Cancelled" : "Sale"}</td>
                         <td>{invoice.paymentMode || "Credit"}</td>
                         <td>{formatCurrency(invoice.total)}</td>
-                        <td>{formatCurrency(invoice.balance ?? Number(invoice.total) - invoice.received)}</td>
+                        <td>{formatCurrency(calculateBalance(invoice.total, invoice.received))}</td>
                       </>
                     )}
                     <td className={`sales-row-menu-cell${isEstimate ? " sales-row-menu-cell-estimate" : ""}`}>
@@ -1445,7 +1455,7 @@ export default function SalesPage({ kind = "sale" }) {
               <>
                 <button type="button" role="menuitem" disabled={["converted", "cancelled"].includes(invoice.status)} onClick={() => runInvoiceAction("edit", invoice)}>View/Edit</button>
                 {!isQuotation && <button type="button" role="menuitem" disabled={invoice.status === "cancelled"} onClick={() => runInvoiceAction("e-invoice", invoice)}>Generate e-Invoice</button>}
-                {!isQuotation && <button type="button" role="menuitem" disabled={invoice.status === "cancelled" || Number(invoice.balance ?? invoice.total - invoice.received) <= 0} onClick={() => runInvoiceAction("receive", invoice)}>Receive Payment</button>}
+                {!isQuotation && <button type="button" role="menuitem" disabled={invoice.status === "cancelled" || calculateBalance(invoice.total, invoice.received) <= 0} onClick={() => runInvoiceAction("receive", invoice)}>Receive Payment</button>}
                 {!isQuotation && <button type="button" role="menuitem" disabled={["converted", "cancelled"].includes(invoice.status)} onClick={() => runInvoiceAction("return", invoice)}>{invoice.status === "converted" ? "Already Returned" : "Convert to Return"}</button>}
                 {!isQuotation && <button type="button" role="menuitem" disabled={invoice.status === "cancelled"} onClick={() => runInvoiceAction("delivery-challan", invoice)}>Preview Delivery Challan</button>}
                 {!isQuotation && <button type="button" role="menuitem" disabled={["converted", "cancelled"].includes(invoice.status)} onClick={() => runInvoiceAction("cancel", invoice)}>{invoice.status === "cancelled" ? "Cancelled" : "Cancel Invoice"}</button>}
@@ -1856,7 +1866,7 @@ function SaleEntryForm({
   const received = isQuotation ? 0 : receivedAmount === null
     ? paymentMode === "Cash" ? roundedTotal : 0
     : Number(receivedAmount) || 0;
-  const balance = Math.max(0, roundedTotal - received);
+  const balance = calculateBalance(roundedTotal, received);
   const shareTitle = isProforma ? "Proforma Invoice" : isEstimate ? "Estimate" : "Sale Invoice";
   const shareMessage = `${shareTitle} #${invoiceNumber}\nParty: ${customer.trim() || "Not selected"}\nTotal: ${formatCurrency(roundedTotal)}`;
   const visibleColumns = invoiceColumnOptions.filter(([key]) => columnSettings[key]);
@@ -2116,9 +2126,10 @@ function SaleEntryForm({
           })),
           total: savedDocument.total ?? roundedTotal,
           paid: paymentRecorded ? received : Number(savedDocument.paid) || 0,
-          balance: paymentRecorded
-            ? Math.max(0, Number(savedDocument.total ?? roundedTotal) - received)
-            : savedDocument.balance ?? Number(savedDocument.total ?? roundedTotal),
+          balance: calculateBalance(
+            savedDocument.total ?? roundedTotal,
+            paymentRecorded ? received : Number(savedDocument.paid) || 0,
+          ),
           terms: savedDocument.terms ?? terms,
           termsTitle: savedDocument.termsTitle ?? termsTitle,
         });
