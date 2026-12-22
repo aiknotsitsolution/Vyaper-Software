@@ -9851,6 +9851,30 @@ button {
   text-transform: uppercase;
 }
 
+.sale-proforma-table thead tr:first-child th {
+  height: 24px;
+}
+
+.sale-proforma-table thead tr:first-child th[rowspan="2"] {
+  height: 46px;
+  vertical-align: middle;
+}
+
+.sale-proforma-table thead tr:first-child th[colspan="2"],
+.sale-proforma-table thead tr:nth-child(2) th {
+  text-align: center;
+}
+
+.sale-proforma-table thead tr:nth-child(2) th {
+  height: 22px;
+}
+
+.sale-proforma-table .sale-proforma-tax-amount,
+.sale-proforma-table .sale-proforma-total-amount {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
 .sale-entry-table th small {
   display: block;
   margin-top: 2px;
@@ -10241,6 +10265,40 @@ button {
   font-size: 12px;
 }
 
+.sale-table-settings-more {
+  display: flex;
+  width: 100%;
+  min-height: 36px;
+  align-items: center;
+  gap: 8px;
+  border: 0;
+  border-top: 1px solid #e6ebf0;
+  margin-top: 7px;
+  background: #fff;
+  padding: 7px 2px 0;
+  color: #0876e8;
+  font: inherit;
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.sale-table-settings-more:hover {
+  color: #075fb8;
+}
+
+.sale-item-settings-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1500;
+  background: #fff;
+}
+
+.sale-item-settings-overlay > .settings-screen {
+  width: 100%;
+  height: 100%;
+}
+
 .sale-table-settings-menu label {
   display: flex;
   min-height: 30px;
@@ -10361,6 +10419,222 @@ button {
 
 .sale-terms-editor textarea {
   width: 100%;
+}
+
+.sale-proforma-terms-editor {
+  gap: 10px;
+  border: 1px solid #dfe3e8;
+  border-radius: 5px;
+  background: #fff;
+  padding: 12px;
+}
+
+.sale-proforma-terms-editor h3 {
+  margin: 0;
+  color: #333b48;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.sale-terms-picker {
+  position: relative;
+}
+
+.sale-terms-picker-trigger {
+  display: flex;
+  width: 100%;
+  min-height: 34px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  border: 1px solid #d6dbe0;
+  border-radius: 4px;
+  background: #fff;
+  padding: 0 8px;
+  color: #45546a;
+  font: inherit;
+  text-align: left;
+}
+
+.sale-terms-picker-menu {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 3px);
+  right: 0;
+  left: 0;
+  display: grid;
+  max-height: 220px;
+  overflow-y: auto;
+  border: 1px solid #d6dbe0;
+  border-radius: 4px;
+  background: #fff;
+  box-shadow: 0 4px 12px rgb(34 45 60 / 14%);
+}
+
+.sale-terms-picker-menu button {
+  display: flex;
+  min-height: 34px;
+  align-items: center;
+  gap: 8px;
+  border: 0;
+  background: #fff;
+  padding: 6px 10px;
+  color: #45546a;
+  font: inherit;
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.sale-terms-picker-menu button:hover,
+.sale-terms-picker-menu button[aria-selected="true"] {
+  background: #f2f6fb;
+}
+
+.sale-terms-save-status {
+  margin: 0;
+  color: #75839a;
+  font-size: 11px;
+}
+
+.sale-terms-modal-backdrop {
+  position: fixed;
+  z-index: 1200;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgb(25 31 40 / 48%);
+  padding: 20px;
+}
+
+.sale-terms-modal {
+  display: grid;
+  width: min(100%, 560px);
+  max-height: min(90vh, 760px);
+  gap: 16px;
+  overflow-y: auto;
+  border-radius: 8px;
+  background: #fff;
+  padding: 20px;
+  box-shadow: 0 16px 48px rgb(0 0 0 / 24%);
+}
+
+.sale-terms-modal > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.sale-terms-modal h2 {
+  margin: 0;
+  color: #303846;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.sale-terms-modal > header button {
+  display: grid;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+  border: 0;
+  background: transparent;
+  color: #6b7788;
+  cursor: pointer;
+}
+
+.sale-terms-modal > label {
+  display: grid;
+  gap: 6px;
+  color: #4c5869;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.sale-terms-modal input:not([type="checkbox"]),
+.sale-terms-modal textarea {
+  width: 100%;
+  border: 1px solid #d5dbe3;
+  border-radius: 4px;
+  background: #fff;
+  padding: 9px 10px;
+  color: #344054;
+  font: inherit;
+  font-size: 13px;
+}
+
+.sale-terms-modal textarea {
+  min-height: 100px;
+  resize: vertical;
+}
+
+.sale-terms-modal fieldset {
+  min-width: 0;
+  margin: 0;
+  border: 1px solid #e0e4ea;
+  border-radius: 5px;
+  padding: 10px 12px 12px;
+}
+
+.sale-terms-modal legend {
+  padding: 0 4px;
+  color: #4c5869;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.sale-terms-applications {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 16px;
+}
+
+.sale-terms-applications label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #475467;
+  font-size: 12px;
+}
+
+.sale-terms-applications input {
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  accent-color: #1687f5;
+}
+
+.sale-terms-modal-error {
+  margin: 0;
+  color: #c62828;
+  font-size: 12px;
+}
+
+.sale-terms-modal > footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  border-top: 1px solid #edf0f3;
+  padding-top: 14px;
+}
+
+.sale-terms-modal > footer button {
+  min-height: 36px;
+  border: 1px solid #d5dbe3;
+  border-radius: 4px;
+  background: #fff;
+  padding: 0 14px;
+  color: #475467;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.sale-terms-modal > footer button[type="submit"] {
+  border-color: #1687f5;
+  background: #1687f5;
+  color: #fff;
 }
 
 .sale-entry-attachments {

@@ -8,6 +8,8 @@ import { createUnit, listItems, listUnits } from "@/features/items/itemsApi";
 import { createFinanceRecord, listFinanceRecords } from "@/features/finance/financeApi";
 import { getBusinesses } from "@/features/businesses/businessApi";
 import { getActiveBusinessId } from "@/features/businesses/businessStorage";
+import SettingsPage from "@/features/settings/SettingsPage";
+import useBusinessSettings from "@/features/settings/useBusinessSettings";
 import {
   cancelSalesDocument, convertSalesDocument, createSalesDocument, deleteSalesDocument, listSalesDocuments, updateSalesDocument,
 } from "./salesApi";
@@ -63,6 +65,16 @@ const invoiceColumnOptions = [
   ["code", "Item Code"],
   ["hsn", "HSN/SAC Code"],
   ["description", "Description"],
+];
+
+const termsApplicationOptions = [
+  ["sale-invoice", "Sale Invoice"],
+  ["sales-order", "Sale Order"],
+  ["delivery-challan", "Delivery Challan"],
+  ["estimate-quotation", "Estimation/Quotation"],
+  ["purchase-bill", "Purchase Bill"],
+  ["purchase-order", "Purchase Order"],
+  ["proforma-invoice", "Proforma Invoice"],
 ];
 
 const defaultInvoiceUnits = [
@@ -1607,6 +1619,11 @@ export function AddSalePage({ kind = "sale" }) {
   const isEstimate = kind === "estimate";
   const isQuotation = isProforma || isEstimate;
   const documentType = kind === "proforma" ? "proforma-invoice" : kind === "estimate" ? "estimate-quotation" : "sale-invoice";
+  const { settings: termsSettings, updateSetting: updateTermsSetting, saveMessage: termsSaveMessage } = useBusinessSettings(
+    "terms",
+    { customTerms: [] },
+  );
+  const customTerms = Array.isArray(termsSettings.customTerms) ? termsSettings.customTerms : [];
   const [paymentMode, setPaymentMode] = useState(sourceDocument?.paymentMode || "Cash");
   const [customer, setCustomer] = useState(sourceDocument?.partyName || "");
   const [partyId, setPartyId] = useState(sourceDocument?.partyId || "");
@@ -1632,8 +1649,14 @@ export function AddSalePage({ kind = "sale" }) {
   const [terms, setTerms] = useState(sourceDocument?.terms || "Thanks for doing business with us!");
   const [termsOpen, setTermsOpen] = useState(true);
   const [termsTitle, setTermsTitle] = useState(sourceDocument?.termsTitle || (isProforma ? "Proforma Invoice" : isEstimate ? "Estimate Quotation" : "Sale Invoice"));
+  const [termsMenuOpen, setTermsMenuOpen] = useState(false);
+  const [termsModalOpen, setTermsModalOpen] = useState(false);
+  const [termsDraft, setTermsDraft] = useState({ title: "", content: "" });
+  const [termsApplyTo, setTermsApplyTo] = useState([]);
+  const [termsModalError, setTermsModalError] = useState("");
   const [columnSettings, setColumnSettings] = useState({ category: false, code: false, hsn: false, description: false });
   const [tableSettingsOpen, setTableSettingsOpen] = useState(false);
+  const [itemSettingsOpen, setItemSettingsOpen] = useState(false);
   const [unitDropdownIndex, setUnitDropdownIndex] = useState(null);
   const [unitDropdownPosition, setUnitDropdownPosition] = useState(null);
   const [unitSearch, setUnitSearch] = useState("");
@@ -1712,10 +1735,14 @@ export function AddSalePage({ kind = "sale" }) {
   }, []);
 
   const sizeResults = rows.map((row) => calculateSizeExpression(row.size));
-  const rowTotals = rows.map((row) => {
+  const rowTaxTotals = rows.map((row) => {
     const subtotal = (Number(row.qty) || 0) * (Number(row.price) || 0);
-    return subtotal + subtotal * ((Number(row.tax) || 0) / 100);
+    return subtotal * ((Number(row.tax) || 0) / 100);
   });
+  const rowTotals = rows.map((row, index) =>
+    (Number(row.qty) || 0) * (Number(row.price) || 0) + rowTaxTotals[index],
+  );
+  const taxTotal = rowTaxTotals.reduce((sum, amount) => sum + amount, 0);
   const total = rowTotals.reduce((sum, amount) => sum + amount, 0);
   const roundedTotal = roundOff ? Math.round(total) : total;
   const nextNumber = documents.reduce(
@@ -1774,6 +1801,49 @@ export function AddSalePage({ kind = "sale" }) {
     setRows((current) => current.map((row, rowIndex) =>
       rowIndex === index ? { ...row, [key]: value } : row,
     ));
+  };
+
+  const chooseTerms = (title) => {
+    setTermsTitle(title);
+    if (title === "None") {
+      setTerms("");
+    } else if (title === "Proforma Invoice" && !terms.trim()) {
+      setTerms("Thanks for doing business with us!");
+    } else {
+      const savedTerm = customTerms.find((entry) => entry.title === title);
+      if (savedTerm) setTerms(savedTerm.content || "");
+    }
+    setTermsMenuOpen(false);
+  };
+
+  const openTermsModal = () => {
+    setTermsDraft({ title: "", content: "" });
+    setTermsApplyTo([documentType]);
+    setTermsModalError("");
+    setTermsMenuOpen(false);
+    setTermsModalOpen(true);
+  };
+
+  const saveCustomTerms = (event) => {
+    event.preventDefault();
+    const title = termsDraft.title.trim();
+    const content = termsDraft.content.trim();
+    if (!title || !content) {
+      setTermsModalError("Enter a title and terms before saving.");
+      return;
+    }
+    if (termsApplyTo.length === 0) {
+      setTermsModalError("Select at least one document type.");
+      return;
+    }
+    const savedTerm = { title, content, appliesTo: termsApplyTo };
+    const nextTerms = [...customTerms.filter((entry) => entry.title !== title), savedTerm];
+    updateTermsSetting("customTerms", nextTerms);
+    if (termsApplyTo.includes(documentType)) {
+      setTermsTitle(title);
+      setTerms(content);
+    }
+    setTermsModalOpen(false);
   };
 
   const saveNewUnit = async (event) => {
@@ -1991,6 +2061,40 @@ export function AddSalePage({ kind = "sale" }) {
       notify("Preview preferences could not be saved", preferenceError.message);
     }
   };
+  const renderTableSettings = () => (
+    <div className="sale-table-settings">
+      <button type="button" aria-label="More item settings" aria-expanded={tableSettingsOpen} onClick={() => setTableSettingsOpen((open) => !open)}>
+        <Settings size={17} />
+      </button>
+      {tableSettingsOpen && (
+        <div className="sale-table-settings-menu" role="group" aria-label="Invoice item columns">
+          {invoiceColumnOptions.map(([key, label]) => (
+            <label key={key}>
+              <input
+                type="checkbox"
+                checked={columnSettings[key]}
+                onChange={(event) => setColumnSettings((current) => ({ ...current, [key]: event.target.checked }))}
+              />
+              {label}
+            </label>
+          ))}
+          <button
+            type="button"
+            className="sale-table-settings-more"
+            onClick={() => {
+              setTableSettingsOpen(false);
+              setItemSettingsOpen(true);
+            }}
+          >
+            <Settings size={16} /> More Settings
+          </button>
+        </div>
+      )}
+      <button type="button" aria-label="Add item row" onClick={() => setRows((current) => [...current, createInvoiceRows()[0]])}>
+        <Plus size={19} />
+      </button>
+    </div>
+  );
   return (
     <section className="sale-entry-page">
       <header className="sale-entry-tabs">
@@ -2052,8 +2156,8 @@ export function AddSalePage({ kind = "sale" }) {
                   setPartyId("");
                   setPartyMenuOpen(true);
                 }}
-                placeholder={isQuotation ? "Party *" : "Search by Name/Phone *"}
-                aria-label={isQuotation ? "Party" : "Customer name or phone"}
+                placeholder={isEstimate ? "Party *" : "Search by Name/Phone *"}
+                aria-label={isEstimate ? "Party" : "Customer name or phone"}
                 aria-expanded={partyMenuOpen}
                 aria-controls="sale-party-options"
               />
@@ -2144,48 +2248,52 @@ export function AddSalePage({ kind = "sale" }) {
       </div>
 
       <div className="sale-entry-table-scroll">
-        <table className="sale-entry-table">
+        <table className={`sale-entry-table${isProforma ? " sale-proforma-table" : ""}`}>
           <thead>
-            <tr>
-              <th className="sale-row-number">#</th>
-              {columnSettings.category && <th>Category</th>}
-              {columnSettings.code && <th>Item Code</th>}
-              <th className="sale-item-heading">Item</th>
-              {columnSettings.hsn && <th>HSN/SAC Code</th>}
-              {columnSettings.description && <th>Description</th>}
-              <th className="sale-size-heading">Size</th>
-              <th className="sale-size-result-heading">Calculated Size</th>
-              <th>Qty</th>
-              <th>Unit</th>
-              <th>Price/Unit<small>Without Tax</small></th>
-              <th>Tax<small>%</small></th>
-              <th>Amount</th>
-              <th className="sale-row-actions">
-                <div className="sale-table-settings">
-                  <button type="button" aria-label="More item settings" aria-expanded={tableSettingsOpen} onClick={() => setTableSettingsOpen((open) => !open)}>
-                    <Settings size={17} />
-                  </button>
-                  {tableSettingsOpen && (
-                    <div className="sale-table-settings-menu" role="group" aria-label="Invoice item columns">
-                      <strong>More Settings</strong>
-                      {invoiceColumnOptions.map(([key, label]) => (
-                        <label key={key}>
-                          <input
-                            type="checkbox"
-                            checked={columnSettings[key]}
-                            onChange={(event) => setColumnSettings((current) => ({ ...current, [key]: event.target.checked }))}
-                          />
-                          {label}
-                        </label>
-                      ))}
-                    </div>
-                  )}
-                  <button type="button" aria-label="Add item row" onClick={() => setRows((current) => [...current, createInvoiceRows()[0]])}>
-                    <Plus size={19} />
-                  </button>
-                </div>
-              </th>
-            </tr>
+            {isProforma ? (
+              <>
+                <tr>
+                  <th className="sale-row-number" rowSpan="2">#</th>
+                  {columnSettings.category && <th rowSpan="2">Category</th>}
+                  {columnSettings.code && <th rowSpan="2">Item Code</th>}
+                  <th className="sale-item-heading" rowSpan="2">Item</th>
+                  {columnSettings.hsn && <th rowSpan="2">HSN/SAC Code</th>}
+                  {columnSettings.description && <th rowSpan="2">Description</th>}
+                  <th className="sale-size-heading" rowSpan="2">Size</th>
+                  <th rowSpan="2">Qty</th>
+                  <th rowSpan="2">Unit</th>
+                  <th rowSpan="2">Price/Unit<small>Without Tax</small></th>
+                  <th colSpan="2">Tax</th>
+                  <th rowSpan="2">Amount</th>
+                  <th className="sale-row-actions" rowSpan="2">
+                    {renderTableSettings()}
+                  </th>
+                </tr>
+                <tr>
+                  <th>%</th>
+                  <th>Amount</th>
+                </tr>
+              </>
+            ) : (
+              <tr>
+                <th className="sale-row-number">#</th>
+                {columnSettings.category && <th>Category</th>}
+                {columnSettings.code && <th>Item Code</th>}
+                <th className="sale-item-heading">Item</th>
+                {columnSettings.hsn && <th>HSN/SAC Code</th>}
+                {columnSettings.description && <th>Description</th>}
+                <th className="sale-size-heading">Size</th>
+                <th className="sale-size-result-heading">Calculated Size</th>
+                <th>Qty</th>
+                <th>Unit</th>
+                <th>Price/Unit<small>Without Tax</small></th>
+                <th>Tax<small>%</small></th>
+                <th>Amount</th>
+                <th className="sale-row-actions">
+                  {renderTableSettings()}
+                </th>
+              </tr>
+            )}
           </thead>
           <tbody>
             {rows.map((row, index) => (
@@ -2219,9 +2327,11 @@ export function AddSalePage({ kind = "sale" }) {
                     aria-label={`Size calculation for row ${index + 1}`}
                   />
                 </td>
-                <td className="sale-size-result-cell">
-                  <output>{sizeResults[index] || "—"}</output>
-                </td>
+                {!isProforma && (
+                  <td className="sale-size-result-cell">
+                    <output>{sizeResults[index] || "—"}</output>
+                  </td>
+                )}
                 <td><input type="number" min="0" value={row.qty} onChange={(event) => updateRow(index, "qty", event.target.value)} aria-label={`Quantity for row ${index + 1}`} /></td>
                 <td>
                   <div
@@ -2248,7 +2358,8 @@ export function AddSalePage({ kind = "sale" }) {
                     <option value="0">Select</option><option value="5">5%</option><option value="12">12%</option><option value="18">18%</option><option value="28">28%</option>
                   </select>
                 </td>
-                <td>{formatCurrency(rowTotals[index])}</td>
+                {isProforma && <td className="sale-proforma-tax-amount">{formatCurrency(rowTaxTotals[index])}</td>}
+                <td className={isProforma ? "sale-proforma-total-amount" : undefined}>{formatCurrency(rowTotals[index])}</td>
                 <td>
                   {rows.length > 1 && (
                     <button
@@ -2264,12 +2375,13 @@ export function AddSalePage({ kind = "sale" }) {
               </tr>
             ))}
             <tr className="sale-entry-total-row">
-              <td colSpan={4 + visibleColumns.length}>
+              <td colSpan={(isProforma ? 3 : 4) + visibleColumns.length}>
                 <button type="button" onClick={() => setRows((current) => [...current, createInvoiceRows()[0]])}>ADD ROW</button>
               </td>
               <td>{rows.reduce((sum, row) => sum + (Number(row.qty) || 0), 0)}</td>
               <td colSpan="3">TOTAL</td>
-              <td>{formatCurrency(total)}</td>
+              {isProforma && <td className="sale-proforma-tax-amount">{formatCurrency(taxTotal)}</td>}
+              <td className={isProforma ? "sale-proforma-total-amount" : undefined}>{formatCurrency(total)}</td>
               <td />
             </tr>
           </tbody>
@@ -2278,20 +2390,60 @@ export function AddSalePage({ kind = "sale" }) {
 
       <div className="sale-entry-summary">
         <div className="sale-entry-extra-actions">
-          <button type="button" className="sale-extra-button" onClick={() => setTermsOpen((open) => !open)}>
-            <List size={17} /> {termsOpen ? "HIDE TERMS & CONDITIONS" : "ADD TERMS & CONDITIONS"}
-          </button>
+          {!isProforma && (
+            <button type="button" className="sale-extra-button" onClick={() => setTermsOpen((open) => !open)}>
+              <List size={17} /> {termsOpen ? "HIDE TERMS & CONDITIONS" : "ADD TERMS & CONDITIONS"}
+            </button>
+          )}
           {termsOpen && (
-            <div className="sale-terms-editor">
+            <div className={`sale-terms-editor${isProforma ? " sale-proforma-terms-editor" : ""}`}>
+              {isProforma && <h3>Terms &amp; Conditions</h3>}
               <label>
                 <span>Title</span>
-                <select value={termsTitle} onChange={(event) => setTermsTitle(event.target.value)} aria-label="Terms title">
-                  {isEstimate && <><option>Estimate Quotation</option><option>Estimate/Quotation</option></>}
-                  {isProforma && <option>Proforma Invoice</option>}
-                  <option>Sale Invoice</option><option>Terms &amp; Conditions</option><option>Custom</option>
-                </select>
+                {isProforma ? (
+                  <div className="sale-terms-picker">
+                    <button
+                      type="button"
+                      className="sale-terms-picker-trigger"
+                      aria-label="Terms title"
+                      aria-expanded={termsMenuOpen}
+                      aria-haspopup="listbox"
+                      onClick={() => setTermsMenuOpen((open) => !open)}
+                    >
+                      <span>{termsTitle}</span><ChevronDown size={16} />
+                    </button>
+                    {termsMenuOpen && (
+                      <div className="sale-terms-picker-menu" role="listbox" aria-label="Terms options">
+                        <button type="button" role="option" onClick={openTermsModal}>
+                          <Plus size={15} /> Add Terms &amp; Condition
+                        </button>
+                        <button type="button" role="option" aria-selected={termsTitle === "Proforma Invoice"} onClick={() => chooseTerms("Proforma Invoice")}>
+                          Proforma Invoice
+                        </button>
+                        {customTerms
+                          .filter((entry) => Array.isArray(entry.appliesTo) && entry.appliesTo.includes(documentType))
+                          .map((entry) => (
+                            <button key={entry.title} type="button" role="option" aria-selected={termsTitle === entry.title} onClick={() => chooseTerms(entry.title)}>
+                              {entry.title}
+                            </button>
+                          ))}
+                        <button type="button" role="option" aria-selected={termsTitle === "None"} onClick={() => chooseTerms("None")}>
+                          None
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  <select value={termsTitle} onChange={(event) => setTermsTitle(event.target.value)} aria-label="Terms title">
+                    {isEstimate && <><option>Estimate Quotation</option><option>Estimate/Quotation</option></>}
+                    <option>Sale Invoice</option><option>Terms &amp; Conditions</option><option>Custom</option>
+                  </select>
+                )}
               </label>
-              <textarea value={terms} onChange={(event) => setTerms(event.target.value)} placeholder="Enter terms and conditions" aria-label="Terms and conditions" />
+              {termsTitle !== "None" && (
+                <textarea value={terms} onChange={(event) => setTerms(event.target.value)} placeholder="Enter terms and conditions" aria-label="Terms and conditions" />
+              )}
+              {isProforma && termsSaveMessage && <p className="sale-terms-save-status" role="status">{termsSaveMessage}</p>}
             </div>
           )}
         </div>
@@ -2344,7 +2496,7 @@ export function AddSalePage({ kind = "sale" }) {
       <footer className="sale-entry-footer">
         <span />
         <div className="sale-entry-footer-actions">
-          <button type="button" className="sale-share-button" onClick={openDraftPreview}><Eye size={16} /> Preview</button>
+          {!isProforma && <button type="button" className="sale-share-button" onClick={openDraftPreview}><Eye size={16} /> Preview</button>}
           <div className="sale-share-wrap">
             <button type="button" className="sale-share-button" aria-expanded={shareOpen} onClick={() => setShareOpen((open) => !open)}>
               Share <ChevronDown size={15} />
@@ -2458,6 +2610,66 @@ export function AddSalePage({ kind = "sale" }) {
           {unitLoadError && <p className="sale-unit-error" role="alert">{unitLoadError}</p>}
         </div>,
         document.body,
+      )}
+      {itemSettingsOpen && (
+        <div className="sale-item-settings-overlay">
+          <SettingsPage initialCategory="Item" onClose={() => setItemSettingsOpen(false)} />
+        </div>
+      )}
+      {termsModalOpen && (
+        <div className="sale-terms-modal-backdrop" onMouseDown={(event) => {
+          if (event.target === event.currentTarget) setTermsModalOpen(false);
+        }}>
+          <form className="sale-terms-modal" onSubmit={saveCustomTerms} role="dialog" aria-modal="true" aria-labelledby="sale-terms-modal-title">
+            <header>
+              <h2 id="sale-terms-modal-title">Add Terms &amp; Conditions</h2>
+              <button type="button" aria-label="Close dialog" onClick={() => setTermsModalOpen(false)}><X size={20} /></button>
+            </header>
+            <label>
+              <span>Title</span>
+              <input
+                autoFocus
+                maxLength={80}
+                value={termsDraft.title}
+                onChange={(event) => setTermsDraft((current) => ({ ...current, title: event.target.value }))}
+                placeholder="Enter title"
+              />
+            </label>
+            <label>
+              <span>Terms &amp; Conditions</span>
+              <textarea
+                rows={4}
+                value={termsDraft.content}
+                onChange={(event) => setTermsDraft((current) => ({ ...current, content: event.target.value }))}
+                placeholder="Enter terms and conditions"
+              />
+            </label>
+            <fieldset>
+              <legend>Applicable for</legend>
+              <div className="sale-terms-applications">
+                {termsApplicationOptions.map(([value, label]) => (
+                  <label key={value}>
+                    <input
+                      type="checkbox"
+                      checked={termsApplyTo.includes(value)}
+                      onChange={(event) => setTermsApplyTo((current) => (
+                        event.target.checked
+                          ? [...current, value]
+                          : current.filter((entry) => entry !== value)
+                      ))}
+                    />
+                    <span>{label}</span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+            {termsModalError && <p className="sale-terms-modal-error" role="alert">{termsModalError}</p>}
+            <footer>
+              <button type="button" onClick={() => setTermsModalOpen(false)}>Cancel</button>
+              <button type="submit">Save Changes</button>
+            </footer>
+          </form>
+        </div>
       )}
     </section>
   );
