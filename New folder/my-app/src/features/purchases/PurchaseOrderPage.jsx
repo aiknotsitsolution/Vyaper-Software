@@ -14,6 +14,7 @@ import {
   X,
 } from "lucide-react";
 import SystemCalculatorButton from "@/shared/components/SystemCalculatorButton";
+import { BankNameSelect } from "@/shared/components/BankNameSelect";
 import { PartyModal } from "@/features/parties/PartiesPage";
 import { initialParties, loadParties, saveParty as savePartyRecord } from "@/features/parties/partyStorage";
 import { notify } from "@/shared/notifications/toastQueue";
@@ -557,7 +558,7 @@ export function PurchaseOrderForm() {
                   </label>
                   <label>
                     <span>Bank Name</span>
-                    <input value={bankForm.bankName} onChange={(event) => updateBankForm("bankName", event.target.value)} placeholder="Enter Bank Name" aria-label="Bank Name" />
+                    <BankNameSelect value={bankForm.bankName} onChange={(event) => updateBankForm("bankName", event.target.value)} />
                   </label>
                   <label>
                     <span>Account Holder Name</span>

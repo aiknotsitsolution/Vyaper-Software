@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import SystemCalculatorButton from "@/shared/components/SystemCalculatorButton";
+import { BankNameSelect } from "@/shared/components/BankNameSelect";
 import { createFinanceRecord, listFinanceRecords } from "@/features/finance/financeApi";
 import { useItemCategories } from "@/features/items/useItemCategories";
 import { useConfirmDialog } from "@/shared/components/useConfirmDialog";
@@ -577,7 +578,7 @@ export function SaleOrderForm() {
                   </label>
                   <label>
                     <span>Bank Name</span>
-                    <input value={bankForm.bankName} onChange={(event) => updateBankForm("bankName", event.target.value)} placeholder="Enter Bank Name" aria-label="Bank Name" />
+                    <BankNameSelect value={bankForm.bankName} onChange={(event) => updateBankForm("bankName", event.target.value)} />
                   </label>
                   <label>
                     <span>Account Holder Name</span>

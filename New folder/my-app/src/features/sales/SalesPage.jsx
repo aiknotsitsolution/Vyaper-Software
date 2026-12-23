@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { useDispatch, useSelector } from "react-redux";
 import { useLocation, useNavigate, useOutletContext } from "react-router-dom";
 import SystemCalculatorButton from "@/shared/components/SystemCalculatorButton";
+import { BankNameSelect } from "@/shared/components/BankNameSelect";
 import { PartyModal } from "@/features/parties/PartiesPage";
 import { createParty, listParties } from "@/features/parties/partiesApi";
 import { createUnit, listItems, listUnits } from "@/features/items/itemsApi";
@@ -3547,7 +3548,7 @@ function SaleEntryForm({
                   </label>
                   <label>
                     <span>Bank Name</span>
-                    <input value={bankForm.bankName} onChange={(event) => updateBankForm("bankName", event.target.value)} placeholder="Enter Bank Name" />
+                    <BankNameSelect value={bankForm.bankName} onChange={(event) => updateBankForm("bankName", event.target.value)} />
                   </label>
                   <label>
                     <span>Account Holder Name</span>

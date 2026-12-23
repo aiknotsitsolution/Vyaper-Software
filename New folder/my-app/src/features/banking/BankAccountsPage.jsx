@@ -20,6 +20,7 @@ import { notify } from "@/shared/notifications/toastQueue";
 import { createFinanceRecord, listFinanceRecords } from "@/features/finance/financeApi";
 import { LoadingIndicator } from "@/shared/components/LoadingIndicator";
 import { useConfirmDialog } from "@/shared/components/useConfirmDialog";
+import { BankNameSelect } from "@/shared/components/BankNameSelect";
 
 const BANK_INTEGRATIONS_KEY = "vyapar-bank-integrations";
 
@@ -273,7 +274,7 @@ export function BankAccountForm() {
               </label>
               <label>
                 <span>Bank Name</span>
-                <input value={form.bankName} onChange={(event) => updateForm("bankName", event.target.value)} placeholder="Enter Bank Name" />
+                <BankNameSelect value={form.bankName} onChange={(event) => updateForm("bankName", event.target.value)} />
               </label>
               <label>
                 <span>Account Holder Name</span>

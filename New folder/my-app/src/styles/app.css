@@ -21690,7 +21690,8 @@ button {
   color: #f21443;
 }
 
-.purchase-bank-form-grid input {
+.purchase-bank-form-grid input,
+.purchase-bank-form-grid .bank-name-select {
   width: 100%;
   height: 39px;
   border: 1px solid #cbd4df;
@@ -22634,6 +22635,7 @@ button {
 }
 
 .bank-account-form-fields input,
+.bank-account-form-fields .bank-name-select,
 .bank-gateway-dialog > label input {
   width: 100%;
   height: 39px;
