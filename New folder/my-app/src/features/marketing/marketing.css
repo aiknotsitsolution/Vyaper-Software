@@ -1,0 +1,996 @@
+.marketing-page,
+.smart-ads-page {
+  min-height: calc(100vh - 58px);
+  background: #f4f6f8;
+  color: #26344a;
+  padding: 22px 24px 40px;
+}
+
+.marketing-heading,
+.smart-ads-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 18px;
+}
+
+.marketing-heading h1,
+.smart-ads-heading h1 {
+  margin: 3px 0 0;
+  font-size: 27px;
+}
+
+.marketing-eyebrow {
+  color: #e91d37;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+
+.marketing-tabs,
+.smart-ads-tabs {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  padding: 10px 0 14px;
+  border-bottom: 1px solid #dde3e9;
+}
+
+.marketing-tabs button,
+.smart-ads-tabs button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 auto;
+  border: 1px solid #d5dde6;
+  border-radius: 999px;
+  background: #fff;
+  color: #526174;
+  padding: 9px 15px;
+  font: inherit;
+  cursor: pointer;
+}
+
+.marketing-tabs button.active,
+.smart-ads-tabs button.active {
+  border-color: #ed1b2f;
+  background: #fff1f3;
+  color: #ed1b2f;
+}
+
+.marketing-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  margin: 18px 0;
+}
+
+.marketing-filters {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+}
+
+.marketing-filters button {
+  flex: 0 0 auto;
+  border: 1px solid #ced7e0;
+  border-radius: 999px;
+  background: #fff;
+  color: #526174;
+  padding: 8px 14px;
+  cursor: pointer;
+}
+
+.marketing-filters button.active {
+  border-color: #ed1b2f;
+  background: #ed1b2f;
+  color: #fff;
+}
+
+.marketing-search {
+  display: flex;
+  width: 260px;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid #ced7e0;
+  border-radius: 999px;
+  background: #fff;
+  padding: 8px 12px;
+}
+
+.marketing-search input {
+  min-width: 0;
+  flex: 1;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  font: inherit;
+}
+
+.marketing-search button {
+  display: grid;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  cursor: pointer;
+}
+
+.marketing-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.marketing-template-card {
+  position: relative;
+  aspect-ratio: 4 / 5;
+  overflow: hidden;
+  border: 1px solid #e1e6ec;
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: 0 4px 16px rgb(31 45 61 / 7%);
+}
+
+.marketing-template-card img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.marketing-template-copy {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  background: linear-gradient(180deg, transparent, rgb(17 24 39 / 78%));
+  color: #fff;
+  padding: 48px 52px 16px 16px;
+}
+
+.marketing-template-copy strong {
+  font-size: 18px;
+}
+
+.marketing-template-copy span {
+  color: rgb(255 255 255 / 84%);
+  font-size: 13px;
+}
+
+.marketing-template-card > button {
+  position: absolute;
+  right: 14px;
+  bottom: 14px;
+  display: grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: rgb(38 52 74 / 92%);
+  color: #fff;
+  cursor: pointer;
+}
+
+.marketing-modal-backdrop {
+  position: fixed;
+  z-index: 1000;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgb(22 31 45 / 58%);
+  padding: 24px;
+}
+
+.marketing-modal {
+  width: min(940px, 100%);
+  max-height: calc(100vh - 48px);
+  overflow: auto;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 18px 45px rgb(10 20 35 / 24%);
+}
+
+.marketing-modal > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18px 22px;
+  border-bottom: 1px solid #e1e6ec;
+}
+
+.marketing-modal > header h2 {
+  margin: 0;
+  font-size: 20px;
+}
+
+.marketing-modal > header button {
+  display: grid;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.marketing-modal-layout {
+  display: grid;
+  grid-template-columns: minmax(250px, .75fr) 1.25fr;
+  gap: 24px;
+  padding: 22px;
+}
+
+.marketing-form {
+  display: grid;
+  gap: 12px;
+}
+
+.marketing-form label {
+  display: grid;
+  gap: 6px;
+  color: #526174;
+  font-size: 13px;
+}
+
+.marketing-logo-field {
+  display: grid;
+  gap: 7px;
+  color: #526174;
+  font-size: 13px;
+}
+
+.marketing-logo-field button {
+  display: grid;
+  width: 92px;
+  height: 92px;
+  place-items: center;
+  align-content: center;
+  gap: 5px;
+  overflow: hidden;
+  border: 1px dashed #96a8bb;
+  border-radius: 8px;
+  background: #f8fafc;
+  color: #526174;
+  padding: 5px;
+  font: inherit;
+  cursor: pointer;
+}
+
+.marketing-logo-field button img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.marketing-logo-field small {
+  color: #c92035;
+}
+
+.marketing-form input,
+.marketing-form textarea,
+.smart-ads-location-form input,
+.smart-ads-location-form div input {
+  width: 100%;
+  border: 1px solid #ced7e0;
+  border-radius: 7px;
+  background: #fff;
+  padding: 10px 12px;
+  font: inherit;
+}
+
+.marketing-form textarea {
+  min-height: 70px;
+  resize: vertical;
+}
+
+.marketing-preview {
+  display: grid;
+  gap: 14px;
+}
+
+.marketing-preview-art {
+  position: relative;
+  min-height: 480px;
+  overflow: hidden;
+  border-radius: 10px;
+  background-position: center;
+  background-size: cover;
+}
+
+.marketing-preview-art::after {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgb(255 255 255 / 15%), rgb(15 23 42 / 72%));
+  content: "";
+}
+
+.marketing-preview-art > div,
+.marketing-preview-art footer {
+  position: absolute;
+  z-index: 1;
+  right: 24px;
+  left: 24px;
+  color: #fff;
+}
+
+.marketing-preview-logo {
+  position: absolute;
+  z-index: 2;
+  top: 18px;
+  right: 18px;
+  width: 52px;
+  height: 52px;
+  object-fit: contain;
+  border-radius: 6px;
+  background: rgb(255 255 255 / 90%);
+  padding: 4px;
+}
+
+.marketing-preview-art > div {
+  top: 30%;
+  display: grid;
+  gap: 12px;
+  text-align: center;
+}
+
+.marketing-preview-art strong {
+  font-size: clamp(30px, 5vw, 56px);
+}
+
+.marketing-preview-art > div span {
+  font-size: 18px;
+}
+
+.marketing-preview-art footer {
+  bottom: 20px;
+  display: flex;
+  justify-content: space-between;
+  font-weight: 600;
+}
+
+.marketing-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.marketing-modal-actions button,
+.smart-ads-primary,
+.smart-ads-hero button,
+.smart-ads-placeholder button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 0;
+  border-radius: 7px;
+  background: #ed1b2f;
+  color: #fff;
+  padding: 11px 16px;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.marketing-modal-actions button:first-child {
+  border: 1px solid #ed1b2f;
+  background: #fff;
+  color: #ed1b2f;
+}
+
+.smart-ads-hero,
+.smart-ads-report,
+.smart-ads-overview,
+.smart-ads-wizard,
+.smart-ads-placeholder {
+  border: 1px solid #e1e6ec;
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: 0 3px 14px rgb(31 45 61 / 6%);
+}
+
+.smart-ads-hero {
+  display: grid;
+  grid-template-columns: 1.4fr .6fr;
+  gap: 30px;
+  margin-top: 18px;
+  padding: 28px;
+}
+
+.smart-ads-hero h2,
+.smart-ads-overview h2,
+.smart-ads-report h2,
+.smart-ads-placeholder h2 {
+  margin-top: 0;
+}
+
+.smart-ads-hero p,
+.smart-ads-placeholder p {
+  color: #657286;
+}
+
+.smart-ads-checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+  margin: 18px 0;
+  color: #0b9257;
+  font-weight: 600;
+}
+
+.smart-ads-steps {
+  display: grid;
+  gap: 14px;
+  align-content: center;
+}
+
+.smart-ads-steps span {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #526174;
+}
+
+.smart-ads-steps b {
+  display: grid;
+  width: 28px;
+  height: 28px;
+  place-items: center;
+  border-radius: 50%;
+  background: #e9f3ff;
+  color: #0f73c9;
+}
+
+.smart-ads-overview,
+.smart-ads-report {
+  margin-top: 18px;
+  padding: 22px;
+}
+
+.smart-ads-metrics {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+}
+
+.smart-ads-metrics article {
+  display: grid;
+  gap: 8px;
+  border: 1px solid #e1e6ec;
+  border-radius: 8px;
+  padding: 16px;
+}
+
+.smart-ads-metrics span {
+  color: #ed1b2f;
+  font-weight: 600;
+}
+
+.smart-ads-metrics strong {
+  font-size: 24px;
+}
+
+.smart-ads-report > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.smart-ads-report article {
+  display: grid;
+  grid-template-columns: auto 1fr repeat(2, auto);
+  gap: 20px;
+  align-items: center;
+  border: 1px solid #e1e6ec;
+  border-radius: 9px;
+  padding: 16px;
+}
+
+.smart-ads-report article > div {
+  display: grid;
+  gap: 4px;
+}
+
+.smart-ads-report-icon {
+  display: grid;
+  width: 54px;
+  height: 54px;
+  place-items: center;
+  border-radius: 9px;
+  background: #fff1f3;
+  color: #ed1b2f;
+}
+
+.smart-ads-placeholder {
+  display: grid;
+  min-height: 360px;
+  place-items: center;
+  align-content: center;
+  margin-top: 18px;
+  padding: 30px;
+  text-align: center;
+}
+
+.smart-ads-wizard {
+  margin-top: 18px;
+  overflow: hidden;
+}
+
+.smart-ads-wizard-heading {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 14px;
+  border-bottom: 1px solid #e1e6ec;
+  padding: 17px 20px;
+}
+
+.smart-ads-wizard-heading h2 {
+  margin: 0;
+  font-size: 20px;
+}
+
+.smart-ads-wizard-heading > button {
+  display: grid;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.smart-ads-progress {
+  display: flex;
+  gap: 8px;
+}
+
+.smart-ads-progress span {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  border: 1px solid #d5dde6;
+  border-radius: 50%;
+}
+
+.smart-ads-progress span.active {
+  border-color: #ed1b2f;
+  background: #ed1b2f;
+  color: #fff;
+}
+
+.smart-ads-package-layout,
+.smart-ads-media-layout,
+.smart-ads-location-layout,
+.smart-ads-payment-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 310px;
+  gap: 24px;
+  padding: 24px;
+}
+
+.smart-ads-plan-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.smart-ads-plan-grid article {
+  position: relative;
+  border: 1px solid #dce3ea;
+  border-radius: 9px;
+  padding: 18px 14px;
+  text-align: center;
+}
+
+.smart-ads-plan-grid article.selected {
+  border: 2px solid #ed1b2f;
+  background: #fff8f9;
+}
+
+.recommended {
+  position: absolute;
+  top: -11px;
+  left: 50%;
+  border-radius: 999px;
+  background: #ed1b2f;
+  color: #fff;
+  padding: 5px 10px;
+  font-size: 11px;
+  transform: translateX(-50%);
+}
+
+.smart-ads-plan-grid article h3 {
+  margin: 8px 0;
+}
+
+.smart-ads-plan-grid article > strong {
+  display: block;
+  font-size: 24px;
+}
+
+.smart-ads-plan-grid article button {
+  width: 100%;
+  border: 1px solid #ed1b2f;
+  border-radius: 6px;
+  background: #fff;
+  color: #ed1b2f;
+  padding: 9px;
+  margin: 16px 0;
+  font: inherit;
+  cursor: pointer;
+}
+
+.smart-ads-plan-grid article.selected button {
+  background: #ed1b2f;
+  color: #fff;
+}
+
+.smart-ads-plan-grid dl {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  text-align: left;
+}
+
+.smart-ads-plan-grid dl div {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  border-top: 1px solid #e5eaef;
+  padding-top: 8px;
+}
+
+.smart-ads-plan-grid dd {
+  margin: 0;
+  color: #ed1b2f;
+  font-weight: 600;
+}
+
+.smart-ads-package-layout aside,
+.smart-ads-media-layout aside,
+.smart-ads-location-art,
+.smart-ads-payment-layout aside {
+  border: 1px solid #e1e6ec;
+  border-radius: 9px;
+  background: #f8fafc;
+  padding: 18px;
+}
+
+.smart-ads-package-layout aside ul {
+  display: grid;
+  gap: 9px;
+  padding-left: 18px;
+}
+
+.smart-ads-media-options {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 16px;
+}
+
+.smart-ads-media-options button,
+.smart-ads-media-options label {
+  display: grid;
+  min-height: 220px;
+  place-items: center;
+  align-content: center;
+  gap: 10px;
+  border: 2px dashed #e86b7b;
+  border-radius: 10px;
+  background: #fff;
+  color: #ed1b2f;
+  padding: 22px;
+  text-align: center;
+  cursor: pointer;
+}
+
+.smart-ads-media-options label input {
+  display: none;
+}
+
+.smart-ads-media-options button.selected,
+.smart-ads-media-options label.selected {
+  border-style: solid;
+  background: #fff1f3;
+}
+
+.smart-ads-media-options span {
+  border-radius: 6px;
+  background: #ed1b2f;
+  color: #fff;
+  padding: 9px 14px;
+}
+
+.smart-ads-media-layout aside img {
+  width: 100%;
+  max-height: 180px;
+  object-fit: cover;
+  border-radius: 8px;
+  margin-top: 12px;
+}
+
+.smart-ads-designer-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 310px;
+  gap: 24px;
+  padding: 24px;
+}
+
+.smart-ads-designer-banner {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 24px;
+  border: 1px solid #dce3ea;
+  border-radius: 10px;
+  background: #fff;
+  padding: 22px;
+  text-align: center;
+}
+
+.smart-ads-designer-banner h3,
+.smart-ads-recent h3,
+.smart-ads-faq h3 {
+  margin-top: 0;
+}
+
+.smart-ads-designer-banner p,
+.smart-ads-recent p {
+  color: #657286;
+}
+
+.smart-ads-designer-banner svg {
+  color: #ed1b2f;
+}
+
+.smart-ads-recent {
+  margin-top: 24px;
+}
+
+.smart-ads-recent > div {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.smart-ads-recent img {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: 9px;
+}
+
+.smart-ads-faq {
+  display: grid;
+  gap: 8px;
+  align-content: start;
+}
+
+.smart-ads-faq button {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 8px;
+  border: 0;
+  border-bottom: 1px solid #dce3ea;
+  background: transparent;
+  padding: 12px 0;
+  color: #26344a;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+}
+
+.smart-ads-faq button svg {
+  transition: transform .2s ease;
+}
+
+.smart-ads-faq button svg.open {
+  transform: rotate(180deg);
+}
+
+.smart-ads-faq button small {
+  grid-column: 1 / -1;
+  color: #657286;
+  line-height: 1.5;
+}
+
+.smart-ads-location-form {
+  display: grid;
+  gap: 18px;
+}
+
+.smart-ads-location-form label {
+  display: grid;
+  gap: 8px;
+  color: #526174;
+  font-weight: 600;
+}
+
+.smart-ads-location-form label > div {
+  display: flex;
+  gap: 8px;
+}
+
+.smart-ads-location-form label > div button {
+  border: 0;
+  background: #ed1b2f;
+  color: #fff;
+  padding: 0 16px;
+  cursor: pointer;
+}
+
+.smart-ads-location-form input[type="range"] {
+  padding: 0;
+  accent-color: #ed1b2f;
+}
+
+.smart-ads-checkbox {
+  display: flex !important;
+  align-items: center;
+  gap: 8px !important;
+}
+
+.smart-ads-checkbox input {
+  width: auto;
+}
+
+.smart-ads-location-art {
+  display: grid;
+  place-items: center;
+  align-content: center;
+  color: #ed1b2f;
+  text-align: center;
+}
+
+.smart-ads-payment-layout > div {
+  display: grid;
+  gap: 10px;
+}
+
+.smart-ads-payment-layout > div label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-bottom: 1px solid #e1e6ec;
+  padding: 14px 0;
+}
+
+.smart-ads-payment-layout aside {
+  display: grid;
+  gap: 14px;
+  align-content: start;
+}
+
+.smart-ads-payment-layout aside div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  border-bottom: 1px solid #e1e6ec;
+  padding-bottom: 12px;
+}
+
+.smart-ads-wizard-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  border-top: 1px solid #e1e6ec;
+  padding: 14px 20px;
+}
+
+.smart-ads-wizard-footer > button:first-child {
+  border: 1px solid #ed1b2f;
+  border-radius: 7px;
+  background: #fff;
+  color: #ed1b2f;
+  padding: 10px 16px;
+  font: inherit;
+  cursor: pointer;
+}
+
+@media (max-width: 1100px) {
+  .marketing-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .smart-ads-plan-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .smart-ads-package-layout,
+  .smart-ads-media-layout,
+  .smart-ads-designer-layout,
+  .smart-ads-location-layout,
+  .smart-ads-payment-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 760px) {
+  .marketing-page,
+  .smart-ads-page {
+    padding: 16px 14px 30px;
+  }
+
+  .marketing-toolbar,
+  .smart-ads-hero,
+  .smart-ads-report > div {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .marketing-toolbar {
+    display: grid;
+  }
+
+  .marketing-search {
+    width: 100%;
+  }
+
+  .marketing-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .smart-ads-recent > div {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .marketing-modal-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .marketing-preview-art {
+    min-height: 360px;
+  }
+
+  .smart-ads-hero,
+  .smart-ads-metrics,
+  .smart-ads-report article,
+  .smart-ads-media-options,
+  .smart-ads-designer-banner,
+  .smart-ads-plan-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .smart-ads-recent > div {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .smart-ads-report article {
+    gap: 12px;
+  }
+
+  .smart-ads-wizard-heading {
+    grid-template-columns: auto 1fr;
+  }
+
+  .smart-ads-progress {
+    grid-column: 1 / -1;
+  }
+
+  .smart-ads-wizard-footer {
+    flex-wrap: wrap;
+  }
+}
+
+@media (max-width: 480px) {
+  .marketing-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .marketing-modal-actions {
+    flex-direction: column;
+  }
+
+  .marketing-modal-actions button {
+    width: 100%;
+  }
+
+  .smart-ads-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}

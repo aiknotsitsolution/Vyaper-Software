@@ -55,6 +55,8 @@ const BusinessProfilePage = lazy(() => import("@/features/settings/BusinessProfi
 const ToastNotifications = lazy(() => import("@/shared/notifications/ToastNotifications"));
 const GoogleProfileManagerPage = lazy(() => import("@/features/integrations/GoogleProfileManagerPage"));
 const TrackSalesmenPage = lazy(() => import("@/features/integrations/TrackSalesmenPage"));
+const MarketingToolsPage = lazy(() => import("@/features/marketing/MarketingToolsPage"));
+const SmartAdsPage = lazy(() => import("@/features/marketing/SmartAdsPage"));
 
 export default function App() {
   const dispatch = useDispatch();
@@ -171,6 +173,8 @@ export default function App() {
                   <Route path="edit-profile" element={<BusinessProfilePage token={accessToken} />} />
                   <Route path="google-profile-manager" element={<GoogleProfileManagerPage />} />
                   <Route path="track-your-salesmen" element={<TrackSalesmenPage />} />
+                  <Route path="marketing-tools" element={<MarketingToolsPage />} />
+                  <Route path="smart-ads" element={<SmartAdsPage />} />
                   <Route path="sale/add" element={<AddSalePage />} />
                   <Route path="proforma/add" element={<AddSalePage kind="proforma" />} />
                   <Route path="estimate/add" element={<AddEstimatePage />} />
