@@ -1884,6 +1884,7 @@ function SaleEntryForm({
   const isProforma = kind === "proforma";
   const isEstimate = kind === "estimate";
   const isQuotation = isProforma || isEstimate;
+  const isTermsLibraryEnabled = isProforma || kind === "sale";
   const isTabbedEntry = tabId !== null;
   const currentEntryState = entryState || location.state || {};
   const editDocument = currentEntryState.editDocument || null;
@@ -1990,10 +1991,10 @@ function SaleEntryForm({
   }, [isActive]);
 
   useEffect(() => {
-    if (!isProforma || !termsBusinessId) return undefined;
+    if (!isTermsLibraryEnabled || !termsBusinessId) return undefined;
     const request = dispatch(fetchBusinessTerms(termsBusinessId));
     return () => request.abort();
-  }, [dispatch, isProforma, termsBusinessId]);
+  }, [dispatch, isTermsLibraryEnabled, termsBusinessId]);
 
   useEffect(() => {
     if (!isActive) return undefined;
@@ -2287,11 +2288,13 @@ function SaleEntryForm({
     setTermsTitle(title);
     if (title === "None") {
       setTerms("");
-    } else if (title === "Proforma Invoice" && !terms.trim()) {
-      setTerms("Thanks for doing business with us!");
     } else {
       const savedTerm = customTerms.find((entry) => entry.title === title);
-      if (savedTerm) setTerms(savedTerm.content || "");
+      if (savedTerm) {
+        setTerms(savedTerm.content || "");
+      } else if (title === (isProforma ? "Proforma Invoice" : "Sale Invoice")) {
+        setTerms("Thanks for doing business with us!");
+      }
     }
     setTermsMenuOpen(false);
   };
@@ -3110,11 +3113,11 @@ function SaleEntryForm({
             </button>
           )}
           {termsOpen && (
-            <div className={`sale-terms-editor${isProforma ? " sale-proforma-terms-editor" : ""}`}>
-              {isProforma && <h3>Terms &amp; Conditions</h3>}
+            <div className={`sale-terms-editor${isTermsLibraryEnabled ? " sale-proforma-terms-editor" : ""}`}>
+              {isTermsLibraryEnabled && <h3>Terms &amp; Conditions</h3>}
               <label>
                 <span>Title</span>
-                {isProforma ? (
+                {isTermsLibraryEnabled ? (
                   <div className="sale-terms-picker">
                     <button
                       type="button"
@@ -3131,8 +3134,8 @@ function SaleEntryForm({
                         <button type="button" role="option" onClick={openTermsModal}>
                           <Plus size={15} /> Add Terms &amp; Condition
                         </button>
-                        <button type="button" role="option" aria-selected={termsTitle === "Proforma Invoice"} onClick={() => chooseTerms("Proforma Invoice")}>
-                          Proforma Invoice
+                        <button type="button" role="option" aria-selected={termsTitle === (isProforma ? "Proforma Invoice" : "Sale Invoice")} onClick={() => chooseTerms(isProforma ? "Proforma Invoice" : "Sale Invoice")}>
+                          {isProforma ? "Proforma Invoice" : "Sale Invoice"}
                         </button>
                         {customTerms
                           .filter((entry) => Array.isArray(entry.appliesTo) && entry.appliesTo.includes(documentType))
@@ -3157,13 +3160,13 @@ function SaleEntryForm({
               {termsTitle !== "None" && (
                 <textarea value={terms} onChange={(event) => setTerms(event.target.value)} placeholder="Enter terms and conditions" aria-label="Terms and conditions" />
               )}
-              {isProforma && termsState.loading && (
+              {isTermsLibraryEnabled && termsState.loading && (
                 <p className="sale-terms-save-status" role="status">
-                  <span className="sale-terms-spinner" aria-hidden="true" /> Loading saved terms...
+                  <LoadingIndicator label="Loading saved terms" /> Loading saved terms...
                 </p>
               )}
-              {isProforma && termsError && <p className="sale-terms-modal-error" role="alert">{termsError}</p>}
-              {isProforma && termsState.saveMessage && <p className="sale-terms-save-status" role="status">{termsState.saveMessage}</p>}
+              {isTermsLibraryEnabled && termsError && <p className="sale-terms-modal-error" role="alert">{termsError}</p>}
+              {isTermsLibraryEnabled && termsState.saveMessage && <p className="sale-terms-save-status" role="status">{termsState.saveMessage}</p>}
             </div>
           )}
         </div>

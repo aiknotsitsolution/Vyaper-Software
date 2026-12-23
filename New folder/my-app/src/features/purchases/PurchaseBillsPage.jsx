@@ -19,7 +19,6 @@ import { useConfirmDialog } from "@/shared/components/useConfirmDialog";
 import { LoadingIndicator } from "@/shared/components/LoadingIndicator";
 import { createFinanceRecord } from "@/features/finance/financeApi";
 import { createPurchaseDocument, deletePurchaseDocument, listPurchaseDocuments } from "./purchasesApi";
-import { useConfirmDialog } from "@/shared/components/useConfirmDialog";
 
 function localDateValue(date = new Date()) {
   return new Date(date.getTime() - date.getTimezoneOffset() * 60000)
