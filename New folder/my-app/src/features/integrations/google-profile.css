@@ -1,0 +1,544 @@
+.google-setup-page {
+  position: relative;
+  min-height: calc(100vh - 58px);
+  background: #fff;
+  color: #26344a;
+}
+
+.google-setup-language {
+  position: absolute;
+  z-index: 4;
+  top: 20px;
+  right: 24px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  border: 1px solid #d8e0e8;
+  border-radius: 6px;
+  background: #fff;
+  color: #1a73e8;
+  padding: 9px 12px;
+  font: inherit;
+  cursor: pointer;
+}
+
+.google-setup-layout {
+  display: grid;
+  grid-template-columns: minmax(290px, 42%) minmax(0, 58%);
+  min-height: calc(100vh - 58px);
+}
+
+.google-setup-visual {
+  display: grid;
+  place-items: center;
+  background: #f7f9fb;
+  padding: 44px;
+}
+
+.google-setup-phone {
+  position: relative;
+  width: 278px;
+  height: 510px;
+  overflow: hidden;
+  border: 12px solid #e6eaf0;
+  border-radius: 42px;
+  background: #fff;
+  box-shadow: 0 18px 36px rgb(32 48 67 / 14%);
+  padding: 30px 14px 14px;
+}
+
+.google-setup-phone-top {
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  width: 80px;
+  height: 8px;
+  border-radius: 99px;
+  background: #dce2e8;
+  transform: translateX(-50%);
+}
+
+.google-profile-wordmark {
+  display: flex;
+  justify-content: center;
+  font-size: 30px;
+  font-weight: 600;
+  letter-spacing: -2px;
+}
+
+.google-profile-wordmark span:nth-child(1),
+.google-profile-wordmark span:nth-child(4) { color: #4285f4; }
+.google-profile-wordmark span:nth-child(2),
+.google-profile-wordmark span:nth-child(6) { color: #ea4335; }
+.google-profile-wordmark span:nth-child(3) { color: #fbbc05; }
+.google-profile-wordmark span:nth-child(5) { color: #34a853; }
+
+.google-setup-search {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid #d5dbe2;
+  border-radius: 999px;
+  margin: 18px 0;
+  padding: 9px 12px;
+  color: #8994a3;
+  font-size: 12px;
+}
+
+.google-setup-card {
+  position: relative;
+  min-height: 290px;
+  border: 1px solid #e1e5ea;
+  border-radius: 14px;
+  background: #f9fafb;
+  padding: 22px 14px;
+}
+
+.google-setup-card > span {
+  display: flex;
+  color: #fbbc05;
+}
+
+.google-setup-store {
+  position: absolute;
+  top: 34px;
+  right: 20px;
+  display: grid;
+  width: 90px;
+  height: 90px;
+  place-items: center;
+  border-radius: 12px;
+  background: #eef5ff;
+  color: #4285f4;
+}
+
+.google-setup-lines {
+  display: grid;
+  gap: 11px;
+  margin-top: 96px;
+}
+
+.google-setup-lines i {
+  display: block;
+  height: 8px;
+  border-radius: 99px;
+  background: #dde3e9;
+}
+
+.google-setup-lines i:nth-child(2) { width: 72%; }
+.google-setup-lines i:nth-child(3) { width: 88%; }
+
+.google-setup-actions {
+  display: flex;
+  justify-content: space-around;
+  margin-top: 18px;
+  color: #4285f4;
+}
+
+.google-setup-actions svg {
+  width: 31px;
+  height: 31px;
+  border: 1px solid #dce3ea;
+  border-radius: 50%;
+  padding: 6px;
+}
+
+.google-setup-content {
+  width: min(690px, calc(100% - 64px));
+  align-self: center;
+  justify-self: center;
+  padding: 76px 0 38px;
+}
+
+.google-setup-title {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  margin-bottom: 22px;
+}
+
+.google-setup-title > button {
+  display: grid;
+  flex: 0 0 auto;
+  width: 38px;
+  height: 38px;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: #f3f6f9;
+  color: #45566c;
+  cursor: pointer;
+}
+
+.google-setup-title h1 {
+  margin: 0;
+  color: #26344a;
+  font-size: clamp(25px, 3vw, 37px);
+  line-height: 1.18;
+}
+
+.google-setup-title p {
+  max-width: 590px;
+  margin: 11px 0 0;
+  color: #657286;
+  line-height: 1.55;
+}
+
+.google-setup-progress {
+  height: 4px;
+  overflow: hidden;
+  border-radius: 99px;
+  background: #e9eef3;
+  margin-bottom: 24px;
+}
+
+.google-setup-progress span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: #1a73e8;
+  transition: width .25s ease;
+}
+
+.google-setup-fields {
+  display: grid;
+  gap: 17px;
+}
+
+.google-setup-fields label {
+  display: grid;
+  gap: 7px;
+  color: #45566c;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.google-setup-fields input,
+.google-setup-fields select {
+  width: 100%;
+  height: 48px;
+  border: 1px solid #aebbc9;
+  border-radius: 6px;
+  background: #fff;
+  padding: 0 13px;
+  color: #26344a;
+  font: inherit;
+}
+
+.google-setup-fields input:focus,
+.google-setup-fields select:focus {
+  border-color: #1a73e8;
+  outline: 2px solid rgb(26 115 232 / 13%);
+}
+
+.google-setup-terms {
+  color: #657286;
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.google-setup-footer {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 26px;
+}
+
+.google-setup-next {
+  min-width: 94px;
+  border: 0;
+  border-radius: 5px;
+  background: #1a73e8;
+  color: #fff;
+  padding: 11px 18px;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.google-setup-next:disabled {
+  background: #dce4ec;
+  color: #7d8998;
+  cursor: not-allowed;
+}
+
+.google-setup-type-grid {
+  display: grid;
+  gap: 12px;
+}
+
+.google-setup-type-grid > button {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 15px;
+  border: 1px solid #d4dde6;
+  border-radius: 8px;
+  background: #fff;
+  padding: 16px;
+  color: #26344a;
+  text-align: left;
+  cursor: pointer;
+}
+
+.google-setup-type-grid > button.selected {
+  border-color: #1a73e8;
+  background: #f7fbff;
+}
+
+.google-setup-type-grid > button > div {
+  display: grid;
+  gap: 4px;
+}
+
+.google-setup-type-grid > button span {
+  color: #657286;
+  font-size: 13px;
+}
+
+.google-setup-checkbox,
+.google-setup-radio {
+  display: grid;
+  width: 21px;
+  height: 21px;
+  place-items: center;
+  border: 1px solid #6d7b8d;
+  border-radius: 3px;
+  color: #fff !important;
+}
+
+.google-setup-type-grid > button.selected .google-setup-checkbox {
+  border-color: #1a73e8;
+  background: #1a73e8;
+}
+
+.google-setup-category-list {
+  display: grid;
+  max-height: 340px;
+  overflow-y: auto;
+  border: 1px solid #d4dde6;
+  border-radius: 8px;
+}
+
+.google-setup-category-list button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border: 0;
+  border-bottom: 1px solid #e5eaef;
+  background: #fff;
+  padding: 13px 15px;
+  color: #26344a;
+  font: inherit;
+  cursor: pointer;
+}
+
+.google-setup-category-list button:last-child {
+  border-bottom: 0;
+}
+
+.google-setup-category-list button svg {
+  transform: rotate(-90deg);
+}
+
+.google-setup-matches {
+  display: grid;
+  gap: 10px;
+}
+
+.google-setup-matches > button {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 13px;
+  border: 1px solid #d4dde6;
+  border-radius: 8px;
+  background: #fff;
+  padding: 15px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.google-setup-matches > button.selected {
+  border-color: #1a73e8;
+  background: #f7fbff;
+}
+
+.google-setup-matches > button > div {
+  display: grid;
+  gap: 5px;
+}
+
+.google-setup-matches > button span {
+  color: #657286;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.google-setup-radio {
+  border-radius: 50%;
+}
+
+.google-setup-radio i {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: #1a73e8;
+}
+
+.google-setup-map {
+  position: relative;
+  height: 340px;
+  overflow: hidden;
+  border: 1px solid #d8e0e8;
+  border-radius: 8px;
+  background:
+    linear-gradient(35deg, transparent 48%, #e3e8ed 49%, #e3e8ed 51%, transparent 52%),
+    linear-gradient(120deg, transparent 47%, #e3e8ed 48%, #e3e8ed 52%, transparent 53%),
+    #f7f9fb;
+  cursor: crosshair;
+}
+
+.google-setup-map-road {
+  position: absolute;
+  height: 22px;
+  background: #fff;
+  border: 1px solid #e1e5ea;
+  transform-origin: left center;
+}
+
+.google-setup-map-road.one { top: 34%; left: -8%; width: 120%; transform: rotate(8deg); }
+.google-setup-map-road.two { top: 4%; left: 40%; width: 110%; transform: rotate(78deg); }
+.google-setup-map-road.three { top: 70%; left: 0; width: 100%; transform: rotate(-18deg); }
+
+.google-setup-map svg {
+  position: absolute;
+  color: #ea4335;
+  transform: translate(-50%, -100%);
+  filter: drop-shadow(0 3px 3px rgb(0 0 0 / 18%));
+}
+
+.google-setup-map > span {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  border-radius: 5px;
+  background: #fff;
+  padding: 7px 10px;
+  color: #45566c;
+  font-size: 12px;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 10%);
+}
+
+.google-setup-phone-field {
+  display: grid;
+  grid-template-columns: 84px 1fr;
+  gap: 8px;
+}
+
+.google-setup-phone-field > span {
+  display: grid;
+  place-items: center;
+  border: 1px solid #aebbc9;
+  border-radius: 6px;
+}
+
+.google-setup-benefit {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: #45566c;
+  font-size: 15px;
+}
+
+.google-setup-benefit svg {
+  color: #4285f4;
+}
+
+.google-setup-check {
+  display: flex !important;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 9px !important;
+  font-weight: 400 !important;
+}
+
+.google-setup-check input {
+  width: 18px;
+  height: 18px;
+  accent-color: #1a73e8;
+}
+
+.google-setup-verification {
+  display: grid;
+  gap: 12px;
+}
+
+.google-setup-verification > button {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 13px;
+  border: 1px solid #d4dde6;
+  border-radius: 8px;
+  background: #fff;
+  padding: 16px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.google-setup-verification > button.selected {
+  border-color: #1a73e8;
+  background: #f7fbff;
+}
+
+.google-setup-verification > button > div {
+  display: grid;
+  gap: 7px;
+}
+
+.google-setup-verification > button span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: #657286;
+  font-size: 13px;
+}
+
+@media (max-width: 900px) {
+  .google-setup-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .google-setup-visual {
+    display: none;
+  }
+
+  .google-setup-content {
+    width: min(680px, calc(100% - 32px));
+  }
+}
+
+@media (max-width: 560px) {
+  .google-setup-language {
+    top: 12px;
+    right: 12px;
+  }
+
+  .google-setup-content {
+    width: calc(100% - 28px);
+    padding-top: 74px;
+  }
+
+  .google-setup-title h1 {
+    font-size: 25px;
+  }
+
+  .google-setup-type-grid > button,
+  .google-setup-matches > button,
+  .google-setup-verification > button {
+    padding: 13px;
+  }
+
+  .google-setup-map {
+    height: 290px;
+  }
+}
