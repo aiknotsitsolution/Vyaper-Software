@@ -22181,6 +22181,11 @@ button {
   background: #d93b31;
 }
 
+.google-profile-signin:disabled {
+  background: #9ea9b7;
+  cursor: wait;
+}
+
 .google-profile-signin > span {
   font-family: Arial, sans-serif;
   font-size: 17px;

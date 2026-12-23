@@ -14,8 +14,14 @@ import {
   Star,
   Store,
 } from "lucide-react";
-import { getBusinesses, updateBusiness } from "@/features/businesses/businessApi";
+import { getBusinesses } from "@/features/businesses/businessApi";
 import { getActiveBusinessId } from "@/features/businesses/businessStorage";
+import {
+  completeGoogleProfileOAuth,
+  getGoogleProfileSetup,
+  saveGoogleProfileSetup,
+  startGoogleProfileOAuth,
+} from "./googleProfileApi";
 import "./google-profile.css";
 
 const benefits = [
@@ -118,17 +124,19 @@ export default function GoogleProfileManagerPage() {
   const [business, setBusiness] = useState(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const [oauthChecking, setOauthChecking] = useState(false);
 
   useEffect(() => {
     let active = true;
     getBusinesses()
-      .then((businesses) => {
+      .then(async (businesses) => {
         if (!active) return;
         const activeId = getActiveBusinessId();
         const activeBusiness = businesses.find((entry) => entry.id === activeId) || businesses[0];
         if (!activeBusiness) throw new Error("No active business is available.");
         setBusiness(activeBusiness);
-        const saved = activeBusiness.settings?.googleProfileSetup || {};
+        const profile = await getGoogleProfileSetup(activeBusiness.id);
+        const saved = profile.setup || {};
         setBusinessName(saved.businessName || activeBusiness.name || "");
         setCategory(saved.category || activeBusiness.category || "");
         setBusinessType(saved.businessType || []);
@@ -144,12 +152,47 @@ export default function GoogleProfileManagerPage() {
         setChat(saved.chat || "Text message");
         setContactPhone(saved.contactPhone || activeBusiness.phone || "");
         setVerifyMethod(saved.verifyMethod || "phone");
+        setSignedIn(Boolean(profile.connection));
       })
       .catch((loadError) => {
         if (active) setError(loadError.message || "Business details could not be loaded.");
       });
     return () => { active = false; };
   }, []);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const code = params.get("code");
+    const state = params.get("state");
+    if (!code || !state || !business) return;
+    const controller = new AbortController();
+    completeGoogleProfileOAuth(business.id, code, state, controller.signal)
+      .then(() => {
+        setSignedIn(true);
+        window.history.replaceState({}, "", window.location.pathname);
+      })
+      .catch((oauthError) => {
+        if (oauthError.name !== "AbortError") setError(oauthError.message || "Google sign-in failed.");
+      })
+      .finally(() => controller.abort());
+    return () => controller.abort();
+  }, [business]);
+
+  const signInWithGoogle = async () => {
+    if (!business) {
+      setError("No active business is available.");
+      return;
+    }
+    setOauthChecking(true);
+    setError("");
+    try {
+      const result = await startGoogleProfileOAuth(business.id);
+      window.location.assign(result.url);
+    } catch (oauthError) {
+      setError(oauthError.message || "Google sign-in could not be started.");
+      setOauthChecking(false);
+    }
+  };
 
   if (!signedIn) {
     return (
@@ -165,9 +208,10 @@ export default function GoogleProfileManagerPage() {
               <h2>Make your Business Visible<br />on <span>Google</span></h2>
               <p className="google-profile-intro">Create your Google Business Profile in 2 minutes. Help customers find and contact you easily.</p>
               <ul className="google-profile-benefits">{benefits.map((benefit) => <li key={benefit}><Check size={18} /><span>{benefit}</span></li>)}</ul>
-              <button type="button" className="google-profile-signin" onClick={() => setSignedIn(true)}>
-                <span aria-hidden="true">G</span> Sign in with Google
+              <button type="button" className="google-profile-signin" disabled={oauthChecking} onClick={signInWithGoogle}>
+                <span aria-hidden="true">G</span> {oauthChecking ? "Connecting..." : "Sign in with Google"}
               </button>
+              {error && <p className="google-profile-signin-message" role="alert">{error}</p>}
             </div>
           </div>
         </div>
@@ -198,25 +242,7 @@ export default function GoogleProfileManagerPage() {
         verifyMethod,
         status: nextStep === 10 ? "verification-selected" : "in-progress",
       };
-      const updated = await updateBusiness(business.id, {
-        name: businessName.trim() || business.name,
-        category: category.trim() || business.category,
-        businessType: businessType.join(", "),
-        phone: phone.trim() || business.phone,
-        address: {
-          ...(business.address || {}),
-          line1: address.street,
-          city: address.city,
-          pincode: address.pincode,
-          state: address.state,
-          country: address.country,
-        },
-        settings: {
-          ...(business.settings || {}),
-          googleProfileSetup: setup,
-        },
-      });
-      setBusiness(updated);
+      await saveGoogleProfileSetup(business.id, setup);
       setStep(nextStep);
     } catch (saveError) {
       setError(saveError.message || "The Google profile setup could not be saved.");

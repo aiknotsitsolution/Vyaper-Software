@@ -5,7 +5,8 @@ import {
   createBusinessTerm, deleteBusinessTerm, listBusinessTerms, updateBusinessTerm,
 } from "../controller/businessTermController.js";
 import {
-  addMember, create, getOne, internalMembership, listMembers, listMine, removeMember, setDefault, update,
+  addMember, completeGoogleOAuth, create, getGoogleProfileSetup, getOne, internalMembership, listMembers,
+  listMine, removeMember, saveGoogleProfileSetup, setDefault, startGoogleOAuth, update,
 } from "../controller/workspaceController.js";
 
 export function workspaceRoutes() {
@@ -20,6 +21,10 @@ export function workspaceRoutes() {
   router.get("/", listMine);
   router.post("/", create);
   router.post("/:id/default", setDefault);
+  router.get("/:id/google-profile", getGoogleProfileSetup);
+  router.patch("/:id/google-profile", saveGoogleProfileSetup);
+  router.post("/:id/google-profile/oauth/start", startGoogleOAuth);
+  router.post("/:id/google-profile/oauth/callback", completeGoogleOAuth);
   router.get("/:id/terms", listBusinessTerms);
   router.post("/:id/terms", createBusinessTerm);
   router.put("/:id/terms/:termId", updateBusinessTerm);

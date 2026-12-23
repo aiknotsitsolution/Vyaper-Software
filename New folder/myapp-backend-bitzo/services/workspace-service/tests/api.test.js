@@ -6,6 +6,9 @@ const { serviceConfig } = await import("../config/index.js");
 const { workspaceRoutes } = await import("../routes/index.js");
 const { workspaceSchema } = await import("../controller/workspaceController.js");
 const { businessTermSchema } = await import("../controller/businessTermController.js");
+const {
+  createGoogleOAuthState, googleProfileSetupSchema, verifyGoogleOAuthState,
+} = await import("../controller/workspaceController.js");
 
 test("workspace schema accepts the business profile form payload", () => {
   const logoUrl = "x".repeat(580_000);
@@ -14,6 +17,21 @@ test("workspace schema accepts the business profile form payload", () => {
     businessType: "Retailer",
     logoUrl,
     signatureUrl: logoUrl,
+  });
+
+  test("Google Profile setup and OAuth state validate", () => {
+    const setup = googleProfileSetupSchema.parse({
+      businessName: "  Test Business ",
+      category: "Shopping",
+      businessType: ["local"],
+      address: { country: "India", city: "Bhopal", pincode: "462001", state: "Madhya Pradesh" },
+      status: "in-progress",
+    });
+    assert.equal(setup.businessName, "Test Business");
+    assert.equal(setup.category, "Shopping");
+    const state = createGoogleOAuthState("65d000000000000000000001");
+    assert.equal(verifyGoogleOAuthState(state, "65d000000000000000000001").businessId, "65d000000000000000000001");
+    assert.throws(() => verifyGoogleOAuthState(state, "65d000000000000000000002"), /Google OAuth state has expired/);
   });
   assert.equal(parsed.email, "");
   assert.equal(parsed.businessType, "Retailer");
