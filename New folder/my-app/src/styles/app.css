@@ -10101,6 +10101,90 @@ button {
   color-scheme: light;
 }
 
+.sale-entry-state-field {
+  position: relative;
+}
+
+.sale-state-picker {
+  position: relative;
+  min-width: 0;
+}
+
+.sale-state-picker > button {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  height: 27px;
+  align-items: center;
+  border: 0;
+  border-bottom: 1px solid #dedfe1;
+  background: transparent;
+  padding: 0 3px;
+  color: #333d4b;
+  font: inherit;
+  font-size: 12px;
+  text-align: left;
+}
+
+.sale-state-picker > button span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sale-state-dropdown {
+  position: absolute;
+  z-index: 50;
+  top: calc(100% + 3px);
+  right: 0;
+  width: 300px;
+  height: 240px;
+  max-width: min(300px, calc(100vw - 32px));
+  max-height: calc(100dvh - 100px);
+  overflow-x: hidden;
+  overflow-y: scroll;
+  border: 1px solid #d2d7dd;
+  border-radius: 4px;
+  background: #fff;
+  box-shadow: 0 4px 12px rgb(22 35 54 / 18%);
+  overscroll-behavior: contain;
+  scrollbar-color: #9aa8b8 #edf0f3;
+  scrollbar-width: thin;
+}
+
+.sale-state-dropdown::-webkit-scrollbar {
+  width: 8px;
+}
+
+.sale-state-dropdown::-webkit-scrollbar-track {
+  background: #edf0f3;
+}
+
+.sale-state-dropdown::-webkit-scrollbar-thumb {
+  border: 2px solid #edf0f3;
+  border-radius: 8px;
+  background: #9aa8b8;
+}
+
+.sale-state-dropdown button {
+  display: block;
+  width: 100%;
+  min-height: 30px;
+  border: 0;
+  background: #fff;
+  padding: 6px 10px;
+  color: #333d4b;
+  font: inherit;
+  font-size: 12px;
+  text-align: left;
+  white-space: normal;
+}
+
+.sale-state-dropdown button:hover,
+.sale-state-dropdown button[aria-selected="true"] {
+  background: #eef5ff;
+}
+
 .sale-entry-bill-fields svg {
   color: #1687f5;
 }
@@ -10748,6 +10832,10 @@ button {
   padding: 28px 36px;
 }
 
+.sale-summary-payment {
+  grid-template-columns: minmax(280px, 1fr) minmax(350px, 415px) minmax(350px, auto);
+}
+
 .sale-entry-extra-actions {
   display: grid;
   gap: 10px;
@@ -11029,6 +11117,164 @@ button {
 .sale-entry-attachments {
   display: grid;
   gap: 10px;
+}
+
+.sale-payment-controls {
+  display: grid;
+  width: min(415px, 100%);
+  gap: 12px;
+  border: 1px solid #dfe3e8;
+  border-radius: 6px;
+  background: #fff;
+  padding: 16px;
+}
+
+.sale-inline-payment-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 24px;
+  align-items: end;
+  gap: 14px;
+}
+
+.sale-inline-payment-picker {
+  position: relative;
+  display: grid;
+  min-width: 0;
+  gap: 5px;
+  color: #78869a;
+  font-size: 11px;
+}
+
+.sale-inline-payment-picker > button,
+.sale-inline-payment-amount input {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  min-height: 40px;
+  align-items: center;
+  justify-content: space-between;
+  border: 1px solid #d2d7dd;
+  border-radius: 5px;
+  background: #fff;
+  padding: 0 10px;
+  color: #344054;
+  font: inherit;
+  font-size: 13px;
+}
+
+.sale-inline-payment-picker > button span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sale-inline-payment-picker > button svg {
+  flex: 0 0 auto;
+  color: #778398;
+}
+
+.sale-inline-payment-amount {
+  display: grid;
+  min-width: 0;
+  gap: 5px;
+  color: #78869a;
+  font-size: 11px;
+}
+
+.sale-inline-payment-amount input {
+  display: block;
+}
+
+.sale-inline-payment-picker > button:disabled,
+.sale-inline-payment-amount input[readonly] {
+  background: #f7f8fa;
+  color: #667085;
+}
+
+.sale-inline-payment-menu {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 3px);
+  left: 0;
+  width: 100%;
+  max-height: 220px;
+  overflow-y: auto;
+  border: 1px solid #dce3eb;
+  border-radius: 5px;
+  background: #fff;
+  box-shadow: 0 4px 12px rgb(22 35 54 / 18%);
+}
+
+.sale-inline-payment-menu button {
+  display: flex;
+  width: 100%;
+  min-height: 32px;
+  align-items: center;
+  gap: 7px;
+  border: 0;
+  background: #fff;
+  padding: 6px 10px;
+  color: #45546a;
+  font: inherit;
+  font-size: 12px;
+  text-align: left;
+}
+
+.sale-inline-payment-menu button:hover,
+.sale-inline-payment-menu button[aria-selected="true"] {
+  background: #eef5ff;
+}
+
+.sale-inline-payment-menu .sale-inline-add-bank {
+  color: #0876e8;
+}
+
+.sale-inline-remove-payment {
+  display: grid;
+  width: 24px;
+  min-height: 40px;
+  place-items: center;
+  border: 0;
+  background: transparent;
+  color: #b94a55;
+}
+
+.sale-inline-payment-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.sale-inline-add-payment {
+  display: inline-flex;
+  min-height: 24px;
+  align-items: center;
+  gap: 3px;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  color: #0876e8;
+  font: inherit;
+  font-size: 12px;
+}
+
+.sale-inline-payment-footer strong {
+  color: #475467;
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.sale-inline-add-payment:disabled,
+.sale-inline-remove-payment:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.sale-inline-payment-error {
+  margin: 0;
+  color: #b42335;
+  font-size: 11px;
 }
 
 .sale-entry-attachments .sale-extra-button {
@@ -13192,6 +13438,10 @@ button {
     padding: 20px 16px;
   }
 
+  .sale-summary-payment {
+    grid-template-columns: minmax(0, 1fr) minmax(300px, 415px);
+  }
+
   .sale-entry-grand-total {
     grid-column: 1 / -1;
     justify-content: flex-start;
@@ -13381,6 +13631,10 @@ button {
     grid-template-columns: 1fr;
   }
 
+  .sale-summary-payment {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
   .sale-entry-grand-total {
     grid-column: auto;
     flex-wrap: wrap;
@@ -13394,6 +13648,10 @@ button {
     flex-wrap: wrap;
     justify-content: flex-end;
     gap: 6px;
+  }
+
+  .sale-inline-payment-footer {
+    flex-wrap: wrap;
   }
 }
 
@@ -20871,6 +21129,10 @@ button {
   place-items: center;
   background: rgb(0 0 0 / 50%);
   padding: 24px 16px;
+}
+
+.sale-bank-account-backdrop {
+  z-index: 1601;
 }
 
 .purchase-bank-dialog {

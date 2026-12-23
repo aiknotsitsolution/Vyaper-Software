@@ -61,11 +61,53 @@ const invoiceThemes = [
   { id: "vintage", label: "Vintage Theme" },
 ];
 
+const stateOfSupplyOptions = [
+  "None",
+  "Andaman & Nicobar Islands",
+  "Andhra Pradesh",
+  "Arunachal Pradesh",
+  "Assam",
+  "Bihar",
+  "Chandigarh",
+  "Chhattisgarh",
+  "Dadra & Nagar Haveli & Daman & Diu",
+  "Daman & Diu",
+  "Delhi",
+  "Goa",
+  "Gujarat",
+  "Haryana",
+  "Himachal Pradesh",
+  "Jammu & Kashmir",
+  "Jharkhand",
+  "Karnataka",
+  "Kerala",
+  "Ladakh",
+  "Lakshadweep",
+  "Madhya Pradesh",
+  "Maharashtra",
+  "Manipur",
+  "Meghalaya",
+  "Mizoram",
+  "Nagaland",
+  "Odisha",
+  "Puducherry",
+  "Punjab",
+  "Rajasthan",
+  "Sikkim",
+  "Tamil Nadu",
+  "Telangana",
+  "Tripura",
+  "Uttar Pradesh",
+  "Uttarakhand",
+  "West Bengal",
+];
+
 const invoiceColumnOptions = [
   ["category", "Item Category"],
   ["code", "Item Code"],
   ["hsn", "HSN/SAC Code"],
   ["description", "Description"],
+  ["discount", "Discount"],
 ];
 
 const termsApplicationOptions = [
@@ -85,6 +127,21 @@ const emptyBusinessTerms = {
   error: "",
   saveMessage: "",
 };
+
+function createBankAccountDraft() {
+  return {
+    name: "",
+    openingBalance: "",
+    asOfDate: asDateInputValue(new Date()),
+    accountNumber: "",
+    ifscCode: "",
+    upiId: "",
+    bankName: "",
+    accountHolderName: "",
+    printOfflineUpiQr: false,
+    printBankDetails: false,
+  };
+}
 
 const defaultInvoiceUnits = [
   { name: "Pieces", shortName: "PCS" },
@@ -1732,14 +1789,13 @@ function SaleEntryForm({
     ...(itemSettings.labels || {}),
   };
   const itemSettingColumns = [
-    ["category", "Category", itemSettings.category !== false],
-    ["description", itemLabels.description, itemSettings.description === true],
     ["mrp", itemLabels.mrp, itemSettings.mrp === true],
     ["serial", itemLabels.serial, itemSettings.serial === true],
     ["batch", itemLabels.batch, itemSettings.batch === true],
     ["expiry", itemLabels.expiry, itemSettings.expiry === true],
     ["manufacturingDate", itemLabels.manufacturingDate, itemSettings.manufacturingDate === true],
     ["model", itemLabels.model, itemSettings.model === true],
+    ["size", itemLabels.size, itemSettings.size === true],
   ].filter(([, , enabled]) => enabled);
   const isProforma = kind === "proforma";
   const isEstimate = kind === "estimate";
@@ -1769,14 +1825,26 @@ function SaleEntryForm({
   const [isAddPartyOpen, setIsAddPartyOpen] = useState(false);
   const [partyModalError, setPartyModalError] = useState("");
   const partyPickerRef = useRef(null);
+  const statePickerRef = useRef(null);
+  const paymentPanelRef = useRef(null);
   const unitPickerRefs = useRef(new Map());
   const unitMenuRef = useRef(null);
   const [invoiceDate, setInvoiceDate] = useState(sourceDocument?.date ? String(sourceDocument.date).slice(0, 10) : asDateInputValue(new Date()));
   const [stateOfSupply, setStateOfSupply] = useState(sourceDocument?.stateOfSupply || "");
+  const [stateMenuOpen, setStateMenuOpen] = useState(false);
   const [rows, setRows] = useState(() => invoiceRowsFromDocument(sourceDocument));
   const [roundOff, setRoundOff] = useState(sourceDocument?.roundOff ?? true);
   const [receivedAmount, setReceivedAmount] = useState(editDocument ? String(editDocument.paid || 0) : null);
-  const [receiptType, setReceiptType] = useState("Cash");
+  const [paymentRows, setPaymentRows] = useState([{ type: "Cash", amount: "" }]);
+  const [paymentTypeMenuIndex, setPaymentTypeMenuIndex] = useState(null);
+  const [bankAccounts, setBankAccounts] = useState([]);
+  const [bankAccountsError, setBankAccountsError] = useState("");
+  const [bankModalOpen, setBankModalOpen] = useState(false);
+  const [showBankFields, setShowBankFields] = useState(false);
+  const [bankError, setBankError] = useState("");
+  const [bankSaving, setBankSaving] = useState(false);
+  const [bankTargetIndex, setBankTargetIndex] = useState(0);
+  const [bankForm, setBankForm] = useState(createBankAccountDraft);
   const [description, setDescription] = useState(sourceDocument?.description || "");
   const [terms, setTerms] = useState(sourceDocument?.terms || "Thanks for doing business with us!");
   const [termsOpen, setTermsOpen] = useState(true);
@@ -1787,7 +1855,13 @@ function SaleEntryForm({
   const [termsApplyTo, setTermsApplyTo] = useState([]);
   const [termsModalError, setTermsModalError] = useState("");
   const termsSaving = termsState.saving;
-  const [columnSettings, setColumnSettings] = useState({ category: false, code: false, hsn: false, description: false });
+  const [columnSettings, setColumnSettings] = useState({
+    category: false,
+    code: false,
+    hsn: false,
+    description: false,
+    discount: false,
+  });
   const [tableSettingsOpen, setTableSettingsOpen] = useState(false);
   const [itemSettingsOpen, setItemSettingsOpen] = useState(false);
   const [unitDropdownIndex, setUnitDropdownIndex] = useState(null);
@@ -1861,9 +1935,25 @@ function SaleEntryForm({
   }, [documentType, isActive]);
 
   useEffect(() => {
+    if (!isActive || isQuotation) return undefined;
+    const controller = new AbortController();
+    listFinanceRecords("bank-accounts", { limit: 200 }, controller.signal)
+      .then((result) => {
+        setBankAccounts(result.data);
+        setBankAccountsError("");
+      })
+      .catch((loadError) => {
+        if (loadError.name !== "AbortError") setBankAccountsError(loadError.message);
+      });
+    return () => controller.abort();
+  }, [isActive, isQuotation]);
+
+  useEffect(() => {
     if (!isActive) return undefined;
     const closePartyMenu = (event) => {
       if (!partyPickerRef.current?.contains(event.target)) setPartyMenuOpen(false);
+      if (!statePickerRef.current?.contains(event.target)) setStateMenuOpen(false);
+      if (!paymentPanelRef.current?.contains(event.target)) setPaymentTypeMenuIndex(null);
     };
     document.addEventListener("mousedown", closePartyMenu);
     return () => document.removeEventListener("mousedown", closePartyMenu);
@@ -1906,18 +1996,30 @@ function SaleEntryForm({
     0,
   ) + 1;
   const invoiceNumber = editDocument?.number || nextNumber;
-  const received = isQuotation ? 0 : receivedAmount === null
-    ? paymentMode === "Cash" ? roundedTotal : 0
-    : Number(receivedAmount) || 0;
+  const paymentAmounts = paymentRows.map((payment, index) => {
+    if (payment.amount !== "") return Number(payment.amount) || 0;
+    if (index === 0 && receivedAmount !== null) return Number(receivedAmount) || 0;
+    return index === 0 && paymentMode === "Cash" ? roundedTotal : 0;
+  });
+  const paymentTotal = paymentAmounts.reduce((sum, amount) => sum + amount, 0);
+  const received = isQuotation ? 0 : paymentTotal;
   const balance = calculateBalance(roundedTotal, received);
   const shareTitle = isProforma ? "Proforma Invoice" : isEstimate ? "Estimate" : "Sale Invoice";
   const shareMessage = `${shareTitle} #${invoiceNumber}\nParty: ${customer.trim() || "Not selected"}\nTotal: ${formatCurrency(roundedTotal)}`;
-  const visibleColumns = invoiceColumnOptions.filter(([key]) => columnSettings[key]);
+  const showDiscountColumn = columnSettings.discount || itemSettings.discount === true;
+  const visibleColumns = invoiceColumnOptions.filter(([key]) => (
+    key === "discount" ? showDiscountColumn : columnSettings[key]
+  ));
   const tableMinWidth = 980
     + visibleColumns.length * 70
-    + itemSettingColumns.length * 75
-    + 170
+    + itemSettingColumns.filter(([key]) => key !== "size").length * 75
+    + (itemSettings.size === true ? 170 : 0)
     + enabledCustomFields.length * 100;
+  const columnsBeforeQuantity = 2
+    + visibleColumns.length
+    + itemSettingColumns.filter(([key]) => key !== "size").length
+    + enabledCustomFields.length
+    + (itemSettings.size === true ? 2 : 0);
   const visiblePartyOptions = parties.filter((party) =>
     party.name.toLowerCase().includes(customer.trim().toLowerCase()) ||
     (party.phone || "").includes(customer.trim()),
@@ -1962,6 +2064,65 @@ function SaleEntryForm({
     setRows((current) => current.map((row, rowIndex) =>
       rowIndex === index ? { ...row, [key]: value } : row,
     ));
+  };
+
+  const updatePaymentRow = (index, key, value) => {
+    const updatedPayments = paymentRows.map((payment, rowIndex) => (
+      rowIndex === index ? { ...payment, [key]: value } : payment
+    ));
+    setPaymentRows(updatedPayments);
+    if (key === "amount") {
+      setReceivedAmount(String(updatedPayments.reduce((sum, payment) => sum + (Number(payment.amount) || 0), 0)));
+    }
+  };
+
+  const addPaymentRow = () => {
+    const updatedPayments = paymentRows.map((payment, index) => (
+      index === 0 && payment.amount === "" && receivedAmount === null && paymentMode === "Cash"
+        ? { ...payment, amount: String(roundedTotal) }
+        : payment
+    ));
+    const amountTotal = updatedPayments.reduce((sum, payment) => sum + (Number(payment.amount) || 0), 0);
+    setPaymentRows([...updatedPayments, { type: "", amount: "" }]);
+    setReceivedAmount(String(amountTotal));
+  };
+
+  const removePaymentRow = (index) => {
+    const updatedPayments = paymentRows.filter((_, rowIndex) => rowIndex !== index);
+    setPaymentRows(updatedPayments);
+    setReceivedAmount(String(updatedPayments.reduce((sum, payment) => sum + (Number(payment.amount) || 0), 0)));
+    setPaymentTypeMenuIndex(null);
+  };
+
+  const updateBankForm = (key, value) => {
+    setBankForm((current) => ({ ...current, [key]: value }));
+    setBankError("");
+  };
+
+  const saveBankAccount = async () => {
+    if (!bankForm.name.trim()) {
+      setBankError("Enter an account display name.");
+      return;
+    }
+    setBankSaving(true);
+    setBankError("");
+    try {
+      const savedAccount = await createFinanceRecord("bank-accounts", {
+        ...bankForm,
+        name: bankForm.name.trim(),
+      });
+      setBankAccounts((current) => [...current, savedAccount]);
+      setPaymentRows((current) => current.map((payment, index) => (
+        index === bankTargetIndex ? { ...payment, type: savedAccount.name } : payment
+      )));
+      setBankModalOpen(false);
+      setShowBankFields(false);
+      setBankForm(createBankAccountDraft());
+    } catch (saveError) {
+      setBankError(saveError.message || "The bank account could not be saved.");
+    } finally {
+      setBankSaving(false);
+    }
   };
 
   const finishAfterSave = () => {
@@ -2100,6 +2261,7 @@ function SaleEntryForm({
         expiry: selectedItem?.expiry || row.expiry,
         manufacturingDate: selectedItem?.manufacturingDate || row.manufacturingDate,
         model: selectedItem?.model || row.model,
+        size: selectedItem?.size || row.size,
         wholesalePrice: selectedItem?.wholesalePrice || row.wholesalePrice,
         discount: selectedItem?.discount || row.discount,
         unit: selectedItem?.unit || row.unit,
@@ -2118,6 +2280,14 @@ function SaleEntryForm({
     const items = rows.filter((row) => row.item.trim() && Number(row.qty) > 0);
     if (items.length === 0) {
       setError("Add at least one item with a quantity greater than zero.");
+      return;
+    }
+    if (!isQuotation && paymentAmounts.some((amount) => amount < 0)) {
+      setError("Payment amounts cannot be negative.");
+      return;
+    }
+    if (!isQuotation && paymentRows.some((payment, index) => paymentAmounts[index] > 0 && !payment.type)) {
+      setError("Select a payment type for each payment amount.");
       return;
     }
     if (!isQuotation && (received < 0 || received > roundedTotal)) {
@@ -2149,9 +2319,9 @@ function SaleEntryForm({
           expiry: row.expiry,
           manufacturingDate: row.manufacturingDate,
           model: row.model,
+          size: row.size.trim() || undefined,
           wholesalePrice: row.wholesalePrice,
           discount: row.discount,
-          size: row.size.trim() || undefined,
           unit: row.unit === "NONE" ? "" : row.unit,
           qty: Number(row.qty),
           price: Number(row.price) || 0,
@@ -2164,20 +2334,31 @@ function SaleEntryForm({
       const savedDocument = editDocument
         ? await updateSalesDocument(documentType, editDocument.id, payload)
         : await createSalesDocument(documentType, payload);
-      let paymentRecorded = false;
-      if (!isQuotation && !editDocument && received > 0) {
-        try {
-          await createFinanceRecord("payment-in", {
-            partyId,
-            partyName: customer.trim(),
-            amount: received,
-            date: invoiceDate,
-            paymentType: receiptType,
-            allocations: [{ slug: documentType, docId: savedDocument.id, amount: received }],
-          });
-          paymentRecorded = true;
-        } catch (paymentError) {
-          notify("Invoice saved; payment not recorded", paymentError.message);
+      let paymentRecordedAmount = 0;
+      const paymentErrors = [];
+      if (!isQuotation && !editDocument) {
+        for (const [index, payment] of paymentRows.entries()) {
+          const amount = paymentAmounts[index];
+          if (amount <= 0) continue;
+          try {
+            await createFinanceRecord("payment-in", {
+              partyId,
+              partyName: customer.trim(),
+              amount,
+              date: invoiceDate,
+              paymentType: payment.type,
+              allocations: [{ slug: documentType, docId: savedDocument.id, amount }],
+            });
+            paymentRecordedAmount += amount;
+          } catch (paymentError) {
+            paymentErrors.push(paymentError.message);
+          }
+        }
+        if (paymentErrors.length > 0) {
+          const title = paymentRecordedAmount > 0
+            ? "Invoice saved; some payments not recorded"
+            : "Invoice saved; payment not recorded";
+          notify(title, paymentErrors.join("; "));
         }
       }
       if (showPreviewAfterSave && !skipPreview) {
@@ -2193,10 +2374,10 @@ function SaleEntryForm({
             amount: item.qty * item.price * (1 + item.taxPct / 100),
           })),
           total: savedDocument.total ?? roundedTotal,
-          paid: paymentRecorded ? received : Number(savedDocument.paid) || 0,
+          paid: paymentRecordedAmount || Number(savedDocument.paid) || 0,
           balance: calculateBalance(
             savedDocument.total ?? roundedTotal,
-            paymentRecorded ? received : Number(savedDocument.paid) || 0,
+            paymentRecordedAmount || Number(savedDocument.paid) || 0,
           ),
           terms: savedDocument.terms ?? terms,
           termsTitle: savedDocument.termsTitle ?? termsTitle,
@@ -2223,6 +2404,7 @@ function SaleEntryForm({
       expiry: row.expiry,
       manufacturingDate: row.manufacturingDate,
       model: row.model,
+      size: row.size.trim() || undefined,
       wholesalePrice: row.wholesalePrice,
       discount: row.discount,
       unit: row.unit === "NONE" ? "" : row.unit,
@@ -2283,11 +2465,11 @@ function SaleEntryForm({
       </button>
       {tableSettingsOpen && (
         <div className="sale-table-settings-menu" role="group" aria-label="Invoice item columns">
-          {invoiceColumnOptions.filter(([key]) => !["category", "description"].includes(key)).map(([key, label]) => (
+          {invoiceColumnOptions.map(([key, label]) => (
             <label key={key}>
               <input
                 type="checkbox"
-                checked={columnSettings[key]}
+                checked={columnSettings[key] || (key === "discount" && itemSettings.discount === true)}
                 onChange={(event) => setColumnSettings((current) => ({ ...current, [key]: event.target.checked }))}
               />
               {label}
@@ -2489,16 +2671,50 @@ function SaleEntryForm({
             />
             <CalendarDays size={15} />
           </label>
-          <label>
+          <label className="sale-entry-state-field">
             <span>State of supply</span>
-            <select value={stateOfSupply} onChange={(event) => setStateOfSupply(event.target.value)} aria-label="State of supply">
-              <option value="">Select</option>
-              <option>Delhi</option>
-              <option>Maharashtra</option>
-              <option>Karnataka</option>
-              <option>Uttar Pradesh</option>
-              <option>Other</option>
-            </select>
+            <div className="sale-state-picker" ref={statePickerRef}>
+              <button
+                type="button"
+                role="combobox"
+                aria-label="State of supply"
+                aria-haspopup="listbox"
+                aria-expanded={stateMenuOpen}
+                aria-controls="sale-state-of-supply-options"
+                onClick={() => setStateMenuOpen((open) => !open)}
+                onKeyDown={(event) => {
+                  if (event.key === "Escape") setStateMenuOpen(false);
+                }}
+              >
+                <span>{stateOfSupply || "None"}</span>
+              </button>
+              {stateMenuOpen && (
+                <div
+                  className="sale-state-dropdown"
+                  id="sale-state-of-supply-options"
+                  role="listbox"
+                  aria-label="States and union territories"
+                >
+                  {stateOfSupplyOptions.map((state) => {
+                    const value = state === "None" ? "" : state;
+                    return (
+                      <button
+                        type="button"
+                        role="option"
+                        aria-selected={stateOfSupply === value}
+                        key={state}
+                        onClick={() => {
+                          setStateOfSupply(value);
+                          setStateMenuOpen(false);
+                        }}
+                      >
+                        {state}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
             <ChevronDown size={15} />
           </label>
         </div>
@@ -2514,14 +2730,18 @@ function SaleEntryForm({
               <>
                 <tr>
                   <th className="sale-row-number" rowSpan="2">#</th>
-                  {itemSettingColumns.some(([key]) => key === "category") && <th rowSpan="2">Category</th>}
+                  {columnSettings.category && <th rowSpan="2">Category</th>}
                   {columnSettings.code && <th rowSpan="2">Item Code</th>}
                   <th className="sale-item-heading" rowSpan="2">Item</th>
                   {columnSettings.hsn && <th rowSpan="2">HSN/SAC Code</th>}
-                  {itemSettingColumns.filter(([key]) => !["category", "size"].includes(key)).map(([key, label]) => <th key={key} rowSpan="2">{label}</th>)}
+                  {columnSettings.description && <th rowSpan="2">Description</th>}
+                  {showDiscountColumn && <th rowSpan="2">Discount</th>}
+                  {itemSettingColumns.filter(([key]) => key !== "size").map(([key, label]) => <th key={key} rowSpan="2">{label}</th>)}
                   {enabledCustomFields.map((field) => <th key={field.key} rowSpan="2">{field.name}</th>)}
-                  <th className="sale-size-heading" rowSpan="2">Size</th>
-                  <th className="sale-size-result-heading" rowSpan="2">Calculated Size</th>
+                  {itemSettings.size === true && <>
+                    <th className="sale-size-heading" rowSpan="2">{itemLabels.size}</th>
+                    <th className="sale-size-result-heading" rowSpan="2">Calculated Size</th>
+                  </>}
                   <th rowSpan="2">Qty</th>
                   <th rowSpan="2">Unit</th>
                   <th rowSpan="2">Price/Unit<small>Without Tax</small></th>
@@ -2539,14 +2759,18 @@ function SaleEntryForm({
             ) : (
               <tr>
                 <th className="sale-row-number">#</th>
-                {itemSettingColumns.some(([key]) => key === "category") && <th>Category</th>}
+                {columnSettings.category && <th>Category</th>}
                 {columnSettings.code && <th>Item Code</th>}
                 <th className="sale-item-heading">Item</th>
                 {columnSettings.hsn && <th>HSN/SAC Code</th>}
-                {itemSettingColumns.filter(([key]) => !["category", "size"].includes(key)).map(([key, label]) => <th key={key}>{label}</th>)}
+                {columnSettings.description && <th>Description</th>}
+                {showDiscountColumn && <th>Discount</th>}
+                {itemSettingColumns.filter(([key]) => key !== "size").map(([key, label]) => <th key={key}>{label}</th>)}
                 {enabledCustomFields.map((field) => <th key={field.key}>{field.name}</th>)}
-                <th className="sale-size-heading">Size</th>
-                <th className="sale-size-result-heading">Calculated Size</th>
+                {itemSettings.size === true && <>
+                  <th className="sale-size-heading">{itemLabels.size}</th>
+                  <th className="sale-size-result-heading">Calculated Size</th>
+                </>}
                 <th>Qty</th>
                 <th>Unit</th>
                 <th>Price/Unit<small>Without Tax</small></th>
@@ -2562,7 +2786,7 @@ function SaleEntryForm({
             {rows.map((row, index) => (
               <tr key={index}>
                 <td>{index + 1}</td>
-                {itemSettingColumns.some(([key]) => key === "category") && <td>
+                {columnSettings.category && <td>
                   <select value={row.category} onChange={(event) => updateRow(index, "category", event.target.value)} aria-label={`Category for row ${index + 1}`}>
                     <option>ALL</option><option>Goods</option><option>Services</option>
                   </select>
@@ -2580,7 +2804,13 @@ function SaleEntryForm({
                   </datalist>
                 </td>
                 {columnSettings.hsn && <td><input value={row.hsn} onChange={(event) => updateRow(index, "hsn", event.target.value)} aria-label={`HSN code for row ${index + 1}`} /></td>}
-                {itemSettingColumns.filter(([key]) => !["category", "size"].includes(key)).map(([key, label]) => (
+                {columnSettings.description && <td>
+                  <input value={row.description} onChange={(event) => updateRow(index, "description", event.target.value)} aria-label={`Description for row ${index + 1}`} />
+                </td>}
+                {showDiscountColumn && <td>
+                  <input type="number" min="0" max="100" step="0.01" value={row.discount} onChange={(event) => updateRow(index, "discount", event.target.value)} aria-label={`Discount for row ${index + 1}`} />
+                </td>}
+                {itemSettingColumns.filter(([key]) => key !== "size").map(([key, label]) => (
                   <td key={key}>
                     <input
                       value={row[key] || ""}
@@ -2600,18 +2830,20 @@ function SaleEntryForm({
                     />
                   </td>
                 ))}
-                <td className="sale-size-cell">
-                  <input
-                    type="text"
-                    value={row.size}
-                    onChange={(event) => updateRow(index, "size", event.target.value)}
-                    placeholder="e.g. 16*16"
-                    aria-label={`Size calculation for row ${index + 1}`}
-                  />
-                </td>
-                <td className="sale-size-result-cell">
-                  <output>{sizeResults[index] || "—"}</output>
-                </td>
+                {itemSettings.size === true && <>
+                  <td className="sale-size-cell">
+                    <input
+                      type="text"
+                      value={row.size}
+                      onChange={(event) => updateRow(index, "size", event.target.value)}
+                      placeholder="e.g. 16*16"
+                      aria-label={`${itemLabels.size} for row ${index + 1}`}
+                    />
+                  </td>
+                  <td className="sale-size-result-cell">
+                    <output>{sizeResults[index] || "—"}</output>
+                  </td>
+                </>}
                 <td><input type="number" min="0" value={row.qty} onChange={(event) => updateRow(index, "qty", event.target.value)} aria-label={`Quantity for row ${index + 1}`} /></td>
                 <td>
                   <div
@@ -2655,7 +2887,7 @@ function SaleEntryForm({
               </tr>
             ))}
             <tr className="sale-entry-total-row">
-              <td colSpan={(isProforma ? 3 : 4) + visibleColumns.length + itemSettingColumns.length + enabledCustomFields.length + 2}>
+              <td colSpan={columnsBeforeQuantity}>
                 <button type="button" onClick={() => setRows((current) => [...current, createInvoiceRows()[0]])}>ADD ROW</button>
               </td>
               <td>{rows.reduce((sum, row) => sum + (Number(row.qty) || 0), 0)}</td>
@@ -2668,7 +2900,7 @@ function SaleEntryForm({
         </table>
       </div>
 
-      <div className="sale-entry-summary">
+      <div className={`sale-entry-summary${isQuotation ? "" : " sale-summary-payment"}`}>
         <div className="sale-entry-extra-actions">
           {!isProforma && (
             <button type="button" className="sale-extra-button" onClick={() => setTermsOpen((open) => !open)}>
@@ -2733,7 +2965,98 @@ function SaleEntryForm({
             </div>
           )}
         </div>
-        <div className="sale-entry-attachments">
+        <div className="sale-entry-attachments" ref={paymentPanelRef}>
+          {!isQuotation && (
+            <div className="sale-payment-controls">
+              {paymentRows.map((payment, index) => (
+                <div className="sale-inline-payment-row" key={index}>
+                  <div className="sale-inline-payment-picker">
+                    <span>Payment Type</span>
+                    <button
+                      type="button"
+                      aria-label={`Payment type ${index + 1}`}
+                      aria-haspopup="listbox"
+                      aria-expanded={paymentTypeMenuIndex === index}
+                      disabled={Boolean(editDocument)}
+                      onClick={() => setPaymentTypeMenuIndex((openIndex) => openIndex === index ? null : index)}
+                    >
+                      <span>{payment.type || "Select Type"}</span>
+                      <ChevronDown size={15} />
+                    </button>
+                    {paymentTypeMenuIndex === index && (
+                      <div className="sale-inline-payment-menu" role="listbox" aria-label="Payment types">
+                        <button
+                          type="button"
+                          className="sale-inline-add-bank"
+                          role="option"
+                          onClick={() => {
+                            setPaymentTypeMenuIndex(null);
+                            setBankTargetIndex(index);
+                            setBankError("");
+                            setBankModalOpen(true);
+                          }}
+                        >
+                          <Plus size={14} /> Add Bank A/C
+                        </button>
+                        {["Cash", "Cheque", "UPI", "Bank Transfer", "Other", ...bankAccounts.map((account) => account.name)]
+                          .map((type) => (
+                            <button
+                              type="button"
+                              role="option"
+                              aria-selected={payment.type === type}
+                              key={type}
+                              onClick={() => {
+                                updatePaymentRow(index, "type", type);
+                                setPaymentTypeMenuIndex(null);
+                              }}
+                            >
+                              {type}
+                            </button>
+                          ))}
+                      </div>
+                    )}
+                  </div>
+                  <label className="sale-inline-payment-amount">
+                    <span>Amount</span>
+                    <input
+                      type="number"
+                      min="0"
+                      max={roundedTotal}
+                      step="0.01"
+                      value={payment.amount !== ""
+                        ? payment.amount
+                        : index === 0 && receivedAmount !== null
+                          ? receivedAmount
+                          : index === 0 && paymentMode === "Cash"
+                            ? roundedTotal
+                            : ""}
+                      onChange={(event) => updatePaymentRow(index, "amount", event.target.value)}
+                      readOnly={Boolean(editDocument)}
+                      aria-label={`Payment amount ${index + 1}`}
+                    />
+                  </label>
+                  {paymentRows.length > 1 && (
+                    <button
+                      type="button"
+                      className="sale-inline-remove-payment"
+                      aria-label={`Remove payment ${index + 1}`}
+                      disabled={Boolean(editDocument)}
+                      onClick={() => removePaymentRow(index)}
+                    >
+                      <X size={15} />
+                    </button>
+                  )}
+                </div>
+              ))}
+              <div className="sale-inline-payment-footer">
+                <button type="button" className="sale-inline-add-payment" disabled={Boolean(editDocument)} onClick={addPaymentRow}>
+                  <Plus size={15} /> Add Payment type
+                </button>
+                <strong>Total payment: {formatCurrency(paymentTotal)} / {formatCurrency(roundedTotal)}</strong>
+              </div>
+              {bankAccountsError && <p className="sale-inline-payment-error" role="alert">{bankAccountsError}</p>}
+            </div>
+          )}
           <label className="sale-extra-button sale-description-field" title={description || "Add description"}>
             <FileText size={16} />
             <input
@@ -2744,14 +3067,6 @@ function SaleEntryForm({
               aria-label="Description"
             />
           </label>
-          {!isQuotation && (
-            <label className="sale-payment-type-field">
-              <span>Payment Type</span>
-              <select value={receiptType} onChange={(event) => setReceiptType(event.target.value)} aria-label="Payment type">
-                <option>Cash</option><option>UPI</option><option>Bank Transfer</option><option>Cheque</option><option>Other</option>
-              </select>
-            </label>
-          )}
           <label className="sale-extra-button sale-file-button">
             <Image size={16} /> ADD IMAGE
             <input type="file" accept="image/*" aria-label="Attach image" />
@@ -2774,9 +3089,9 @@ function SaleEntryForm({
                 max={roundedTotal}
                 step="0.01"
                 value={receivedAmount === null ? (paymentMode === "Cash" ? roundedTotal : "") : receivedAmount}
-                onChange={(event) => setReceivedAmount(event.target.value)}
-                readOnly={Boolean(editDocument)}
-                title={editDocument ? "Manage payments from the invoice actions." : "Amount received for this invoice"}
+                onChange={(event) => updatePaymentRow(0, "amount", event.target.value)}
+                readOnly={Boolean(editDocument) || paymentRows.length > 1}
+                title={editDocument || paymentRows.length > 1 ? "Set amounts in the payment rows above." : "Amount received for this invoice"}
                 aria-label="Received amount"
               />
             </label>
@@ -2904,6 +3219,79 @@ function SaleEntryForm({
           {unitLoadError && <p className="sale-unit-error" role="alert">{unitLoadError}</p>}
         </div>,
         document.body,
+      )}
+      {bankModalOpen && (
+        <div className="sale-bank-account-backdrop purchase-bank-modal-backdrop" onMouseDown={(event) => {
+          if (event.target === event.currentTarget && !bankSaving) setBankModalOpen(false);
+        }}>
+          <section className="purchase-bank-dialog" role="dialog" aria-modal="true" aria-labelledby="sale-bank-account-title">
+            <header>
+              <h2 id="sale-bank-account-title">Add Bank Account</h2>
+              <button type="button" aria-label="Close bank account dialog" disabled={bankSaving} onClick={() => setBankModalOpen(false)}>
+                <X size={20} />
+              </button>
+            </header>
+            <div className="purchase-bank-form-grid">
+              <label>
+                <span>Account Display Name <b>*</b></span>
+                <input autoFocus value={bankForm.name} onChange={(event) => updateBankForm("name", event.target.value)} placeholder="Enter Account Display Name" />
+              </label>
+              <label>
+                <span>Opening Balance</span>
+                <input type="number" value={bankForm.openingBalance} onChange={(event) => updateBankForm("openingBalance", event.target.value)} placeholder="Enter Opening Balance" />
+              </label>
+              <label>
+                <span>As of Date</span>
+                <input type="date" value={bankForm.asOfDate} onChange={(event) => updateBankForm("asOfDate", event.target.value)} />
+              </label>
+              {showBankFields && (
+                <>
+                  <label>
+                    <span>Account Number</span>
+                    <input value={bankForm.accountNumber} onChange={(event) => updateBankForm("accountNumber", event.target.value)} placeholder="Enter Account Number" />
+                  </label>
+                  <label className="purchase-bank-ifsc">
+                    <span>IFSC Code</span>
+                    <input value={bankForm.ifscCode} onChange={(event) => updateBankForm("ifscCode", event.target.value)} placeholder="Enter IFSC" />
+                    <Search size={16} />
+                  </label>
+                  <label>
+                    <span>UPI ID for QR Code</span>
+                    <input value={bankForm.upiId} onChange={(event) => updateBankForm("upiId", event.target.value)} placeholder="Enter UPI ID" />
+                  </label>
+                  <label>
+                    <span>Bank Name</span>
+                    <input value={bankForm.bankName} onChange={(event) => updateBankForm("bankName", event.target.value)} placeholder="Enter Bank Name" />
+                  </label>
+                  <label>
+                    <span>Account Holder Name</span>
+                    <input value={bankForm.accountHolderName} onChange={(event) => updateBankForm("accountHolderName", event.target.value)} placeholder="Enter Account Holder Name" />
+                  </label>
+                </>
+              )}
+            </div>
+            <button type="button" className="purchase-bank-more-fields" onClick={() => setShowBankFields((visible) => !visible)}>
+              <Plus size={16} /> {showBankFields ? "Show fewer fields" : "Add more fields"}
+            </button>
+            <div className="purchase-bank-checks">
+              <label>
+                <input type="checkbox" checked={bankForm.printOfflineUpiQr} onChange={(event) => updateBankForm("printOfflineUpiQr", event.target.checked)} />
+                Print offline UPI QR on Invoices (Only UPI, No automatic reconciliation)
+              </label>
+              <label>
+                <input type="checkbox" checked={bankForm.printBankDetails} onChange={(event) => updateBankForm("printBankDetails", event.target.checked)} />
+                Print Bank Details on Invoices
+              </label>
+            </div>
+            {bankError && <p className="purchase-bank-error" role="alert">{bankError}</p>}
+            <footer>
+              <button type="button" disabled={bankSaving} onClick={() => setBankModalOpen(false)}>Cancel</button>
+              <button type="button" className="purchase-bank-save" disabled={bankSaving} onClick={saveBankAccount}>
+                {bankSaving ? "Saving..." : "Save Details"}
+              </button>
+            </footer>
+          </section>
+        </div>
       )}
       {itemSettingsOpen && (
         <div className="sale-item-settings-overlay">
