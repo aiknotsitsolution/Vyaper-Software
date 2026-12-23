@@ -9948,8 +9948,10 @@ button {
 
 .sale-entry-customer {
   display: flex;
+  max-width: 650px;
+  flex-wrap: wrap;
   align-items: flex-start;
-  gap: 20px;
+  gap: 12px 20px;
 }
 
 .sale-party-picker {
@@ -10064,6 +10066,37 @@ button {
 .sale-entry-customer > input {
   width: 150px;
   font-size: 12px;
+}
+
+.sale-entry-customer > .sale-billing-name {
+  width: 228px;
+  height: 37px;
+  flex: 0 0 228px;
+  border: 1px solid #d1d4d8;
+  border-radius: 4px;
+  background: #fff;
+  padding: 0 12px;
+  color: #59687d;
+  font-size: 12px;
+}
+
+.sale-entry-customer > .sale-billing-address {
+  width: 228px;
+  height: 90px;
+  flex: 0 0 228px;
+  border: 1px solid #d1d4d8;
+  border-radius: 4px;
+  background: #fff;
+  padding: 10px 12px;
+  color: #59687d;
+  font: inherit;
+  font-size: 12px;
+  resize: vertical;
+}
+
+.sale-entry-customer > .sale-billing-name::placeholder,
+.sale-entry-customer > .sale-billing-address::placeholder {
+  color: #939baa;
 }
 
 .sale-entry-bill-fields {
@@ -13611,6 +13644,7 @@ button {
 
   .sale-entry-customer {
     width: 100%;
+    max-width: 100%;
     gap: 8px;
   }
 
@@ -13625,6 +13659,12 @@ button {
 
   .sale-entry-customer > input {
     width: min(40%, 150px);
+  }
+
+  .sale-entry-customer > .sale-billing-name,
+  .sale-entry-customer > .sale-billing-address {
+    width: 100%;
+    flex: 1 1 100%;
   }
 
   .sale-entry-summary {

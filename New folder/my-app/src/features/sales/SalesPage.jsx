@@ -168,6 +168,18 @@ function formatCurrency(value, showPaise = false) {
   }).format(Number(value) || 0);
 }
 
+function partyBillingAddress(party) {
+  const detailedAddress = [
+    party.billingAddressLine1,
+    party.billingAddressLine2,
+    party.billingAddressCity,
+    party.billingAddressState,
+    party.billingAddressPincode,
+  ].filter(Boolean).join(", ");
+  if (detailedAddress) return detailedAddress;
+  return party.billingAddress === "India" ? "" : party.billingAddress || "";
+}
+
 function calculateBalance(total, received) {
   const difference = Number(total) - Number(received);
   return Math.max(0, Math.round((difference + Number.EPSILON) * 100) / 100);
@@ -505,7 +517,12 @@ export function InvoicePreviewModal({
               </div>
             </div>
             <div className="invoice-preview-parties">
-              <section><strong>{isDeliveryChallan ? "Delivery Challan For:" : "Bill To:"}</strong><span>{invoice.partyName || invoice.customer || "Customer"}</span>{invoice.phone && <span>{invoice.phone}</span>}</section>
+              <section>
+                <strong>{isDeliveryChallan ? "Delivery Challan For:" : "Bill To:"}</strong>
+                <span>{isDeliveryChallan ? invoice.partyName || invoice.customer || "Customer" : invoice.billingName || invoice.partyName || invoice.customer || "Customer"}</span>
+                {invoice.billingAddress && <span>{invoice.billingAddress}</span>}
+                {invoice.phone && <span>{invoice.phone}</span>}
+              </section>
               <section>
                 <strong>{detailsHeading}:</strong>
                 <span>{numberHeading} {invoice.number}</span>
@@ -1054,7 +1071,7 @@ export default function SalesPage({ kind = "sale" }) {
             item: item.name || item.item || "",
             hsn: item.hsn || "",
             description: item.description || "",
-            size: item.size || "",
+            size: item.size == null ? "" : String(item.size),
             expiry: "",
             qty: String(item.qty ?? ""),
             unit: item.unit || "NONE",
@@ -1814,6 +1831,8 @@ function SaleEntryForm({
   const termsError = termsBusinessId ? termsState.error : "Select a business before loading its terms.";
   const [paymentMode, setPaymentMode] = useState(sourceDocument?.paymentMode || "Cash");
   const [customer, setCustomer] = useState(sourceDocument?.partyName || "");
+  const [billingName, setBillingName] = useState(sourceDocument?.billingName || sourceDocument?.partyName || "");
+  const [billingAddress, setBillingAddress] = useState(sourceDocument?.billingAddress || "");
   const [partyId, setPartyId] = useState(sourceDocument?.partyId || "");
   const [phone, setPhone] = useState(sourceDocument?.phone || "");
   const [partyState, setPartyState] = useState({ parties: [], storageError: "" });
@@ -2230,6 +2249,8 @@ function SaleEntryForm({
         storageError: "",
       }));
       setCustomer(savedParty.name);
+      setBillingName(savedParty.name);
+      setBillingAddress(partyBillingAddress(savedParty));
       setPartyId(savedParty.id);
       setPhone(savedParty.phone || "");
       setPartyModalError("");
@@ -2261,7 +2282,7 @@ function SaleEntryForm({
         expiry: selectedItem?.expiry || row.expiry,
         manufacturingDate: selectedItem?.manufacturingDate || row.manufacturingDate,
         model: selectedItem?.model || row.model,
-        size: selectedItem?.size || row.size,
+        size: selectedItem?.size == null ? row.size : String(selectedItem.size),
         wholesalePrice: selectedItem?.wholesalePrice || row.wholesalePrice,
         discount: selectedItem?.discount || row.discount,
         unit: selectedItem?.unit || row.unit,
@@ -2299,6 +2320,8 @@ function SaleEntryForm({
       const payload = {
         partyId,
         partyName: customer.trim(),
+        billingName: billingName.trim(),
+        billingAddress: billingAddress.trim(),
         phone: phone.trim(),
         date: invoiceDate,
         stateOfSupply,
@@ -2367,6 +2390,8 @@ function SaleEntryForm({
           ...savedDocument,
           number: savedDocument.number || invoiceNumber,
           partyName: savedDocument.partyName || customer.trim(),
+          billingName: savedDocument.billingName || billingName.trim(),
+          billingAddress: savedDocument.billingAddress || billingAddress.trim(),
           phone: savedDocument.phone || phone,
           date: savedDocument.date || invoiceDate,
           items: savedDocument.items || payload.items.map((item) => ({
@@ -2419,6 +2444,8 @@ function SaleEntryForm({
     setPreviewInvoice({
       number: invoiceNumber,
       partyName: customer,
+      billingName: billingName.trim(),
+      billingAddress: billingAddress.trim(),
       phone,
       date: invoiceDate,
       stateOfSupply,
@@ -2593,6 +2620,8 @@ function SaleEntryForm({
                 onChange={(event) => {
                   setCustomer(event.target.value);
                   setPartyId("");
+                  setBillingName(event.target.value);
+                  setBillingAddress("");
                   setPartyMenuOpen(true);
                 }}
                 placeholder={isEstimate ? "Party *" : "Search by Name/Phone *"}
@@ -2627,6 +2656,8 @@ function SaleEntryForm({
                     aria-selected={customer === party.name}
                     onClick={() => {
                       setCustomer(party.name);
+                      setBillingName(party.billingName || party.name);
+                      setBillingAddress(partyBillingAddress(party));
                       setPartyId(party.id);
                       setPhone(party.phone || "");
                       setPartyMenuOpen(false);
@@ -2643,13 +2674,29 @@ function SaleEntryForm({
             )}
           </div>
           {!isQuotation && (
-            <input
-              type="tel"
-              value={phone}
-              onChange={(event) => setPhone(event.target.value)}
-              placeholder="Phone No."
-              aria-label="Phone number"
-            />
+            <>
+              <input
+                className="sale-billing-name"
+                value={billingName}
+                onChange={(event) => setBillingName(event.target.value)}
+                placeholder="Billing Name (Optional)"
+                aria-label="Billing name (optional)"
+              />
+              <input
+                type="tel"
+                value={phone}
+                onChange={(event) => setPhone(event.target.value)}
+                placeholder="Phone No."
+                aria-label="Phone number"
+              />
+              <textarea
+                className="sale-billing-address"
+                value={billingAddress}
+                onChange={(event) => setBillingAddress(event.target.value)}
+                placeholder="Billing Address"
+                aria-label="Billing address"
+              />
+            </>
           )}
         </div>
         <div className="sale-entry-bill-fields">
