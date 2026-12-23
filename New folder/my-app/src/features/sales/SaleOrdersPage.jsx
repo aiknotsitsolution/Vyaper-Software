@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import SystemCalculatorButton from "@/shared/components/SystemCalculatorButton";
+import { createFinanceRecord, listFinanceRecords } from "@/features/finance/financeApi";
 import {
   CalendarDays,
   ChevronDown,
@@ -11,6 +12,7 @@ import {
   Plus,
   Settings,
   Store,
+  Trash2,
   X,
 } from "lucide-react";
 
@@ -138,10 +140,27 @@ export function SaleOrderForm() {
   const [orderDate, setOrderDate] = useState(dateInputValue(new Date()));
   const [dueDate, setDueDate] = useState(dateInputValue(new Date()));
   const [stateOfSupply, setStateOfSupply] = useState("");
-  const [paymentType, setPaymentType] = useState("Cash");
-  const [paymentTypes, setPaymentTypes] = useState(["Cash", "Bank Transfer", "UPI"]);
-  const [newPaymentType, setNewPaymentType] = useState("");
-  const [addTypeOpen, setAddTypeOpen] = useState(false);
+  const [paymentRows, setPaymentRows] = useState([{ type: "Cash", amount: "" }]);
+  const [paymentReference, setPaymentReference] = useState("");
+  const [bankAccounts, setBankAccounts] = useState([]);
+  const [bankAccountsError, setBankAccountsError] = useState("");
+  const [bankModalOpen, setBankModalOpen] = useState(false);
+  const [showBankFields, setShowBankFields] = useState(false);
+  const [bankError, setBankError] = useState("");
+  const [bankSaving, setBankSaving] = useState(false);
+  const [bankTargetIndex, setBankTargetIndex] = useState(0);
+  const [bankForm, setBankForm] = useState(() => ({
+    name: "",
+    openingBalance: "",
+    asOfDate: dateInputValue(new Date()),
+    accountNumber: "",
+    ifscCode: "",
+    upiId: "",
+    bankName: "",
+    accountHolderName: "",
+    printOfflineUpiQr: false,
+    printBankDetails: false,
+  }));
   const [rows, setRows] = useState(createRows);
   const [roundOff, setRoundOff] = useState(true);
   const [roundOffValue, setRoundOffValue] = useState("");
@@ -160,6 +179,21 @@ export function SaleOrderForm() {
   });
   const subtotal = rowAmounts.reduce((total, amount) => total + amount, 0);
   const total = roundOff ? Math.round(subtotal + (Number(roundOffValue) || 0)) : subtotal;
+  const paymentTotal = paymentRows.reduce((sum, payment) => sum + (Number(payment.amount) || 0), 0);
+  const showPaymentOptions = rows.some((row) => row.item.trim());
+
+  useEffect(() => {
+    const controller = new AbortController();
+    listFinanceRecords("bank-accounts", { limit: 200 }, controller.signal)
+      .then((result) => {
+        setBankAccounts(result.data);
+        setBankAccountsError("");
+      })
+      .catch((loadError) => {
+        if (loadError.name !== "AbortError") setBankAccountsError(loadError.message);
+      });
+    return () => controller.abort();
+  }, []);
 
   const updateRow = (rowIndex, field, value) => {
     setRows((current) => current.map((row, index) =>
@@ -167,15 +201,49 @@ export function SaleOrderForm() {
     ));
   };
 
-  const addPaymentType = () => {
-    const value = newPaymentType.trim();
-    if (!value) return;
-    if (!paymentTypes.some((type) => type.toLowerCase() === value.toLowerCase())) {
-      setPaymentTypes((current) => [...current, value]);
+  const updatePaymentRow = (index, key, value) => {
+    setPaymentRows((current) => current.map((payment, rowIndex) => (
+      rowIndex === index ? { ...payment, [key]: value } : payment
+    )));
+  };
+
+  const updateBankForm = (key, value) => {
+    setBankForm((current) => ({ ...current, [key]: value }));
+    setBankError("");
+  };
+
+  const saveBankAccount = async () => {
+    if (!bankForm.name.trim()) {
+      setBankError("Enter an account display name.");
+      return;
     }
-    setPaymentType(value);
-    setNewPaymentType("");
-    setAddTypeOpen(false);
+    setBankSaving(true);
+    setBankError("");
+    try {
+      const savedAccount = await createFinanceRecord("bank-accounts", {
+        ...bankForm,
+        name: bankForm.name.trim(),
+      });
+      setBankAccounts((current) => [...current, savedAccount]);
+      updatePaymentRow(bankTargetIndex, "type", savedAccount.name);
+      setBankModalOpen(false);
+      setBankForm({
+        name: "",
+        openingBalance: "",
+        asOfDate: dateInputValue(new Date()),
+        accountNumber: "",
+        ifscCode: "",
+        upiId: "",
+        bankName: "",
+        accountHolderName: "",
+        printOfflineUpiQr: false,
+        printBankDetails: false,
+      });
+    } catch (saveError) {
+      setBankError(saveError.message || "The bank account could not be saved.");
+    } finally {
+      setBankSaving(false);
+    }
   };
 
   const saveOrder = () => {
@@ -192,6 +260,18 @@ export function SaleOrderForm() {
       setError("Add at least one item with a quantity greater than zero.");
       return;
     }
+    if (paymentRows.some((payment) => Number(payment.amount) < 0)) {
+      setError("Payment amounts cannot be negative.");
+      return;
+    }
+    if (paymentRows.some((payment) => Number(payment.amount) > 0 && !payment.type)) {
+      setError("Select a payment type for each payment amount.");
+      return;
+    }
+    if (paymentTotal > total) {
+      setError("Total payment cannot be greater than the sale order total.");
+      return;
+    }
 
     const order = {
       id: `sale-order-${orderNumber}`,
@@ -201,7 +281,12 @@ export function SaleOrderForm() {
       orderDate,
       dueDate,
       stateOfSupply,
-      paymentType,
+      paymentType: paymentRows[0]?.type || "Cash",
+      payments: paymentRows
+        .filter((payment) => payment.type || payment.amount)
+        .map((payment) => ({ ...payment, amount: Number(payment.amount) || 0 })),
+      paymentReference: paymentReference.trim(),
+      totalPayment: paymentTotal,
       description: description.trim(),
       terms: terms.trim(),
       total,
@@ -342,19 +427,73 @@ export function SaleOrderForm() {
           {termsOpen && <textarea value={terms} onChange={(event) => setTerms(event.target.value)} placeholder="Enter terms and conditions" aria-label="Terms and conditions" />}
         </div>
         <div className="sale-entry-attachments sale-order-payment">
-          <label className="sale-order-payment-type">
-            <span>Payment Type</span>
-            <select value={paymentType} onChange={(event) => setPaymentType(event.target.value)} aria-label="Payment type">
-              {paymentTypes.map((type) => <option key={type}>{type}</option>)}
-            </select>
-          </label>
-          <button type="button" className="sale-order-add-type" onClick={() => setAddTypeOpen((open) => !open)}>
-            <Plus size={15} /> Add Payment type
-          </button>
-          {addTypeOpen && (
-            <div className="sale-order-new-type">
-              <input value={newPaymentType} onChange={(event) => setNewPaymentType(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") addPaymentType(); }} aria-label="New payment type" />
-              <button type="button" onClick={addPaymentType}>Add</button>
+          {showPaymentOptions && (
+            <div className="sale-order-payment-fields">
+              {paymentRows.map((payment, index) => (
+                <div className="sale-order-payment-row" key={index}>
+                  <label className="sale-order-payment-type">
+                    <span>{index === 0 ? "Payment Type" : `Payment Type ${index + 1}`}</span>
+                    <select
+                      value={payment.type}
+                      onChange={(event) => {
+                        if (event.target.value === "__add_bank__") {
+                          setBankTargetIndex(index);
+                          setBankError("");
+                          setBankModalOpen(true);
+                        } else {
+                          updatePaymentRow(index, "type", event.target.value);
+                        }
+                      }}
+                      aria-label={`Payment type ${index + 1}`}
+                    >
+                      <option value="">Select Type</option>
+                      <option value="__add_bank__">Add Bank A/C</option>
+                      <option>Cash</option>
+                      <option>UPI</option>
+                      <option>Bank Transfer</option>
+                      <option>Cheque</option>
+                      {bankAccounts.map((account) => <option key={account.id || account.name}>{account.name}</option>)}
+                    </select>
+                  </label>
+                  <label className="sale-order-payment-amount">
+                    <span>Amount</span>
+                    <input
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      value={payment.amount}
+                      onChange={(event) => updatePaymentRow(index, "amount", event.target.value)}
+                      aria-label={`Payment amount ${index + 1}`}
+                    />
+                  </label>
+                  {paymentRows.length > 1 && (
+                    <button
+                      type="button"
+                      className="sale-order-remove-payment"
+                      aria-label={`Remove payment ${index + 1}`}
+                      onClick={() => setPaymentRows((current) => current.filter((_, rowIndex) => rowIndex !== index))}
+                    >
+                      <Trash2 size={16} />
+                    </button>
+                  )}
+                </div>
+              ))}
+              <button
+                type="button"
+                className="sale-order-add-type"
+                onClick={() => setPaymentRows((current) => [...current, { type: "", amount: "" }])}
+              >
+                <Plus size={15} /> Add Payment type
+              </button>
+              <label className="sale-order-reference">
+                <span>Reference No.</span>
+                <input value={paymentReference} onChange={(event) => setPaymentReference(event.target.value)} aria-label="Payment reference number" />
+              </label>
+              <div className="sale-order-payment-total">
+                <span>Total Payment</span>
+                <output>{displayAmount(paymentTotal)}</output>
+              </div>
+              {bankAccountsError && <p className="sale-order-payment-error" role="alert">{bankAccountsError}</p>}
             </div>
           )}
           <label className="sale-extra-button sale-order-description">
@@ -373,6 +512,71 @@ export function SaleOrderForm() {
           <output>{displayAmount(total)}</output>
         </div>
       </div>
+
+      {bankModalOpen && (
+        <div className="purchase-bank-modal-backdrop" onMouseDown={(event) => {
+          if (event.target === event.currentTarget && !bankSaving) setBankModalOpen(false);
+        }}>
+          <section className="purchase-bank-dialog" role="dialog" aria-modal="true" aria-labelledby="sale-order-bank-title">
+            <header>
+              <h2 id="sale-order-bank-title">Add Bank Account</h2>
+              <button type="button" aria-label="Close bank account dialog" onClick={() => !bankSaving && setBankModalOpen(false)}><X size={20} /></button>
+            </header>
+            <div className="purchase-bank-form-grid">
+              <label>
+                <span>Account Display Name <b>*</b></span>
+                <input value={bankForm.name} onChange={(event) => updateBankForm("name", event.target.value)} placeholder="Enter Account Display Name" aria-label="Account Display Name" autoFocus />
+              </label>
+              <label>
+                <span>Opening Balance</span>
+                <input type="number" value={bankForm.openingBalance} onChange={(event) => updateBankForm("openingBalance", event.target.value)} placeholder="Enter Opening Balance" aria-label="Opening Balance" />
+              </label>
+              <label>
+                <span>As of Date</span>
+                <input type="date" value={bankForm.asOfDate} onChange={(event) => updateBankForm("asOfDate", event.target.value)} aria-label="As of Date" />
+              </label>
+              {showBankFields && (
+                <>
+                  <label>
+                    <span>Account Number</span>
+                    <input value={bankForm.accountNumber} onChange={(event) => updateBankForm("accountNumber", event.target.value)} placeholder="Enter Account Number" aria-label="Account Number" />
+                  </label>
+                  <label>
+                    <span>IFSC Code</span>
+                    <input value={bankForm.ifscCode} onChange={(event) => updateBankForm("ifscCode", event.target.value)} placeholder="Enter IFSC" aria-label="IFSC Code" />
+                  </label>
+                  <label>
+                    <span>UPI ID for QR Code</span>
+                    <input value={bankForm.upiId} onChange={(event) => updateBankForm("upiId", event.target.value)} placeholder="Enter UPI ID" aria-label="UPI ID for QR Code" />
+                  </label>
+                  <label>
+                    <span>Bank Name</span>
+                    <input value={bankForm.bankName} onChange={(event) => updateBankForm("bankName", event.target.value)} placeholder="Enter Bank Name" aria-label="Bank Name" />
+                  </label>
+                  <label>
+                    <span>Account Holder Name</span>
+                    <input value={bankForm.accountHolderName} onChange={(event) => updateBankForm("accountHolderName", event.target.value)} placeholder="Enter Account Holder Name" aria-label="Account Holder Name" />
+                  </label>
+                </>
+              )}
+            </div>
+            <button type="button" className="purchase-bank-more-fields" onClick={() => setShowBankFields((visible) => !visible)}>
+              <Plus size={16} /> {showBankFields ? "Show fewer fields" : "Add more fields"}
+            </button>
+            <div className="purchase-bank-checks">
+              <label><input type="checkbox" checked={bankForm.printOfflineUpiQr} onChange={(event) => updateBankForm("printOfflineUpiQr", event.target.checked)} /> Print offline UPI QR on Invoices (Only UPI, No automatic reconciliation)</label>
+              <label><input type="checkbox" checked={bankForm.printBankDetails} onChange={(event) => updateBankForm("printBankDetails", event.target.checked)} /> Print Bank Details on Invoices</label>
+            </div>
+            {bankError && <p className="purchase-bank-error" role="alert">{bankError}</p>}
+            <footer>
+              <button type="button" onClick={() => setBankModalOpen(false)} disabled={bankSaving}>Cancel</button>
+              <button type="button" className="purchase-bank-save" onClick={saveBankAccount} disabled={bankSaving}>
+                {bankSaving ? "Saving..." : "Save Details"}
+              </button>
+            </footer>
+          </section>
+        </div>
+      )}
 
       {error && <p className="sale-entry-error" role="alert">{error}</p>}
       <footer className="sale-entry-footer">
