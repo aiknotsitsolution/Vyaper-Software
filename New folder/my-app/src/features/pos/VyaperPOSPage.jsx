@@ -11,6 +11,7 @@ import {
   X,
 } from "lucide-react";
 import { loadParties, saveParty } from "@/features/parties/partyStorage";
+import { useConfirmDialog } from "@/shared/components/useConfirmDialog";
 
 const POS_BILLS_KEY = "vyapar-pos-bills";
 const units = ["PCS", "BOX", "KG", "GM", "LTR", "MTR"];
@@ -31,6 +32,7 @@ function formatCurrency(value) {
 }
 
 function AddCustomerModal({ onClose, onSave, error }) {
+  const { confirm, dialog } = useConfirmDialog();
   const [form, setForm] = useState({
     name: "",
     phone: "",
@@ -39,6 +41,14 @@ function AddCustomerModal({ onClose, onSave, error }) {
   });
   const [sameAsBilling, setSameAsBilling] = useState(true);
   const formRef = useRef(null);
+  const requestClose = async () => {
+    if (await confirm({
+      title: "Close Customer Form?",
+      message: "Your unsaved customer details will be lost.",
+      confirmLabel: "Discard changes",
+      destructive: true,
+    })) onClose();
+  };
 
   const update = (key, value) => {
     setForm((current) => ({ ...current, [key]: value }));
@@ -58,13 +68,14 @@ function AddCustomerModal({ onClose, onSave, error }) {
       className="pos-modal-backdrop"
       role="presentation"
       onMouseDown={(event) => {
-        if (event.target === event.currentTarget) onClose();
+        if (event.target === event.currentTarget) requestClose();
       }}
     >
+      {dialog}
       <section className="pos-customer-modal" role="dialog" aria-modal="true" aria-labelledby="pos-customer-title">
         <header className="pos-modal-header">
           <h2 id="pos-customer-title">Add Customer</h2>
-          <button type="button" onClick={onClose} aria-label="Close dialog">
+          <button type="button" onClick={requestClose} aria-label="Close dialog">
             <X size={18} /> <span>[Esc]</span>
           </button>
         </header>
@@ -124,7 +135,7 @@ function AddCustomerModal({ onClose, onSave, error }) {
             <button type="submit" className="pos-primary-button" disabled={!form.name.trim()}>
               Save
             </button>
-            <button type="button" className="pos-secondary-button" onClick={onClose}>
+            <button type="button" className="pos-secondary-button" onClick={requestClose}>
               Cancel
             </button>
           </footer>
@@ -135,6 +146,7 @@ function AddCustomerModal({ onClose, onSave, error }) {
 }
 
 function PosActionDialog({ action, value, onChange, onSave, onClose, totals }) {
+  const { confirm, dialog } = useConfirmDialog();
   const labels = {
     quantity: "Change Quantity [F2]",
     itemDiscount: "Item Discount [F3]",
@@ -144,15 +156,24 @@ function PosActionDialog({ action, value, onChange, onSave, onClose, totals }) {
     remarks: "Remarks [F12]",
     payment: "Other/Credit Payments [Ctrl+M]",
   };
+  const requestClose = async () => {
+    if (await confirm({
+      title: "Close Form?",
+      message: "Your unsaved changes will be lost.",
+      confirmLabel: "Discard changes",
+      destructive: true,
+    })) onClose();
+  };
 
   return (
     <div className="pos-modal-backdrop" role="presentation" onMouseDown={(event) => {
-      if (event.target === event.currentTarget) onClose();
+      if (event.target === event.currentTarget) requestClose();
     }}>
+      {dialog}
       <section className="pos-action-modal" role="dialog" aria-modal="true" aria-labelledby="pos-action-title">
         <header className="pos-modal-header">
           <h2 id="pos-action-title">{action === "breakup" ? "Full Breakup [Ctrl+F]" : labels[action]}</h2>
-          <button type="button" onClick={onClose} aria-label="Close dialog"><X size={19} /></button>
+          <button type="button" onClick={requestClose} aria-label="Close dialog"><X size={19} /></button>
         </header>
         {action === "breakup" ? (
           <div className="pos-breakup">
@@ -181,7 +202,7 @@ function PosActionDialog({ action, value, onChange, onSave, onClose, totals }) {
             </label>
             <footer className="pos-modal-actions">
               <button type="submit" className="pos-primary-button">Save</button>
-              <button type="button" className="pos-secondary-button" onClick={onClose}>Cancel</button>
+              <button type="button" className="pos-secondary-button" onClick={requestClose}>Cancel</button>
             </footer>
           </form>
         )}
@@ -191,6 +212,7 @@ function PosActionDialog({ action, value, onChange, onSave, onClose, totals }) {
 }
 
 export default function VyaperPOSPage() {
+  const { confirm, dialog } = useConfirmDialog();
   const navigate = useNavigate();
   const [billNumber, setBillNumber] = useState(1);
   const [billDate, setBillDate] = useState(localDateValue());
@@ -209,6 +231,14 @@ export default function VyaperPOSPage() {
   const [customerDropdownOpen, setCustomerDropdownOpen] = useState(false);
   const [customerModalOpen, setCustomerModalOpen] = useState(false);
   const [customerModalError, setCustomerModalError] = useState("");
+  const requestClose = async () => {
+    if (await confirm({
+      title: "Close POS?",
+      message: "Your unsaved bill will be lost.",
+      confirmLabel: "Discard bill",
+      destructive: true,
+    })) navigate("/sale-invoice");
+  };
   const [paymentMode, setPaymentMode] = useState("Cash");
   const [amountReceived, setAmountReceived] = useState("");
   const [additionalCharges, setAdditionalCharges] = useState(0);
@@ -468,8 +498,9 @@ export default function VyaperPOSPage() {
 
   return (
     <section className="pos-page">
+      {dialog}
       <header className="pos-tabs">
-        <button type="button" className="pos-bill-tab" title="Close bill [Ctrl+W]" onClick={() => navigate("/sale-invoice")}>
+        <button type="button" className="pos-bill-tab" title="Close bill [Ctrl+W]" onClick={requestClose}>
           #{billNumber} <span>Ctrl+W</span><X size={14} />
         </button>
         <button type="button" className="pos-new-bill" onClick={startNewBill}>
@@ -478,7 +509,7 @@ export default function VyaperPOSPage() {
         <div className="pos-window-actions">
           <button type="button" aria-label="POS settings"><Settings size={17} /></button>
           <button type="button" aria-label="Minimize POS">−</button>
-          <button type="button" aria-label="Close POS" onClick={() => navigate("/sale-invoice")}><X size={18} /></button>
+          <button type="button" aria-label="Close POS" onClick={requestClose}><X size={18} /></button>
         </div>
       </header>
 

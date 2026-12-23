@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { MapPin, Plus, RefreshCw, X } from "lucide-react";
+import { useConfirmDialog } from "@/shared/components/useConfirmDialog";
 
 function CityMap({ zoom, onZoom }) {
   return (
@@ -35,8 +36,17 @@ function CityMap({ zoom, onZoom }) {
 }
 
 function AddSalesmanDialog({ onClose, onAdd }) {
+  const { confirm, dialog } = useConfirmDialog();
   const [name, setName] = useState("");
   const [contact, setContact] = useState("");
+  const requestClose = async () => {
+    if (await confirm({
+      title: "Close Salesman Form?",
+      message: "Your unsaved user details will be lost.",
+      confirmLabel: "Discard changes",
+      destructive: true,
+    })) onClose();
+  };
 
   const submit = (event) => {
     event.preventDefault();
@@ -48,13 +58,14 @@ function AddSalesmanDialog({ onClose, onAdd }) {
       className="salesman-modal-backdrop"
       role="presentation"
       onMouseDown={(event) => {
-        if (event.target === event.currentTarget) onClose();
+        if (event.target === event.currentTarget) requestClose();
       }}
     >
+      {dialog}
       <section className="salesman-modal" role="dialog" aria-modal="true" aria-labelledby="salesman-modal-title">
         <header>
           <h2 id="salesman-modal-title">Add Field Salesman</h2>
-          <button type="button" aria-label="Close dialog" onClick={onClose}><X size={21} /></button>
+          <button type="button" aria-label="Close dialog" onClick={requestClose}><X size={21} /></button>
         </header>
         <form onSubmit={submit}>
           <h3>Enter User Details to Add User Role</h3>

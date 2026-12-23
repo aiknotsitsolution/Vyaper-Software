@@ -21,6 +21,8 @@ import { createParty, listParties, updateParty as updatePartyRequest } from "./p
 import { listSalesDocuments } from "@/features/sales/salesApi";
 import { listPurchaseDocuments } from "@/features/purchases/purchasesApi";
 import { getItemImages } from "@/features/items/itemsApi";
+import { LoadingIndicator } from "@/shared/components/LoadingIndicator";
+import { useConfirmDialog } from "@/shared/components/useConfirmDialog";
 
 const emptyParty = {
   name: "",
@@ -122,28 +124,44 @@ function createDefaultPartySettings() {
 }
 
 export function PartyModal({ initialParty = null, onClose, onSave, onOpenSettings, error = "" }) {
+  const { confirm, dialog } = useConfirmDialog();
   const isEditing = Boolean(initialParty);
   const [party, setParty] = useState(() => initialParty ? partyFormValues(initialParty) : emptyParty);
   const [activeTab, setActiveTab] = useState("GST & Address");
   const [showShippingAddress, setShowShippingAddress] = useState(false);
   const [showDetailedAddress, setShowDetailedAddress] = useState(false);
   const [showShippingDetailedAddress, setShowShippingDetailedAddress] = useState(false);
+  const [saving, setSaving] = useState(false);
   const formRef = useRef(null);
+  const requestClose = async () => {
+    if (saving) return;
+    if (await confirm({
+      title: `Close ${isEditing ? "Party Editor" : "Party Form"}?`,
+      message: "Your unsaved party changes will be lost.",
+      confirmLabel: "Discard changes",
+      destructive: true,
+    })) onClose();
+  };
 
   const updateParty = (key, value) => {
     setParty((previous) => ({ ...previous, [key]: value }));
   };
 
   const submit = async (keepOpen = false) => {
-    if (!formRef.current.reportValidity()) return;
-    const saved = await onSave(party, keepOpen);
-    if (saved === false) return;
-    if (keepOpen && saved !== false) {
-      setParty(emptyParty);
-      setActiveTab("GST & Address");
-      setShowShippingAddress(false);
-      setShowDetailedAddress(false);
-      setShowShippingDetailedAddress(false);
+    if (saving || !formRef.current.reportValidity()) return;
+    setSaving(true);
+    try {
+      const saved = await onSave(party, keepOpen);
+      if (saved === false) return;
+      if (keepOpen && saved !== false) {
+        setParty(emptyParty);
+        setActiveTab("GST & Address");
+        setShowShippingAddress(false);
+        setShowDetailedAddress(false);
+        setShowShippingDetailedAddress(false);
+      }
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -170,9 +188,10 @@ export function PartyModal({ initialParty = null, onClose, onSave, onOpenSetting
       className="party-modal-backdrop"
       role="presentation"
       onMouseDown={(event) => {
-        if (event.target === event.currentTarget) onClose();
+        if (event.target === event.currentTarget) requestClose();
       }}
     >
+      {dialog}
       <section
         className="party-modal"
         role="dialog"
@@ -184,7 +203,7 @@ export function PartyModal({ initialParty = null, onClose, onSave, onOpenSetting
           <button type="button" aria-label="Party settings" onClick={onOpenSettings}>
             <Settings size={20} />
           </button>
-          <button type="button" aria-label="Close dialog" onClick={onClose}>
+          <button type="button" aria-label="Close dialog" onClick={requestClose} disabled={saving}>
             <X size={22} />
           </button>
         </header>
@@ -427,20 +446,23 @@ export function PartyModal({ initialParty = null, onClose, onSave, onOpenSetting
 
           {activeTab === "GST & Address" && (
             <div className="party-inline-actions">
-              <button type="button" onClick={onClose}>Cancel</button>
-              <button type="button" onClick={() => submit()}>{isEditing ? "Update" : "Save"}</button>
+              <button type="button" onClick={requestClose}>Cancel</button>
+              <button type="button" onClick={() => submit()} disabled={saving}>
+                {saving && <LoadingIndicator label="Saving party" />} {saving ? "Saving..." : isEditing ? "Update" : "Save"}
+              </button>
             </div>
           )}
         </form>
 
         <footer className="party-modal-footer">
           {!isEditing && (
-            <button className="party-save-new" type="button" onClick={() => submit(true)}>
+            <button className="party-save-new" type="button" onClick={() => submit(true)} disabled={saving}>
+              {saving && <LoadingIndicator label="Saving party" />}
               Save &amp; New
             </button>
           )}
-          <button className="party-save" type="button" onClick={() => submit()}>
-            {isEditing ? "Update" : "Save"}
+          <button className="party-save" type="button" onClick={() => submit()} disabled={saving}>
+            {saving && <LoadingIndicator label="Saving party" />} {saving ? "Saving..." : isEditing ? "Update" : "Save"}
           </button>
         </footer>
       </section>

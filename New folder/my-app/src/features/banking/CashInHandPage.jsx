@@ -7,6 +7,8 @@ import {
 } from "lucide-react";
 import { notify } from "@/shared/notifications/toastQueue";
 import { adjustCash, listFinanceRecords } from "@/features/finance/financeApi";
+import { LoadingIndicator } from "@/shared/components/LoadingIndicator";
+import { useConfirmDialog } from "@/shared/components/useConfirmDialog";
 
 function localDateValue(date = new Date()) {
   return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
@@ -21,6 +23,7 @@ function formatCurrency(value) {
 }
 
 export default function CashInHandPage() {
+  const { confirm, dialog } = useConfirmDialog();
   const [stored, setStored] = useState({ balance: 0, adjustments: [], error: "" });
   const [dialogOpen, setDialogOpen] = useState(false);
   const [adjustmentType, setAdjustmentType] = useState("add");
@@ -28,6 +31,7 @@ export default function CashInHandPage() {
   const [adjustmentDate, setAdjustmentDate] = useState(localDateValue());
   const [description, setDescription] = useState("");
   const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
   const balance = stored.balance;
   const numericAmount = Number(amount) || 0;
   const updatedCash = balance + (adjustmentType === "add" ? numericAmount : -numericAmount);
@@ -55,6 +59,15 @@ export default function CashInHandPage() {
     setDialogOpen(false);
     setError("");
   };
+  const requestClose = async () => {
+    if (saving) return;
+    if (await confirm({
+      title: "Close Cash Adjustment?",
+      message: "Your unsaved cash adjustment will be lost.",
+      confirmLabel: "Discard changes",
+      destructive: true,
+    })) closeDialog();
+  };
 
   const saveAdjustment = async (event) => {
     event.preventDefault();
@@ -71,6 +84,7 @@ export default function CashInHandPage() {
       return;
     }
 
+    setSaving(true);
     try {
       const result = await adjustCash({
         type: adjustmentType,
@@ -86,11 +100,14 @@ export default function CashInHandPage() {
       );
     } catch (saveError) {
       setError(saveError.message);
+    } finally {
+      setSaving(false);
     }
   };
 
   return (
     <section className="cash-in-hand-page">
+      {dialog}
       <header className="cash-in-hand-heading">
         <h1>Cash In Hand</h1>
         <span aria-label={`Current cash balance ${formatCurrency(balance)}`}>{formatCurrency(balance)}</span>
@@ -113,13 +130,13 @@ export default function CashInHandPage() {
         <div
           className="cash-adjust-backdrop"
           onMouseDown={(event) => {
-            if (event.target === event.currentTarget) closeDialog();
+            if (event.target === event.currentTarget) requestClose();
           }}
         >
           <section className="cash-adjust-dialog" role="dialog" aria-modal="true" aria-labelledby="cash-adjust-title">
             <header>
               <h2 id="cash-adjust-title">Adjust Cash</h2>
-              <button type="button" aria-label="Close Adjust Cash dialog" onClick={closeDialog}><X size={20} /></button>
+              <button type="button" aria-label="Close Adjust Cash dialog" onClick={requestClose} disabled={saving}><X size={20} /></button>
             </header>
             <form onSubmit={saveAdjustment}>
               <fieldset className="cash-adjust-types">
@@ -173,8 +190,10 @@ export default function CashInHandPage() {
               </label>
               {error && <p className="cash-adjust-error" role="alert">{error}</p>}
               <footer>
-                <button type="button" onClick={closeDialog}>Cancel</button>
-                <button type="submit" className="cash-adjust-save">Save</button>
+                <button type="button" onClick={requestClose} disabled={saving}>Cancel</button>
+                <button type="submit" className="cash-adjust-save" disabled={saving}>
+                  {saving && <LoadingIndicator label="Saving cash adjustment" />} {saving ? "Saving..." : "Save"}
+                </button>
               </footer>
             </form>
           </section>

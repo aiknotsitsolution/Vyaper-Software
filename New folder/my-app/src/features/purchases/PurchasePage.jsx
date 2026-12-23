@@ -12,6 +12,7 @@ import { notify } from "@/shared/notifications/toastQueue";
 import { listParties } from "@/features/parties/partiesApi";
 import { listItems } from "@/features/items/itemsApi";
 import { useItemCategories } from "@/features/items/useItemCategories";
+import { LoadingIndicator } from "@/shared/components/LoadingIndicator";
 import { createFinanceRecord } from "@/features/finance/financeApi";
 import { createPurchaseDocument, listPurchaseDocuments, updatePurchaseDocument } from "./purchasesApi";
 import { getActiveBusinessId } from "@/features/businesses/businessStorage";
@@ -121,6 +122,8 @@ export default function PurchasePage() {
   });
   const [roundOff, setRoundOff] = useState(true);
   const [error, setError] = useState("");
+  const [loadingData, setLoadingData] = useState(true);
+  const [saving, setSaving] = useState(false);
   const categorySourceItems = useMemo(() => [...availableItems, ...items], [availableItems, items]);
   const itemCategoryNames = useItemCategories(categorySourceItems, setError);
 
@@ -144,6 +147,9 @@ export default function PurchasePage() {
       })
       .catch((loadError) => {
         if (loadError.name !== "AbortError") setError(loadError.message);
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoadingData(false);
       });
     return () => controller.abort();
   }, [bill]);
@@ -201,6 +207,7 @@ export default function PurchasePage() {
   };
 
   const save = async () => {
+    if (saving) return;
     if (!partyId) {
       setError("Select a saved party before saving this purchase.");
       return;
@@ -211,6 +218,7 @@ export default function PurchasePage() {
       return;
     }
 
+    setSaving(true);
     try {
       const billBody = {
         ...(number.trim() ? { number: number.trim() } : {}),
@@ -268,11 +276,14 @@ export default function PurchasePage() {
       navigate("/purchase-bills");
     } catch (saveError) {
       setError(saveError.message);
+    } finally {
+      setSaving(false);
     }
   };
 
   return (
     <section className="purchase-page">
+      {loadingData && <LoadingIndicator label="Loading purchase form..." overlay />}
       <header className="purchase-heading">
         <h1>Purchase</h1>
       </header>
@@ -488,7 +499,9 @@ export default function PurchasePage() {
         <button type="button" className="purchase-upload"><FileUp size={16} /> Upload Bill</button>
         <div>
           <button type="button" className="purchase-share">Share <ChevronDown size={15} /></button>
-          <button type="button" className="purchase-save" onClick={save}>Save</button>
+          <button type="button" className="purchase-save" onClick={save} disabled={saving}>
+            {saving && <LoadingIndicator label="Saving purchase" />} {saving ? "Saving..." : "Save"}
+          </button>
         </div>
       </footer>
     </section>

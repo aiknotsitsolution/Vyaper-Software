@@ -7,6 +7,8 @@ import { PartyModal } from "@/features/parties/PartiesPage";
 import { createParty, listParties } from "@/features/parties/partiesApi";
 import { createUnit, listItems, listUnits } from "@/features/items/itemsApi";
 import { useItemCategories } from "@/features/items/useItemCategories";
+import { LoadingIndicator } from "@/shared/components/LoadingIndicator";
+import { useConfirmDialog } from "@/shared/components/useConfirmDialog";
 import { createFinanceRecord, listFinanceRecords } from "@/features/finance/financeApi";
 import { getBusinesses } from "@/features/businesses/businessApi";
 import { getActiveBusinessId } from "@/features/businesses/businessStorage";
@@ -654,6 +656,7 @@ function InvoiceSettingsModal({ theme, showPreview, onThemeChange, onShowPreview
 }
 
 export default function SalesPage({ kind = "sale" }) {
+  const { confirm, dialog } = useConfirmDialog();
   const navigate = useNavigate();
   const { globalSearch = "" } = useOutletContext();
   const business = useBusinessProfile();
@@ -1003,7 +1006,12 @@ export default function SalesPage({ kind = "sale" }) {
       return;
     }
     if (action === "cancel") {
-      if (!window.confirm(`Cancel sale invoice #${invoice.number}? This will reverse its stock and party-balance effects.`)) return;
+      if (!await confirm({
+        title: "Cancel Sale Invoice?",
+        message: `Cancel invoice #${invoice.number}? This will reverse its stock and party-balance effects.`,
+        confirmLabel: "Cancel invoice",
+        destructive: true,
+      })) return;
       try {
         await cancelSalesDocument(documentType, invoice.id);
         notify("Invoice cancelled", `Sale Invoice #${invoice.number} was cancelled.`);
@@ -1014,7 +1022,12 @@ export default function SalesPage({ kind = "sale" }) {
       return;
     }
     if (action === "delete") {
-      if (!window.confirm(`Delete sale invoice #${invoice.number}? This cannot be undone.`)) return;
+      if (!await confirm({
+        title: "Delete Sale Invoice?",
+        message: `Delete invoice #${invoice.number}? This cannot be undone.`,
+        confirmLabel: "Delete invoice",
+        destructive: true,
+      })) return;
       try {
         await deleteSalesDocument(documentType, invoice.id);
         await refreshInvoices();
@@ -1024,7 +1037,11 @@ export default function SalesPage({ kind = "sale" }) {
       return;
     }
     if (action === "return") {
-      if (!window.confirm(`Convert sale invoice #${invoice.number} to a credit note?`)) return;
+      if (!await confirm({
+        title: "Create Credit Note?",
+        message: `Convert sale invoice #${invoice.number} to a credit note?`,
+        confirmLabel: "Create credit note",
+      })) return;
       try {
         const creditNote = await convertSalesDocument(documentType, invoice.id, "credit-note");
         notify("Return created", `Credit Note #${creditNote.number} was created.`);
@@ -1092,6 +1109,18 @@ export default function SalesPage({ kind = "sale" }) {
       return;
     }
     notify("Action not available", "This action needs an integration that is not configured yet.");
+  };
+
+  const requestPaymentClose = async () => {
+    if (paymentSaving) return;
+    if (await confirm({
+      title: "Discard Payment?",
+      message: "Your unsaved payment details will be lost.",
+      confirmLabel: "Discard payment",
+      destructive: true,
+    })) {
+      setReceivePaymentInvoice(null);
+    }
   };
 
   const savePayment = async (event) => {
@@ -1172,6 +1201,7 @@ export default function SalesPage({ kind = "sale" }) {
 
   return (
     <section className={`sales-list-page${printingInvoiceList ? " printing-invoices" : ""}`}>
+      {dialog}
       <header className="sales-list-heading">
         <div className="sales-title-wrap">
           <h1>{isProforma ? "Proforma Invoice" : isEstimate ? "Estimate/Quotation" : "Sale Invoices"}</h1>
@@ -1564,7 +1594,7 @@ export default function SalesPage({ kind = "sale" }) {
               <h2 id="receive-payment-title">Payment-In</h2>
               <div>
                 <SystemCalculatorButton label="Open calculator" />
-                <button type="button" className="sales-payment-close" aria-label="Close payment" onClick={() => setReceivePaymentInvoice(null)}><X size={20} /></button>
+                <button type="button" className="sales-payment-close" aria-label="Close payment" disabled={paymentSaving} onClick={requestPaymentClose}><X size={20} /></button>
               </div>
             </header>
             <div className="sales-payment-body">
@@ -1647,7 +1677,9 @@ export default function SalesPage({ kind = "sale" }) {
                     </div>
                   )}
                 </div>
-                <button type="submit" className="sales-payment-save" disabled={paymentSaving}>{paymentSaving ? "Saving..." : "Save"}</button>
+                <button type="submit" className="sales-payment-save" disabled={paymentSaving}>
+                  {paymentSaving && <LoadingIndicator label="Saving payment" />} {paymentSaving ? "Saving..." : "Save"}
+                </button>
               </div>
             </footer>
           </form>
@@ -1722,6 +1754,7 @@ export function AddSalePage({ kind = "sale" }) {
 function EntryTabWorkspace({ kind = "sale" }) {
   const location = useLocation();
   const navigate = useNavigate();
+  const { confirm, dialog } = useConfirmDialog();
   const initialEntryState = location.state || {};
   const initialNumber = initialEntryState.editDocument?.number || initialEntryState.duplicateDocument?.number;
   const documentLabel = kind === "estimate" ? "Estimate" : "Sale";
@@ -1755,10 +1788,15 @@ function EntryTabWorkspace({ kind = "sale" }) {
     setActiveTabId(id);
   };
 
-  const closeTab = (id, saved = false) => {
+  const closeTab = async (id, saved = false) => {
     const tab = tabs.find((entry) => entry.id === id);
     if (!tab) return;
-    if (!saved && !window.confirm(`Close ${tab.label}? Unsaved changes will be lost.`)) return;
+    if (!saved && !await confirm({
+      title: `Close ${tab.label}?`,
+      message: "Unsaved changes will be lost.",
+      confirmLabel: "Discard changes",
+      destructive: true,
+    })) return;
 
     const remaining = tabs.filter((entry) => entry.id !== id);
     if (remaining.length === 0) {
@@ -1772,21 +1810,26 @@ function EntryTabWorkspace({ kind = "sale" }) {
     setTabs(remaining);
   };
 
-  return tabs.map((tab) => (
-    <SaleEntryForm
-      key={tab.id}
-      kind={kind}
-      tabId={tab.id}
-      tabItems={tabs}
-      entryState={tab.entryState}
-      invoiceNumberOffset={tab.numberOffset || 0}
-      isActive={activeTabId === tab.id}
-      onActivateTab={setActiveTabId}
-      onLabelChange={updateTabLabel}
-      onNewTab={openNewTab}
-      onCloseTab={closeTab}
-    />
-  ));
+  return (
+    <>
+      {dialog}
+      {tabs.map((tab) => (
+        <SaleEntryForm
+          key={tab.id}
+          kind={kind}
+          tabId={tab.id}
+          tabItems={tabs}
+          entryState={tab.entryState}
+          invoiceNumberOffset={tab.numberOffset || 0}
+          isActive={activeTabId === tab.id}
+          onActivateTab={setActiveTabId}
+          onLabelChange={updateTabLabel}
+          onNewTab={openNewTab}
+          onCloseTab={closeTab}
+        />
+      ))}
+    </>
+  );
 }
 
 function SaleEntryForm({
@@ -1801,6 +1844,7 @@ function SaleEntryForm({
   onNewTab,
   onCloseTab,
 }) {
+  const { confirm, dialog } = useConfirmDialog();
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const location = useLocation();
@@ -1926,6 +1970,7 @@ function SaleEntryForm({
   const [previewSaved, setPreviewSaved] = useState(false);
   const [theme, setTheme] = useState(readInvoiceTheme);
   const [showPreviewAfterSave, setShowPreviewAfterSave] = useState(() => !readPreviewPreference());
+  const [savingInvoice, setSavingInvoice] = useState(false);
   const [error, setError] = useState("");
   const categorySourceItems = useMemo(() => [...availableItems, ...rows], [availableItems, rows]);
   const itemCategoryNames = useItemCategories(categorySourceItems, setError);
@@ -2259,10 +2304,46 @@ function SaleEntryForm({
     setTermsModalOpen(true);
   };
 
-  const closeTermsModal = () => {
+  const closeTermsModal = async () => {
     if (termsSaving) return;
-    if (window.confirm("Close without saving this terms entry?")) {
+    if (await confirm({
+      title: "Close Terms Editor?",
+      message: "Your unsaved terms changes will be lost.",
+      confirmLabel: "Discard changes",
+      destructive: true,
+    })) {
       setTermsModalOpen(false);
+    }
+  };
+
+  const requestBankClose = async () => {
+    if (bankSaving) return;
+    if (await confirm({
+      title: "Close Bank Account Form?",
+      message: "Your unsaved bank account details will be lost.",
+      confirmLabel: "Discard changes",
+      destructive: true,
+    })) setBankModalOpen(false);
+  };
+
+  const requestUnitClose = async () => {
+    if (unitSaving) return;
+    if (await confirm({
+      title: "Close Unit Form?",
+      message: "Your unsaved unit details will be lost.",
+      confirmLabel: "Discard changes",
+      destructive: true,
+    })) setUnitModal(null);
+  };
+
+  const requestFormClose = async () => {
+    if (await confirm({
+      title: `Close ${isProforma ? "Proforma Invoice" : isEstimate ? "Estimate" : "Sale"}?`,
+      message: "Your unsaved changes will be lost.",
+      confirmLabel: "Discard changes",
+      destructive: true,
+    })) {
+      navigate(isProforma ? "/proforma-invoice" : isEstimate ? "/estimate-quotation" : "/sale-invoice");
     }
   };
 
@@ -2380,6 +2461,7 @@ function SaleEntryForm({
   };
 
   const saveInvoice = async ({ skipPreview = false } = {}) => {
+    if (savingInvoice) return;
     if (!partyId) {
       setError(`Select a saved ${isQuotation ? "party" : "customer"} before saving.`);
       return;
@@ -2402,6 +2484,7 @@ function SaleEntryForm({
       return;
     }
 
+    setSavingInvoice(true);
     try {
       const payload = {
         partyId,
@@ -2498,6 +2581,8 @@ function SaleEntryForm({
       }
     } catch (saveError) {
       setError(saveError.message);
+    } finally {
+      setSavingInvoice(false);
     }
   };
 
@@ -2589,6 +2674,7 @@ function SaleEntryForm({
   );
   return (
     <section className={`sale-entry-page${isTabbedEntry ? " sale-entry-page-tabbed" : ""}${isEstimate ? " sale-entry-page-estimate" : ""}`} hidden={!isActive}>
+      {dialog}
       <header className="sale-entry-tabs">
         {isTabbedEntry ? tabItems.map((tab) => (
           <div className={`sale-entry-tab-item${tab.id === tabId ? " is-active" : ""}`} key={tab.id}>
@@ -2614,7 +2700,7 @@ function SaleEntryForm({
             <button
               type="button"
               className="sale-entry-tab"
-              onClick={() => navigate(isProforma ? "/proforma-invoice" : "/sale-invoice")}
+              onClick={requestFormClose}
             >
               {isProforma ? "Proforma Invoice" : "Sale"} #{invoiceNumber} <X size={15} />
             </button>
@@ -3282,7 +3368,9 @@ function SaleEntryForm({
               </div>
             )}
           </div>
-          <button type="button" className="sale-save-button" onClick={() => saveInvoice()}>Save</button>
+          <button type="button" className="sale-save-button" onClick={() => saveInvoice()} disabled={savingInvoice}>
+            {savingInvoice && <LoadingIndicator label="Saving invoice" />} {savingInvoice ? "Saving..." : "Save"}
+          </button>
         </div>
       </footer>
       {previewInvoice && (
@@ -3311,9 +3399,7 @@ function SaleEntryForm({
           saving={unitSaving}
           onNameChange={(name) => setUnitModal((current) => ({ ...current, name }))}
           onShortNameChange={(shortName) => setUnitModal((current) => ({ ...current, shortName }))}
-          onClose={() => {
-            if (!unitSaving) setUnitModal(null);
-          }}
+          onClose={requestUnitClose}
           onSubmit={saveNewUnit}
         />,
         document.body,
@@ -3419,12 +3505,12 @@ function SaleEntryForm({
       )}
       {bankModalOpen && (
         <div className="sale-bank-account-backdrop purchase-bank-modal-backdrop" onMouseDown={(event) => {
-          if (event.target === event.currentTarget && !bankSaving) setBankModalOpen(false);
+          if (event.target === event.currentTarget && !bankSaving) requestBankClose();
         }}>
           <section className="purchase-bank-dialog" role="dialog" aria-modal="true" aria-labelledby="sale-bank-account-title">
             <header>
               <h2 id="sale-bank-account-title">Add Bank Account</h2>
-              <button type="button" aria-label="Close bank account dialog" disabled={bankSaving} onClick={() => setBankModalOpen(false)}>
+              <button type="button" aria-label="Close bank account dialog" disabled={bankSaving} onClick={requestBankClose}>
                 <X size={20} />
               </button>
             </header>
@@ -3482,9 +3568,9 @@ function SaleEntryForm({
             </div>
             {bankError && <p className="purchase-bank-error" role="alert">{bankError}</p>}
             <footer>
-              <button type="button" disabled={bankSaving} onClick={() => setBankModalOpen(false)}>Cancel</button>
+              <button type="button" disabled={bankSaving} onClick={requestBankClose}>Cancel</button>
               <button type="button" className="purchase-bank-save" disabled={bankSaving} onClick={saveBankAccount}>
-                {bankSaving ? "Saving..." : "Save Details"}
+                {bankSaving && <LoadingIndicator label="Saving bank account" />} {bankSaving ? "Saving..." : "Save Details"}
               </button>
             </footer>
           </section>
@@ -3546,7 +3632,7 @@ function SaleEntryForm({
             <footer>
               <button type="button" disabled={termsSaving} onClick={closeTermsModal}>Cancel</button>
               <button type="submit" disabled={termsSaving}>
-                {termsSaving && <span className="sale-terms-spinner" aria-hidden="true" />}
+                {termsSaving && <LoadingIndicator label="Saving terms" />}
                 {termsSaving ? "Saving..." : "Save Changes"}
               </button>
             </footer>
@@ -3594,7 +3680,9 @@ function AddInvoiceUnitModal({
         {error && <p role="alert">{error}</p>}
         <footer>
           <button type="button" disabled={saving} onClick={onClose}>Cancel</button>
-          <button type="submit" disabled={saving}>{saving ? "Saving..." : "Save"}</button>
+          <button type="submit" disabled={saving}>
+            {saving && <LoadingIndicator label="Saving unit" />} {saving ? "Saving..." : "Save"}
+          </button>
         </footer>
       </form>
     </div>

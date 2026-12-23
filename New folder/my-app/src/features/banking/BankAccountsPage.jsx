@@ -18,6 +18,8 @@ import {
 } from "lucide-react";
 import { notify } from "@/shared/notifications/toastQueue";
 import { createFinanceRecord, listFinanceRecords } from "@/features/finance/financeApi";
+import { LoadingIndicator } from "@/shared/components/LoadingIndicator";
+import { useConfirmDialog } from "@/shared/components/useConfirmDialog";
 
 const BANK_INTEGRATIONS_KEY = "vyapar-bank-integrations";
 
@@ -184,6 +186,7 @@ const emptyBankForm = () => ({
 });
 
 export function BankAccountForm() {
+  const { confirm, dialog } = useConfirmDialog();
   const navigate = useNavigate();
   const [form, setForm] = useState(emptyBankForm);
   const [showMoreFields, setShowMoreFields] = useState(false);
@@ -191,6 +194,16 @@ export function BankAccountForm() {
   const [phonePeOpen, setPhonePeOpen] = useState(false);
   const [cardMachineOpen, setCardMachineOpen] = useState(false);
   const [gatewayOpen, setGatewayOpen] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const requestClose = async () => {
+    if (saving) return;
+    if (await confirm({
+      title: "Close Bank Account Form?",
+      message: "Your unsaved bank account details will be lost.",
+      confirmLabel: "Discard changes",
+      destructive: true,
+    })) navigate("/bank-accounts");
+  };
 
   const updateForm = (key, value) => {
     setForm((current) => ({ ...current, [key]: value }));
@@ -204,6 +217,7 @@ export function BankAccountForm() {
       return;
     }
 
+    setSaving(true);
     try {
       const account = await createFinanceRecord("bank-accounts", {
         ...form,
@@ -213,6 +227,8 @@ export function BankAccountForm() {
       navigate("/bank-accounts");
     } catch (saveError) {
       setError(saveError.message);
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -222,6 +238,7 @@ export function BankAccountForm() {
 
   return (
     <section className="bank-account-form-page">
+      {dialog}
       <header className="bank-account-form-heading">
         <h1>Add Bank Account</h1>
       </header>
@@ -308,8 +325,10 @@ export function BankAccountForm() {
           </button>
         </div>
         <footer className="bank-account-form-footer">
-          <button type="button" onClick={() => navigate("/bank-accounts")}>Cancel</button>
-          <button type="submit" className="bank-account-save-button">Save Details</button>
+          <button type="button" onClick={requestClose}>Cancel</button>
+          <button type="submit" className="bank-account-save-button" disabled={saving}>
+            {saving && <LoadingIndicator label="Saving bank account" />} {saving ? "Saving..." : "Save Details"}
+          </button>
         </footer>
       </form>
 
@@ -385,10 +404,19 @@ function PhonePeSetup({ onBack }) {
 }
 
 function CardMachineDialog({ onClose }) {
+  const { confirm, dialog } = useConfirmDialog();
   const [provider, setProvider] = useState("PineLabs");
   const [machine, setMachine] = useState("Android Smart POS");
   const [form, setForm] = useState({ name: "", storeId: "", merchantId: "", securityToken: "", clientId: "" });
   const [error, setError] = useState("");
+  const requestClose = async () => {
+    if (await confirm({
+      title: "Close Card Machine Setup?",
+      message: "Your unsaved card machine details will be lost.",
+      confirmLabel: "Discard changes",
+      destructive: true,
+    })) onClose();
+  };
 
   const update = (key, value) => setForm((current) => ({ ...current, [key]: value }));
   const save = () => {
@@ -407,11 +435,12 @@ function CardMachineDialog({ onClose }) {
   };
 
   return (
-    <div className="bank-integration-backdrop" onMouseDown={(event) => event.target === event.currentTarget && onClose()}>
+    <div className="bank-integration-backdrop" onMouseDown={(event) => event.target === event.currentTarget && requestClose()}>
+      {dialog}
       <section className="bank-machine-dialog" role="dialog" aria-modal="true" aria-labelledby="bank-machine-title">
         <header>
           <h2 id="bank-machine-title">Add Card Machine</h2>
-          <button type="button" aria-label="Close card machine dialog" onClick={onClose}><X size={21} /></button>
+          <button type="button" aria-label="Close card machine dialog" onClick={requestClose}><X size={21} /></button>
         </header>
         <div className="bank-machine-content">
           <span className="bank-machine-label">Payment Provider</span>
@@ -454,9 +483,18 @@ function CardMachineDialog({ onClose }) {
 }
 
 function GatewayDialog({ onClose }) {
+  const { confirm, dialog } = useConfirmDialog();
   const [displayName, setDisplayName] = useState("");
   const [website, setWebsite] = useState("");
   const [error, setError] = useState("");
+  const requestClose = async () => {
+    if (await confirm({
+      title: "Close Gateway Setup?",
+      message: "Your unsaved gateway details will be lost.",
+      confirmLabel: "Discard changes",
+      destructive: true,
+    })) onClose();
+  };
 
   const save = () => {
     if (!displayName.trim()) {
@@ -473,18 +511,19 @@ function GatewayDialog({ onClose }) {
   };
 
   return (
-    <div className="bank-integration-backdrop" onMouseDown={(event) => event.target === event.currentTarget && onClose()}>
+    <div className="bank-integration-backdrop" onMouseDown={(event) => event.target === event.currentTarget && requestClose()}>
+      {dialog}
       <section className="bank-gateway-dialog" role="dialog" aria-modal="true" aria-labelledby="bank-gateway-title">
         <header>
           <div className="bank-gateway-mark">R</div>
           <div><h2 id="bank-gateway-title">Payment Gateway (Razorpay)</h2><p>Collect payments online &amp; via links</p></div>
-          <button type="button" aria-label="Close payment gateway dialog" onClick={onClose}><X size={20} /></button>
+          <button type="button" aria-label="Close payment gateway dialog" onClick={requestClose}><X size={20} /></button>
         </header>
         <p className="bank-gateway-notice"><Info size={17} /> This saves a local setup draft only. A secure Razorpay connection requires provider credentials and backend integration.</p>
         <label><span>Gateway Display Name <b>*</b></span><input value={displayName} onChange={(event) => { setDisplayName(event.target.value); setError(""); }} placeholder="e.g. Online Payments" /></label>
         <label><span>Business Website</span><input value={website} onChange={(event) => setWebsite(event.target.value)} placeholder="https://" /></label>
         {error && <p className="bank-integration-error" role="alert">{error}</p>}
-        <footer><button type="button" onClick={onClose}>Cancel</button><button type="button" className="bank-integration-save" onClick={save}>Save Setup</button></footer>
+        <footer><button type="button" onClick={requestClose}>Cancel</button><button type="button" className="bank-integration-save" onClick={save}>Save Setup</button></footer>
       </section>
     </div>
   );

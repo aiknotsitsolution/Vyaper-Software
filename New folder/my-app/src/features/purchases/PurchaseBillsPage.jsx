@@ -15,8 +15,11 @@ import {
 } from "lucide-react";
 import SystemCalculatorButton from "@/shared/components/SystemCalculatorButton";
 import { notify } from "@/shared/notifications/toastQueue";
+import { useConfirmDialog } from "@/shared/components/useConfirmDialog";
+import { LoadingIndicator } from "@/shared/components/LoadingIndicator";
 import { createFinanceRecord } from "@/features/finance/financeApi";
 import { createPurchaseDocument, deletePurchaseDocument, listPurchaseDocuments } from "./purchasesApi";
+import { useConfirmDialog } from "@/shared/components/useConfirmDialog";
 
 function localDateValue(date = new Date()) {
   return new Date(date.getTime() - date.getTimezoneOffset() * 60000)
@@ -75,6 +78,7 @@ function dateRangeForPeriod(period, customStart, customEnd) {
 }
 
 function PaymentOutModal({ bill, onClose, onSave }) {
+  const { confirm, dialog } = useConfirmDialog();
   const [paymentType, setPaymentType] = useState("Cash");
   const [paymentTypes, setPaymentTypes] = useState(["Cash", "Bank Transfer", "UPI"]);
   const [newPaymentType, setNewPaymentType] = useState("");
@@ -84,12 +88,23 @@ function PaymentOutModal({ bill, onClose, onSave }) {
   const [description, setDescription] = useState("");
   const [descriptionOpen, setDescriptionOpen] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
+  const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const receiptNumber = (bill.payments || []).reduce(
     (largest, payment) => Math.max(largest, Number(payment.number) || 0),
     0,
   ) + 1;
   const remainingBalance = Math.max(0, (Number(bill.balance) || 0) - (Number(amount) || 0));
+
+  const requestClose = async () => {
+    if (saving) return;
+    if (await confirm({
+      title: "Discard Payment?",
+      message: "Your unsaved payment details will be lost.",
+      confirmLabel: "Discard payment",
+      destructive: true,
+    })) onClose();
+  };
 
   const addPaymentTypeOption = () => {
     const type = newPaymentType.trim();
@@ -111,28 +126,34 @@ function PaymentOutModal({ bill, onClose, onSave }) {
       setError("Payment cannot exceed the balance due.");
       return;
     }
-    const saved = await onSave({
-      amount: Number(amount),
-      date,
-      description: description.trim(),
-      number: receiptNumber,
-      paymentType,
-    });
-    if (saved === false) return;
-    onClose();
+    setSaving(true);
+    try {
+      const saved = await onSave({
+        amount: Number(amount),
+        date,
+        description: description.trim(),
+        number: receiptNumber,
+        paymentType,
+      });
+      if (saved === false) return;
+      onClose();
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
     <div className="purchase-modal-backdrop" role="presentation" onMouseDown={(event) => {
-      if (event.target === event.currentTarget) onClose();
+      if (event.target === event.currentTarget) requestClose();
     }}>
+      {dialog}
       <section className="purchase-payment-modal" role="dialog" aria-modal="true" aria-labelledby="purchase-payment-title">
         <header className="purchase-payment-heading">
           <h2 id="purchase-payment-title">Payment-Out</h2>
           <div className="purchase-payment-tools">
             <SystemCalculatorButton label="Open calculator" />
             <button type="button" aria-label="Payment settings"><Settings size={19} /></button>
-            <button type="button" onClick={onClose} aria-label="Close payment"><X size={20} /></button>
+            <button type="button" onClick={requestClose} aria-label="Close payment" disabled={saving}><X size={20} /></button>
           </div>
         </header>
 
@@ -219,7 +240,9 @@ function PaymentOutModal({ bill, onClose, onSave }) {
                 </div>
               )}
             </div>
-            <button className="purchase-payment-save" type="button" onClick={save}>Save</button>
+            <button className="purchase-payment-save" type="button" onClick={save} disabled={saving}>
+              {saving && <LoadingIndicator label="Saving payment" />} {saving ? "Saving..." : "Save"}
+            </button>
           </div>
         </footer>
       </section>
@@ -318,6 +341,7 @@ function PurchaseHistory({ bill, onClose }) {
 }
 
 export default function PurchaseBillsPage() {
+  const { confirm, dialog } = useConfirmDialog();
   const navigate = useNavigate();
   const [billState, setBillState] = useState({ bills: [], error: "" });
   const [period, setPeriod] = useState("This Month");
@@ -377,7 +401,12 @@ export default function PurchaseBillsPage() {
     } else if (action === "View History") {
       setHistoryBill(bill);
     } else if (action === "Delete") {
-      if (window.confirm(`Delete purchase bill #${bill.number}?`)) {
+      if (await confirm({
+        title: "Delete Purchase Bill?",
+        message: `Delete purchase bill #${bill.number}?`,
+        confirmLabel: "Delete bill",
+        destructive: true,
+      })) {
         try {
           await deletePurchaseDocument("purchase-bill", bill.id);
           setBillState((current) => ({
@@ -475,6 +504,7 @@ export default function PurchaseBillsPage() {
 
   return (
     <section className="purchase-bills-page">
+      {dialog}
       <header className="purchase-bills-heading">
         <h1>Purchase Bills</h1>
         <div>

@@ -7,6 +7,8 @@ import { businessCategories, businessTypes, states } from "@/features/businesses
 import { businessAddedOrUpdated } from "@/features/businesses/businessSlice";
 import { getActiveBusinessId } from "@/features/businesses/businessStorage";
 import { resizeImageForUpload } from "@/shared/utils/imageUpload";
+import { LoadingIndicator } from "@/shared/components/LoadingIndicator";
+import { useConfirmDialog } from "@/shared/components/useConfirmDialog";
 
 function initialFields(business) {
   return {
@@ -40,6 +42,7 @@ export default function BusinessProfilePage({ token }) {
 }
 
 function BusinessProfileEditor({ business, token }) {
+  const { confirm, dialog } = useConfirmDialog();
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const [fields, setFields] = useState(() => initialFields(business));
@@ -48,6 +51,15 @@ function BusinessProfileEditor({ business, token }) {
   const [saving, setSaving] = useState(false);
   const logoInput = useRef(null);
   const signatureInput = useRef(null);
+  const requestClose = async () => {
+    if (saving) return;
+    if (await confirm({
+      title: "Close Profile Editor?",
+      message: "Your unsaved business profile changes will be lost.",
+      confirmLabel: "Discard changes",
+      destructive: true,
+    })) navigate(-1);
+  };
 
   const updateField = (field, value) => {
     setFields((current) => ({ ...current, [field]: value }));
@@ -107,12 +119,13 @@ function BusinessProfileEditor({ business, token }) {
 
   return (
     <section className="business-profile-page">
+      {dialog}
       <header className="business-profile-header">
         <div>
           <h1>Edit Profile</h1>
           <p>Update your business details and invoice branding.</p>
         </div>
-        <button type="button" className="business-profile-close" aria-label="Close profile editor" onClick={() => navigate(-1)}>
+        <button type="button" className="business-profile-close" aria-label="Close profile editor" onClick={requestClose} disabled={saving}>
           <X size={20} />
         </button>
       </header>
@@ -230,8 +243,10 @@ function BusinessProfileEditor({ business, token }) {
         </div>
 
         <footer className="business-profile-footer">
-          <button type="button" className="business-profile-cancel" onClick={() => navigate(-1)}>Cancel</button>
-          <button type="submit" className="business-profile-save" disabled={saving}>{saving ? "Saving..." : "Save Changes"}</button>
+          <button type="button" className="business-profile-cancel" onClick={requestClose}>Cancel</button>
+          <button type="submit" className="business-profile-save" disabled={saving}>
+            {saving && <LoadingIndicator label="Saving profile" />} {saving ? "Saving..." : "Save Changes"}
+          </button>
         </footer>
       </form>
     </section>

@@ -19,6 +19,7 @@ import {
   Users,
   X,
 } from "lucide-react";
+import { useConfirmDialog } from "@/shared/components/useConfirmDialog";
 
 const STORAGE_KEY = "vyapar-online-store";
 const DEFAULT_STORE = {
@@ -44,12 +45,21 @@ function readStore() {
 }
 
 export default function OnlineStorePage() {
+  const { confirm, dialog } = useConfirmDialog();
   const navigate = useNavigate();
   const [store, setStore] = useState(readStore);
   const [notice, setNotice] = useState("");
   const [editOpen, setEditOpen] = useState(false);
   const [draftName, setDraftName] = useState(store.name);
   const [draftDescription, setDraftDescription] = useState(store.description);
+  const requestClose = async () => {
+    if (await confirm({
+      title: "Close Store Editor?",
+      message: "Your unsaved store information will be lost.",
+      confirmLabel: "Discard changes",
+      destructive: true,
+    })) setEditOpen(false);
+  };
 
   const createStore = () => {
     const nextStore = { ...store, created: true, error: "" };
@@ -253,12 +263,13 @@ export default function OnlineStorePage() {
         </div>
       </section>
 
+      {dialog}
       {editOpen && (
         <div className="online-store-edit-backdrop" onMouseDown={(event) => {
-          if (event.target === event.currentTarget) setEditOpen(false);
+          if (event.target === event.currentTarget) requestClose();
         }}>
           <section className="online-store-edit-dialog" role="dialog" aria-modal="true" aria-labelledby="edit-store-title">
-            <header><h2 id="edit-store-title">Edit Store Info</h2><button type="button" aria-label="Close dialog" onClick={() => setEditOpen(false)}><X size={18} /></button></header>
+            <header><h2 id="edit-store-title">Edit Store Info</h2><button type="button" aria-label="Close dialog" onClick={requestClose}><X size={18} /></button></header>
             <label>Store name<input value={draftName} onChange={(event) => setDraftName(event.target.value)} /></label>
             <label>Description<input value={draftDescription} onChange={(event) => setDraftDescription(event.target.value)} /></label>
             <button type="button" className="online-store-save-info" onClick={saveStoreInfo}><Check size={16} /> Save changes</button>

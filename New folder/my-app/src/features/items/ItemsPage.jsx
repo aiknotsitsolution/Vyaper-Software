@@ -23,6 +23,8 @@ import {
 } from "./itemsApi";
 import { resizeImageForUpload } from "@/shared/utils/imageUpload";
 import { getActiveBusinessId } from "@/features/businesses/businessStorage";
+import { LoadingIndicator } from "@/shared/components/LoadingIndicator";
+import { useConfirmDialog } from "@/shared/components/useConfirmDialog";
 
 const todayDate = new Date();
 const localToday = `${todayDate.getFullYear()}-${String(todayDate.getMonth() + 1).padStart(2, "0")}-${String(todayDate.getDate()).padStart(2, "0")}`;
@@ -62,11 +64,22 @@ const uncategorizedLabel = "Items not in any Category";
 const createBlankItem = (type) => ({ ...blankItem, type });
 
 export function ItemModal({ onClose, onSave, categories = [], units = [], customFields = [], itemSettings = {}, variant = "default", initialType = "Product" }) {
+  const { confirm, dialog } = useConfirmDialog();
   const [form, setForm] = useState(() => createBlankItem(initialType));
   const [activeTab, setActiveTab] = useState("Pricing");
   const [imageError, setImageError] = useState("");
   const [wholesaleOpen, setWholesaleOpen] = useState(false);
+  const [saving, setSaving] = useState(false);
   const formRef = useRef(null);
+  const requestClose = async () => {
+    if (saving) return;
+    if (await confirm({
+      title: "Close Item Form?",
+      message: "Your unsaved item changes will be lost.",
+      confirmLabel: "Discard changes",
+      destructive: true,
+    })) onClose();
+  };
 
   const update = (key, value) => {
     setForm((previous) => ({ ...previous, [key]: value }));
@@ -90,13 +103,18 @@ export function ItemModal({ onClose, onSave, categories = [], units = [], custom
   };
 
   const submit = async (keepOpen = false) => {
-    if (!formRef.current.reportValidity()) return;
-    const saved = await onSave(form, keepOpen);
-    if (saved === false) return;
-    if (keepOpen && saved !== false) {
-      setForm(createBlankItem(form.type));
-      setActiveTab("Pricing");
-      setImageError("");
+    if (saving || !formRef.current.reportValidity()) return;
+    setSaving(true);
+    try {
+      const saved = await onSave(form, keepOpen);
+      if (saved === false) return;
+      if (keepOpen && saved !== false) {
+        setForm(createBlankItem(form.type));
+        setActiveTab("Pricing");
+        setImageError("");
+      }
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -113,8 +131,9 @@ export function ItemModal({ onClose, onSave, categories = [], units = [], custom
 
   return (
     <div className="item-modal-backdrop" role="presentation" onMouseDown={(event) => {
-      if (event.target === event.currentTarget) onClose();
+      if (event.target === event.currentTarget) requestClose();
     }}>
+      {dialog}
       <section className={`item-modal${variant === "barcode" ? " item-modal-barcode" : ""}`} role="dialog" aria-modal="true" aria-labelledby="item-modal-title">
         <header className="item-modal-header">
           <h2 id="item-modal-title">Add Item</h2>
@@ -144,7 +163,7 @@ export function ItemModal({ onClose, onSave, categories = [], units = [], custom
           </div>
           <div className="item-modal-tools">
             <button type="button" aria-label="Item settings"><Settings size={19} /></button>
-            <button type="button" onClick={onClose} aria-label="Close dialog"><X size={23} /></button>
+            <button type="button" onClick={requestClose} aria-label="Close dialog" disabled={saving}><X size={23} /></button>
           </div>
         </header>
 
@@ -426,11 +445,11 @@ export function ItemModal({ onClose, onSave, categories = [], units = [], custom
         </form>
 
         <footer className="item-modal-footer">
-          <button type="button" className="save-new-button" onClick={() => submit(true)}>
-            Save &amp; New
+          <button type="button" className="save-new-button" onClick={() => submit(true)} disabled={saving}>
+            {saving && <LoadingIndicator label="Saving item" />} Save &amp; New
           </button>
-          <button type="button" className="save-item-button" onClick={() => submit()}>
-            Save
+          <button type="button" className="save-item-button" onClick={() => submit()} disabled={saving}>
+            {saving && <LoadingIndicator label="Saving item" />} {saving ? "Saving..." : "Save"}
           </button>
         </footer>
       </section>
@@ -439,6 +458,7 @@ export function ItemModal({ onClose, onSave, categories = [], units = [], custom
 }
 
 function ItemsPage() {
+  const { confirm, dialog } = useConfirmDialog();
   const navigate = useNavigate();
   const settingsBusiness = useSelector((state) => {
     const activeId = getActiveBusinessId();
@@ -482,6 +502,15 @@ function ItemsPage() {
   const [categorySaving, setCategorySaving] = useState(false);
   const [movingItems, setMovingItems] = useState(false);
   const [loadingError, setLoadingError] = useState("");
+  const requestClose = (title, closeAction, disabled = false) => async () => {
+    if (disabled) return;
+    if (await confirm({
+      title: `Close ${title}?`,
+      message: "Your unsaved changes will be lost.",
+      confirmLabel: "Discard changes",
+      destructive: true,
+    })) closeAction();
+  };
   const itemCustomFields = Array.isArray(settingsBusiness?.settings?.item?.customFields)
     ? settingsBusiness.settings.item.customFields
       .map((field, index) => ({ ...field, key: `customField_${index}` }))
@@ -624,7 +653,12 @@ function ItemsPage() {
 
   const removeCategory = async (name) => {
     const category = categories.find((entry) => entry.name === name);
-    if (!category || !window.confirm(`Delete category "${name}"? Items in it will become uncategorized.`)) return;
+    if (!category || !await confirm({
+      title: "Delete Category?",
+      message: `Delete "${name}"? Items in this category will become uncategorized.`,
+      confirmLabel: "Delete category",
+      destructive: true,
+    })) return;
     setCategoryMenu(null);
     try {
       const affectedItems = items.filter((item) =>
@@ -720,7 +754,12 @@ function ItemsPage() {
   };
 
   const removeUnit = async (unit) => {
-    if (!window.confirm(`Delete unit "${unit.name}"?`)) return;
+    if (!await confirm({
+      title: "Delete Unit?",
+      message: `Delete "${unit.name}"?`,
+      confirmLabel: "Delete unit",
+      destructive: true,
+    })) return;
     setUnitMenuId(null);
     try {
       await deleteUnit(unit.id);
@@ -803,6 +842,7 @@ function ItemsPage() {
 
   return (
     <div className="items-page">
+      {dialog}
       {loadingError && <p className="party-storage-error" role="alert">{loadingError}</p>}
       <nav className="items-tabs" aria-label="Item categories">
         {["Products", "Services", "Category", "Units"].map((tab) => (
@@ -1299,10 +1339,10 @@ function ItemsPage() {
           error={categoryError}
           saving={categorySaving}
           onNameChange={setCategoryName}
-          onClose={() => {
+          onClose={requestClose("Category Form", () => {
             setCategoryModalOpen(false);
             setEditingCategoryId(null);
-          }}
+          })}
           onSubmit={saveCategory}
         />
       )}
@@ -1318,9 +1358,7 @@ function ItemsPage() {
           onToggle={(id) => setSelectedMoveItemIds((current) => (
             current.includes(id) ? current.filter((entry) => entry !== id) : [...current, id]
           ))}
-          onClose={() => {
-            if (!movingItems) setMoveItemsModalOpen(false);
-          }}
+          onClose={requestClose("Move Items", () => setMoveItemsModalOpen(false), movingItems)}
           onMove={moveSelectedItems}
         />
       )}
@@ -1333,9 +1371,7 @@ function ItemsPage() {
           saving={unitSaving}
           onNameChange={(name) => setUnitEditor((current) => ({ ...current, name }))}
           onShortNameChange={(shortName) => setUnitEditor((current) => ({ ...current, shortName }))}
-          onClose={() => {
-            if (!unitSaving) setUnitEditor(null);
-          }}
+          onClose={requestClose("Unit Form", () => setUnitEditor(null), unitSaving)}
           onSubmit={saveUnit}
         />
       )}
@@ -1350,9 +1386,7 @@ function ItemsPage() {
           onBaseUnitChange={setConversionBaseUnitId}
           onSecondaryUnitChange={setConversionSecondaryUnitId}
           onRateChange={setConversionRate}
-          onClose={() => {
-            if (!conversionSaving) setConversionModalOpen(false);
-          }}
+          onClose={requestClose("Unit Conversion", () => setConversionModalOpen(false), conversionSaving)}
           onSubmit={saveConversion}
         />
       )}
@@ -1376,7 +1410,7 @@ function AddCategoryModal({ title, name, error, saving, onNameChange, onClose, o
         </label>
         {error && <p role="alert">{error}</p>}
         <button className="item-category-dialog-create" type="submit" disabled={saving}>
-          {saving ? "Saving..." : title === "Edit Category" ? "Save" : "Create"}
+          {saving && <LoadingIndicator label="Saving category" />} {saving ? "Saving..." : title === "Edit Category" ? "Save" : "Create"}
         </button>
       </form>
     </div>
@@ -1446,9 +1480,9 @@ function UnitEditorOverlay({
         </div>
         {error && <p role="alert">{error}</p>}
         <div className="item-unit-editor-actions">
-          <button type="submit" value="save" disabled={saving}>{saving ? "SAVING..." : "SAVE"}</button>
+          <button type="submit" value="save" disabled={saving}>{saving && <LoadingIndicator label="Saving unit" />} {saving ? "SAVING..." : "SAVE"}</button>
           {mode === "create" && (
-            <button type="submit" value="save-new" disabled={saving}>{saving ? "SAVING..." : "SAVE NEW"}</button>
+            <button type="submit" value="save-new" disabled={saving}>{saving && <LoadingIndicator label="Saving unit" />} {saving ? "SAVING..." : "SAVE NEW"}</button>
           )}
         </div>
       </form>
@@ -1506,7 +1540,7 @@ function UnitConversionModal({
         </div>
         {error && <p role="alert">{error}</p>}
         <footer>
-          <button type="submit" value="save" disabled={saving}>{saving ? "SAVING..." : "SAVE"}</button>
+          <button type="submit" value="save" disabled={saving}>{saving && <LoadingIndicator label="Saving conversion" />} {saving ? "SAVING..." : "SAVE"}</button>
           <button type="submit" value="save-new" disabled={saving}>{saving ? "SAVING..." : "SAVE & NEW"}</button>
         </footer>
       </form>

@@ -4,6 +4,8 @@ import { useNavigate } from "react-router-dom";
 import { createBusiness } from "@/features/businesses/businessApi";
 import { businessCategories } from "@/features/businesses/businessOptions";
 import { saveActiveBusinessId } from "@/features/businesses/businessStorage";
+import { LoadingIndicator } from "@/shared/components/LoadingIndicator";
+import { useConfirmDialog } from "@/shared/components/useConfirmDialog";
 
 function TaxInvoicePreview({ businessName, phone }) {
   return (
@@ -121,6 +123,7 @@ function TaxInvoicePreview({ businessName, phone }) {
 }
 
 export default function SetUpMyBusinessPage({ token, onBusinessCreated, canClose }) {
+  const { confirm, dialog } = useConfirmDialog();
   const navigate = useNavigate();
   const [companyName, setCompanyName] = useState("");
   const [phone, setPhone] = useState("");
@@ -128,8 +131,13 @@ export default function SetUpMyBusinessPage({ token, onBusinessCreated, canClose
   const [notice, setNotice] = useState("");
   const [saving, setSaving] = useState(false);
 
-  const closeSetup = () => {
-    if (canClose) navigate("/");
+  const closeSetup = async () => {
+    if (canClose && await confirm({
+      title: "Close Business Setup?",
+      message: "Your unsaved business details will be lost.",
+      confirmLabel: "Discard changes",
+      destructive: true,
+    })) navigate("/");
   };
 
   const submitBusiness = async (event) => {
@@ -154,6 +162,7 @@ export default function SetUpMyBusinessPage({ token, onBusinessCreated, canClose
 
   return (
     <section className="setup-business-page">
+      {dialog}
       <header className="setup-business-header">
         <h1>
           Set Up My Business on
@@ -199,7 +208,7 @@ export default function SetUpMyBusinessPage({ token, onBusinessCreated, canClose
                 </button>
               )}
               <button type="submit" className="setup-next-button" disabled={saving}>
-                {saving ? "Saving..." : "Next"} <ArrowRight size={17} />
+                {saving && <LoadingIndicator label="Saving business" />} {saving ? "Saving..." : "Next"} <ArrowRight size={17} />
               </button>
             </footer>
           </form>

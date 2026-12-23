@@ -3,6 +3,8 @@ import SystemCalculatorButton from "@/shared/components/SystemCalculatorButton";
 import { shareViaEmail, shareViaWhatsApp } from "@/shared/utils/sharing";
 import { createFinanceRecord, listFinanceRecords } from "@/features/finance/financeApi";
 import { listParties } from "@/features/parties/partiesApi";
+import { LoadingIndicator } from "@/shared/components/LoadingIndicator";
+import { useConfirmDialog } from "@/shared/components/useConfirmDialog";
 import {
   CalendarDays,
   Check,
@@ -274,6 +276,7 @@ export default function PaymentInPage() {
 }
 
 function PaymentForm({ onClose, onSaved, nextNumber }) {
+  const { confirm, dialog } = useConfirmDialog();
   const [party, setParty] = useState("");
   const [partyId, setPartyId] = useState("");
   const [parties, setParties] = useState([]);
@@ -287,6 +290,16 @@ function PaymentForm({ onClose, onSaved, nextNumber }) {
   const [amount, setAmount] = useState("");
   const [shareOpen, setShareOpen] = useState(false);
   const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
+  const requestClose = async () => {
+    if (saving) return;
+    if (await confirm({
+      title: "Close Payment-In?",
+      message: "Your unsaved payment details will be lost.",
+      confirmLabel: "Discard changes",
+      destructive: true,
+    })) onClose();
+  };
   const receiptNumber = nextNumber;
   const shareTitle = `Payment-In Receipt #${receiptNumber}`;
   const shareMessage = `${shareTitle}\nParty: ${party.trim() || "Not selected"}\nDate: ${receiptDate}\nAmount: ${formatAmount(amount)}`;
@@ -322,6 +335,7 @@ function PaymentForm({ onClose, onSaved, nextNumber }) {
       return;
     }
 
+    setSaving(true);
     try {
       const payment = await createFinanceRecord("payment-in", {
         partyId,
@@ -334,6 +348,8 @@ function PaymentForm({ onClose, onSaved, nextNumber }) {
       onSaved(payment);
     } catch (saveError) {
       setError(saveError.message);
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -341,16 +357,17 @@ function PaymentForm({ onClose, onSaved, nextNumber }) {
     <div
       className="payment-modal-backdrop"
       onMouseDown={(event) => {
-        if (event.target === event.currentTarget) onClose();
+        if (event.target === event.currentTarget) requestClose();
       }}
     >
+      {dialog}
       <section className="payment-modal" role="dialog" aria-modal="true" aria-labelledby="payment-modal-title">
         <header className="payment-modal-heading">
           <h2 id="payment-modal-title">Payment-In</h2>
           <div className="payment-modal-tools">
             <SystemCalculatorButton label="Open calculator" />
             <button type="button" aria-label="Payment settings" title="Payment settings"><Settings size={19} /></button>
-            <button type="button" aria-label="Close payment" title="Close payment" onClick={onClose}><X size={20} /></button>
+            <button type="button" aria-label="Close payment" title="Close payment" onClick={requestClose} disabled={saving}><X size={20} /></button>
           </div>
         </header>
 
@@ -469,7 +486,9 @@ function PaymentForm({ onClose, onSaved, nextNumber }) {
                 </div>
               )}
             </div>
-            <button type="button" className="payment-save-button" onClick={savePayment}>Save</button>
+            <button type="button" className="payment-save-button" onClick={savePayment} disabled={saving}>
+              {saving && <LoadingIndicator label="Saving payment" />} {saving ? "Saving..." : "Save"}
+            </button>
           </div>
         </footer>
       </section>

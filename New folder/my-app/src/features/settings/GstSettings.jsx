@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Pencil, Plus, Trash2, X } from "lucide-react";
 import { SectionHeading, SettingCheckbox } from "./SettingsControls";
 import useBusinessSettings from "./useBusinessSettings";
+import { useConfirmDialog } from "@/shared/components/useConfirmDialog";
 
 const defaultTaxRates = [
   ["igst-0", "IGST@0%", 0, "IGST"],
@@ -160,6 +161,7 @@ function createTaxId() {
 }
 
 export default function GstSettings() {
+  const { confirm, dialog } = useConfirmDialog();
   const { saveMessage, settings, updateSetting, updateSettings } = useBusinessSettings("gst", gstDefaults);
   const [modal, setModal] = useState(null);
   const [notice, setNotice] = useState("");
@@ -183,8 +185,13 @@ export default function GstSettings() {
     setModal(null);
   };
 
-  const removeRate = (tax) => {
-    if (!window.confirm(`Delete ${tax.name}? Tax groups using it will also be updated.`)) return;
+  const removeRate = async (tax) => {
+    if (!await confirm({
+      title: "Delete Tax Rate?",
+      message: `Delete ${tax.name}? Tax groups using it will also be updated.`,
+      confirmLabel: "Delete tax rate",
+      destructive: true,
+    })) return;
     updateSettings({
       taxRates: rates.filter((entry) => entry.id !== tax.id),
       taxGroups: groups.map((group) => ({
@@ -194,13 +201,27 @@ export default function GstSettings() {
     });
   };
 
-  const removeGroup = (group) => {
-    if (!window.confirm(`Delete ${group.name}?`)) return;
+  const removeGroup = async (group) => {
+    if (!await confirm({
+      title: "Delete Tax Group?",
+      message: `Delete ${group.name}?`,
+      confirmLabel: "Delete tax group",
+      destructive: true,
+    })) return;
     updateSetting("taxGroups", groups.filter((entry) => entry.id !== group.id));
+  };
+  const closeModal = async () => {
+    if (await confirm({
+      title: "Close Tax Form?",
+      message: "Your unsaved tax details will be lost.",
+      confirmLabel: "Discard changes",
+      destructive: true,
+    })) setModal(null);
   };
 
   return (
     <div className="gst-settings">
+      {dialog}
       <section className="gst-settings-column gst-feature-column">
         <SectionHeading>GST Settings</SectionHeading>
         <SettingCheckbox label="Enable GST" checked={settings.enabled} onChange={(event) => updateSetting("enabled", event.target.checked)} />
@@ -269,7 +290,7 @@ export default function GstSettings() {
           existingNames={(modal.mode === "rate" ? rates : groups)
             .filter((entry) => entry.id !== modal.initial?.id)
             .map((entry) => entry.name)}
-          onClose={() => setModal(null)}
+          onClose={closeModal}
           onSave={saveTax}
         />
       )}

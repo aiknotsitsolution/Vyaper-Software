@@ -3,6 +3,8 @@ import { useNavigate } from "react-router-dom";
 import SystemCalculatorButton from "@/shared/components/SystemCalculatorButton";
 import { createFinanceRecord, listFinanceRecords } from "@/features/finance/financeApi";
 import { useItemCategories } from "@/features/items/useItemCategories";
+import { useConfirmDialog } from "@/shared/components/useConfirmDialog";
+import { LoadingIndicator } from "@/shared/components/LoadingIndicator";
 import {
   CalendarDays,
   ChevronDown,
@@ -169,6 +171,26 @@ export function SaleOrderForm() {
   const [terms, setTerms] = useState("");
   const [termsOpen, setTermsOpen] = useState(false);
   const [error, setError] = useState("");
+  const { confirm, dialog } = useConfirmDialog();
+  const requestClose = async () => {
+    if (await confirm({
+      title: "Close Sale Order?",
+      message: "Your unsaved sale order changes will be lost.",
+      confirmLabel: "Discard changes",
+      destructive: true,
+    })) {
+      navigate("/sale-order");
+    }
+  };
+  const requestBankClose = async () => {
+    if (bankSaving) return;
+    if (await confirm({
+      title: "Close Bank Account Form?",
+      message: "Your unsaved bank account details will be lost.",
+      confirmLabel: "Discard changes",
+      destructive: true,
+    })) setBankModalOpen(false);
+  };
   const itemCategoryNames = useItemCategories(rows, setError);
   const stored = readOrders();
   const orderNumber = stored.orders.reduce(
@@ -304,15 +326,16 @@ export function SaleOrderForm() {
 
   return (
     <section className="sale-entry-page">
+      {dialog}
       <header className="sale-entry-tabs">
-        <button type="button" className="sale-entry-tab" onClick={() => navigate("/sale-order")}>
+        <button type="button" className="sale-entry-tab" onClick={requestClose}>
           Sale Order #{orderNumber} <X size={15} />
         </button>
         <span className="sale-entry-new-tab" aria-hidden="true"><Plus size={16} /></span>
         <div className="sale-entry-tools">
           <SystemCalculatorButton label="Open calculator" />
           <button type="button" aria-label="Order settings" title="Order settings"><Settings size={18} /></button>
-          <button type="button" aria-label="Close sale order" title="Close sale order" onClick={() => navigate("/sale-order")}><X size={19} /></button>
+          <button type="button" aria-label="Close sale order" title="Close sale order" onClick={requestClose}><X size={19} /></button>
         </div>
       </header>
 
@@ -518,12 +541,12 @@ export function SaleOrderForm() {
 
       {bankModalOpen && (
         <div className="purchase-bank-modal-backdrop" onMouseDown={(event) => {
-          if (event.target === event.currentTarget && !bankSaving) setBankModalOpen(false);
+          if (event.target === event.currentTarget && !bankSaving) requestBankClose();
         }}>
           <section className="purchase-bank-dialog" role="dialog" aria-modal="true" aria-labelledby="sale-order-bank-title">
             <header>
               <h2 id="sale-order-bank-title">Add Bank Account</h2>
-              <button type="button" aria-label="Close bank account dialog" onClick={() => !bankSaving && setBankModalOpen(false)}><X size={20} /></button>
+              <button type="button" aria-label="Close bank account dialog" onClick={requestBankClose} disabled={bankSaving}><X size={20} /></button>
             </header>
             <div className="purchase-bank-form-grid">
               <label>
@@ -572,9 +595,9 @@ export function SaleOrderForm() {
             </div>
             {bankError && <p className="purchase-bank-error" role="alert">{bankError}</p>}
             <footer>
-              <button type="button" onClick={() => setBankModalOpen(false)} disabled={bankSaving}>Cancel</button>
+              <button type="button" onClick={requestBankClose} disabled={bankSaving}>Cancel</button>
               <button type="button" className="purchase-bank-save" onClick={saveBankAccount} disabled={bankSaving}>
-                {bankSaving ? "Saving..." : "Save Details"}
+                {bankSaving && <LoadingIndicator label="Saving bank account" />} {bankSaving ? "Saving..." : "Save Details"}
               </button>
             </footer>
           </section>

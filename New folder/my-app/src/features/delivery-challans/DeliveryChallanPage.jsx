@@ -9,6 +9,8 @@ import { getActiveBusinessId } from "@/features/businesses/businessStorage";
 import SettingsPage from "@/features/settings/SettingsPage";
 import { createUnit, listUnits } from "@/features/items/itemsApi";
 import { useItemCategories } from "@/features/items/useItemCategories";
+import { useConfirmDialog } from "@/shared/components/useConfirmDialog";
+import { LoadingIndicator } from "@/shared/components/LoadingIndicator";
 import { InvoicePreviewModal } from "@/features/sales/SalesPage";
 import { shareViaEmail, shareViaWhatsApp } from "@/shared/utils/sharing";
 import {
@@ -166,6 +168,7 @@ function createRows() {
 }
 
 export default function DeliveryChallanPage() {
+  const { confirm, dialog } = useConfirmDialog();
   const navigate = useNavigate();
   const location = useLocation();
   const [stored, setStored] = useState(readChallans);
@@ -214,6 +217,14 @@ export default function DeliveryChallanPage() {
   const closeActionMenu = () => {
     setActionMenuId(null);
     setActionMenuPosition(null);
+  };
+  const requestBulkClose = async () => {
+    if (await confirm({
+      title: "Close Bulk Delivery Challans?",
+      message: "Your selection changes will be lost.",
+      confirmLabel: "Discard selection",
+      destructive: true,
+    })) setBulkOpen(false);
   };
   const toggleActionMenu = (challanId, event) => {
     if (actionMenuId === challanId) {
@@ -271,6 +282,16 @@ export default function DeliveryChallanPage() {
     setHideReturnDialog(false);
     setReturnChallan(challan);
   };
+  const requestReturnClose = async () => {
+    if (await confirm({
+      title: "Discard Return Details?",
+      message: "Your returned quantity entries will be lost.",
+      confirmLabel: "Discard details",
+      destructive: true,
+    })) {
+      setReturnChallan(null);
+    }
+  };
   const completeSingleConversion = () => {
     const returnForChallan = returnQuantities[returnChallan.id] || {};
     const hasInvalidReturn = (returnChallan.items || []).some((item, index) => {
@@ -304,8 +325,13 @@ export default function DeliveryChallanPage() {
     }
     navigate("/sale/add", { state: { duplicateDocument: buildSaleSource(selected) } });
   };
-  const deleteChallan = (challan) => {
-    if (!window.confirm(`Delete Delivery Challan #${challan.number}?`)) return;
+  const deleteChallan = async (challan) => {
+    if (!await confirm({
+      title: "Delete Delivery Challan?",
+      message: `Delete challan #${challan.number}?`,
+      confirmLabel: "Delete challan",
+      destructive: true,
+    })) return;
     persistChallans(stored.challans.filter((entry) => entry.id !== challan.id));
     closeActionMenu();
   };
@@ -329,6 +355,7 @@ export default function DeliveryChallanPage() {
 
   return (
     <section className="delivery-challan-page">
+      {dialog}
       <header className="delivery-challan-heading">DELIVERY CHALLAN</header>
       <section className="delivery-challan-panel">
         {stored.error && <p className="sales-storage-error" role="alert">{stored.error}</p>}
@@ -433,7 +460,7 @@ export default function DeliveryChallanPage() {
       {returnChallan && (
         <div className="delivery-challan-dialog-backdrop">
           <section className="delivery-challan-return-dialog" role="dialog" aria-modal="true" aria-labelledby="delivery-challan-return-title">
-            <header><h2 id="delivery-challan-return-title">Return Goods</h2><button type="button" aria-label="Close dialog" onClick={() => setReturnChallan(null)}><X size={18} /></button></header>
+            <header><h2 id="delivery-challan-return-title">Return Goods</h2><button type="button" aria-label="Close dialog" onClick={requestReturnClose}><X size={18} /></button></header>
             <p>List of Items on Challan</p>
             <div className="delivery-challan-return-table-wrap">
               <table>
@@ -476,7 +503,7 @@ export default function DeliveryChallanPage() {
             <header>
               <h2 id="delivery-challan-bulk-title">Select challans to attach</h2>
               <label>Firm: {business?.name || "All Firms"}</label>
-              <button type="button" aria-label="Close dialog" onClick={() => setBulkOpen(false)}><X size={20} /></button>
+              <button type="button" aria-label="Close dialog" onClick={requestBulkClose}><X size={20} /></button>
             </header>
             <label className="delivery-challan-bulk-customer">
               <span>Customer *</span>
@@ -508,7 +535,7 @@ export default function DeliveryChallanPage() {
             </div>
             {bulkError && <p className="delivery-challan-modal-error" role="alert">{bulkError}</p>}
             <footer>
-              <button type="button" onClick={() => setBulkOpen(false)}>Cancel</button>
+              <button type="button" onClick={requestBulkClose}>Cancel</button>
               <button type="button" disabled={bulkSelectedIds.length === 0} onClick={completeBulkConversion}>Attach {bulkSelectedIds.length} Challans</button>
             </footer>
           </section>
@@ -620,6 +647,17 @@ export function DeliveryChallanForm() {
   const [description, setDescription] = useState(sourceDocument?.description || "");
   const [shareOpen, setShareOpen] = useState(false);
   const [error, setError] = useState("");
+  const { confirm, dialog } = useConfirmDialog();
+  const requestClose = async () => {
+    if (await confirm({
+      title: "Close Delivery Challan?",
+      message: "Your unsaved delivery challan changes will be lost.",
+      confirmLabel: "Discard changes",
+      destructive: true,
+    })) {
+      navigate("/delivery-challan");
+    }
+  };
   const itemCategoryNames = useItemCategories(rows, setError);
   const stored = readChallans();
   const nextChallanNumber = stored.challans.reduce(
@@ -821,6 +859,16 @@ export function DeliveryChallanForm() {
     }
   };
 
+  const requestUnitClose = async () => {
+    if (unitSaving) return;
+    if (await confirm({
+      title: "Close Unit Form?",
+      message: "Your unsaved unit details will be lost.",
+      confirmLabel: "Discard changes",
+      destructive: true,
+    })) setUnitModal(null);
+  };
+
   const saveNewParty = async (newParty, keepOpen) => {
     try {
       const payload = {
@@ -895,15 +943,16 @@ export function DeliveryChallanForm() {
 
   return (
     <section className="sale-entry-page">
+      {dialog}
       <header className="sale-entry-tabs">
-        <button type="button" className="sale-entry-tab" onClick={() => navigate("/delivery-challan")}>
+        <button type="button" className="sale-entry-tab" onClick={requestClose}>
           Delivery Challan #{challanNumber} <X size={15} />
         </button>
         <span className="sale-entry-new-tab" aria-hidden="true"><Plus size={16} /></span>
         <div className="sale-entry-tools">
           <SystemCalculatorButton label="Open calculator" />
           <button type="button" aria-label="Challan settings" title="Challan settings"><Settings size={18} /></button>
-          <button type="button" aria-label="Close delivery challan" title="Close delivery challan" onClick={() => navigate("/delivery-challan")}><X size={19} /></button>
+          <button type="button" aria-label="Close delivery challan" title="Close delivery challan" onClick={requestClose}><X size={19} /></button>
         </div>
       </header>
 
@@ -1220,13 +1269,13 @@ export function DeliveryChallanForm() {
           className="sale-unit-modal-backdrop"
           role="presentation"
           onMouseDown={(event) => {
-            if (event.target === event.currentTarget && !unitSaving) setUnitModal(null);
+            if (event.target === event.currentTarget && !unitSaving) requestUnitClose();
           }}
         >
           <form className="sale-unit-modal" onSubmit={saveNewUnit} role="dialog" aria-modal="true" aria-labelledby="delivery-unit-modal-title">
             <header>
               <h2 id="delivery-unit-modal-title">Add New Unit</h2>
-              <button type="button" aria-label="Close dialog" disabled={unitSaving} onClick={() => setUnitModal(null)}><X size={20} /></button>
+              <button type="button" aria-label="Close dialog" disabled={unitSaving} onClick={requestUnitClose}><X size={20} /></button>
             </header>
             <label className="sale-unit-modal-name">
               <span>Unit Name</span>
@@ -1248,8 +1297,10 @@ export function DeliveryChallanForm() {
             />
             {unitModalError && <p role="alert">{unitModalError}</p>}
             <footer>
-              <button type="button" disabled={unitSaving} onClick={() => setUnitModal(null)}>Cancel</button>
-              <button type="submit" disabled={unitSaving}>{unitSaving ? "Saving..." : "Save"}</button>
+              <button type="button" disabled={unitSaving} onClick={requestUnitClose}>Cancel</button>
+              <button type="submit" disabled={unitSaving}>
+                {unitSaving && <LoadingIndicator label="Saving unit" />} {unitSaving ? "Saving..." : "Save"}
+              </button>
             </footer>
           </form>
         </div>,

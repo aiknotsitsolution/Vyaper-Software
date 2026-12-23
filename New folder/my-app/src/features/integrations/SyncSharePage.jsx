@@ -11,6 +11,7 @@ import {
   UserRoundPlus,
   X,
 } from "lucide-react";
+import { useConfirmDialog } from "@/shared/components/useConfirmDialog";
 
 const userRoles = ["Admin", "Accountant", "Staff"];
 const introSlides = [
@@ -93,6 +94,7 @@ function UserFields({ values, onChange, layout, firstNameRef }) {
 }
 
 export default function SyncSharePage() {
+  const { confirm, dialog } = useConfirmDialog();
   const [enabled, setEnabled] = useState(false);
   const [addUserOpen, setAddUserOpen] = useState(false);
   const [introSlide, setIntroSlide] = useState(0);
@@ -116,6 +118,17 @@ export default function SyncSharePage() {
     setAddUserOpen(true);
     setFormMessage("");
     window.setTimeout(() => nameInputRef.current?.focus(), 0);
+  };
+
+  const requestCloseAddUser = async () => {
+    if (await confirm({
+      title: "Discard User Details?",
+      message: "Your unsaved user details will be lost.",
+      confirmLabel: "Discard details",
+      destructive: true,
+    })) {
+      setAddUserOpen(false);
+    }
   };
 
   const submitUser = (event) => {
@@ -176,9 +189,10 @@ export default function SyncSharePage() {
   if (addUserOpen) {
     return (
       <section className="sync-add-user-page">
+        {dialog}
         <header className="sync-add-user-heading">
           <h1>Add User</h1>
-          <button type="button" aria-label="Close Add User" onClick={() => setAddUserOpen(false)}>
+          <button type="button" aria-label="Close Add User" onClick={requestCloseAddUser}>
             <X size={22} />
           </button>
         </header>

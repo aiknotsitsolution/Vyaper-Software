@@ -5,6 +5,7 @@ import LoginModal from "@/features/auth/LoginModal";
 import { getSession } from "@/features/auth/authApi";
 import { clearAccessToken, readAccessToken, saveAccessToken } from "@/features/auth/authStorage";
 import { getBusinesses } from "@/features/businesses/businessApi";
+import { LoadingIndicator } from "@/shared/components/LoadingIndicator";
 import {
   getActiveBusinessId, getActiveBusinessOverrideVersion, getBusinessDefaultVersion,
   saveActiveBusinessAsDefault,
@@ -146,10 +147,10 @@ export default function App() {
       )}
       {authStatus === "authenticated" && (
         <>
-          <Suspense fallback={null}>
+          <Suspense fallback={<LoadingIndicator label="Loading notifications..." overlay />}>
             <ToastNotifications />
           </Suspense>
-          <Suspense fallback={null}>
+          <Suspense fallback={<LoadingIndicator label="Loading page..." overlay />}>
             <Routes>
                 <Route path="set-up-my-business" element={<DashboardLayout hideTopbar />}>
                   <Route index element={

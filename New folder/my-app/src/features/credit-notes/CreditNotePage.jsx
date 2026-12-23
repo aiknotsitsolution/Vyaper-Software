@@ -17,6 +17,7 @@ import SystemCalculatorButton from "@/shared/components/SystemCalculatorButton";
 import { PartyModal } from "@/features/parties/PartiesPage";
 import { loadParties, saveParty } from "@/features/parties/partyStorage";
 import { useItemCategories } from "@/features/items/useItemCategories";
+import { useConfirmDialog } from "@/shared/components/useConfirmDialog";
 import { shareViaEmail, shareViaWhatsApp } from "@/shared/utils/sharing";
 
 const STORAGE_KEY = "vyapar-credit-notes";
@@ -329,6 +330,17 @@ export function CreditNoteForm({ kind = "credit" }) {
   const [termsOpen, setTermsOpen] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
   const [error, setError] = useState("");
+  const { confirm, dialog } = useConfirmDialog();
+  const requestClose = async () => {
+    if (await confirm({
+      title: `Close ${noteType}?`,
+      message: `Your unsaved ${noteType.toLowerCase()} changes will be lost.`,
+      confirmLabel: "Discard changes",
+      destructive: true,
+    })) {
+      navigate(listRoute);
+    }
+  };
   const itemCategoryNames = useItemCategories(rows, setError);
   const stored = readCreditNotes(storageKey, noteType);
   const returnNumber = stored.notes.reduce(
@@ -445,15 +457,16 @@ export function CreditNoteForm({ kind = "credit" }) {
 
   return (
     <section className="sale-entry-page">
+      {dialog}
       <header className="sale-entry-tabs">
-        <button type="button" className="sale-entry-tab" onClick={() => navigate(listRoute)}>
+        <button type="button" className="sale-entry-tab" onClick={requestClose}>
           {noteType} #{returnNumber} <X size={15} />
         </button>
         <span className="sale-entry-new-tab" aria-hidden="true"><Plus size={16} /></span>
         <div className="sale-entry-tools">
           <SystemCalculatorButton label="Open calculator" />
           <button type="button" aria-label={`${noteType} settings`} title={`${noteType} settings`}><Settings size={18} /></button>
-          <button type="button" aria-label={`Close ${noteType.toLowerCase()}`} title={`Close ${noteType.toLowerCase()}`} onClick={() => navigate(listRoute)}><X size={19} /></button>
+          <button type="button" aria-label={`Close ${noteType.toLowerCase()}`} title={`Close ${noteType.toLowerCase()}`} onClick={requestClose}><X size={19} /></button>
         </div>
       </header>
 

@@ -16,6 +16,8 @@ import SystemCalculatorButton from "@/shared/components/SystemCalculatorButton";
 import { listParties } from "@/features/parties/partiesApi";
 import { createFinanceRecord, listFinanceRecords } from "@/features/finance/financeApi";
 import { notify } from "@/shared/notifications/toastQueue";
+import { LoadingIndicator } from "@/shared/components/LoadingIndicator";
+import { useConfirmDialog } from "@/shared/components/useConfirmDialog";
 
 const defaultCategories = ["Petrol", "Rent", "Salary", "Tea", "Transport"];
 const expenseTaxOptions = [
@@ -139,6 +141,7 @@ export default function ExpensesPage() {
 }
 
 export function ExpenseForm() {
+  const { confirm, dialog } = useConfirmDialog();
   const navigate = useNavigate();
   const [expenses, setExpenses] = useState([]);
   const [gstEnabled, setGstEnabled] = useState(false);
@@ -170,6 +173,8 @@ export function ExpenseForm() {
   const [roundOff, setRoundOff] = useState("");
   const [error, setError] = useState("");
   const [showCloseConfirmation, setShowCloseConfirmation] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [categorySaving, setCategorySaving] = useState(false);
   const expenseNumber = nextExpenseNumber(expenses);
   const subtotal = rows.reduce((sum, row) => sum + calculateExpenseItem(row, gstEnabled).subtotal, 0);
   const taxTotal = rows.reduce((sum, row) => sum + calculateExpenseItem(row, gstEnabled).tax, 0);
@@ -205,8 +210,18 @@ export function ExpenseForm() {
   };
 
   const requestClose = () => setShowCloseConfirmation(true);
+  const requestCategoryClose = async () => {
+    if (categorySaving) return;
+    if (await confirm({
+      title: "Close Expense Category Form?",
+      message: "Your unsaved expense category will be lost.",
+      confirmLabel: "Discard changes",
+      destructive: true,
+    })) setAddCategoryOpen(false);
+  };
 
   const addCategory = async () => {
+    if (categorySaving) return;
     const value = newCategory.trim();
     if (!value) {
       setCategoryError("Enter an expense category name.");
@@ -216,6 +231,7 @@ export function ExpenseForm() {
       setCategoryError("This expense category already exists.");
       return;
     }
+    setCategorySaving(true);
     try {
       const savedCategory = await createFinanceRecord("expense-categories", { name: value, type: newCategoryType });
       setCategoryState((current) => ({ categories: [...current.categories, savedCategory], error: "" }));
@@ -227,6 +243,8 @@ export function ExpenseForm() {
       setCategoryOpen(false);
     } catch (saveError) {
       setCategoryError(saveError.message);
+    } finally {
+      setCategorySaving(false);
     }
   };
 
@@ -264,6 +282,7 @@ export function ExpenseForm() {
       setError("Enter an item and amount greater than zero.");
       return;
     }
+    setSaving(true);
     try {
       const savedExpense = await createFinanceRecord("expenses", {
         date,
@@ -288,11 +307,14 @@ export function ExpenseForm() {
       navigate("/expenses");
     } catch (saveError) {
       setError(saveError.message);
+    } finally {
+      setSaving(false);
     }
   };
 
   return (
     <section className="expense-form-page">
+      {dialog}
       <header className="expense-form-tabbar">
         <div className="expense-form-tab">
           <span>Expense #{expenseNumber}</span>
@@ -400,7 +422,7 @@ export function ExpenseForm() {
               <section className="expense-category-dialog" role="dialog" aria-modal="true" aria-labelledby="expense-category-title">
                 <header>
                   <h2 id="expense-category-title">Add Expense Category</h2>
-                  <button type="button" aria-label="Close dialog" onClick={() => setAddCategoryOpen(false)}><X size={18} /></button>
+                  <button type="button" aria-label="Close dialog" onClick={requestCategoryClose} disabled={categorySaving}><X size={18} /></button>
                 </header>
                 <input
                   value={newCategory}
@@ -421,8 +443,10 @@ export function ExpenseForm() {
                 </label>
                 {categoryError && <p role="alert">{categoryError}</p>}
                 <footer>
-                  <button type="button" onClick={() => setAddCategoryOpen(false)}>Cancel</button>
-                  <button type="button" className="expense-category-dialog-save" onClick={addCategory}>Save</button>
+                  <button type="button" onClick={requestCategoryClose} disabled={categorySaving}>Cancel</button>
+                  <button type="button" className="expense-category-dialog-save" onClick={addCategory} disabled={categorySaving}>
+                    {categorySaving && <LoadingIndicator label="Saving category" />} {categorySaving ? "Saving..." : "Save"}
+                  </button>
                 </footer>
               </section>
             </div>
@@ -565,7 +589,9 @@ export function ExpenseForm() {
         <div />
         <div>
           <button type="button" className="expense-share-button">Share <ChevronDown size={15} /></button>
-          <button type="button" className="expense-save-button" onClick={save}>Save</button>
+          <button type="button" className="expense-save-button" onClick={save} disabled={saving}>
+            {saving && <LoadingIndicator label="Saving expense" />} {saving ? "Saving..." : "Save"}
+          </button>
         </div>
       </footer>
       {showCloseConfirmation && (
@@ -586,7 +612,7 @@ export function ExpenseForm() {
             <p>Current changes will be discarded. Do you wish to continue?</p>
             <footer>
               <button type="button" onClick={() => setShowCloseConfirmation(false)}>Cancel</button>
-              <button type="button" className="expense-close-confirm" onClick={() => navigate("/expenses")}>OK</button>
+              <button type="button" className="expense-close-confirm" onClick={() => navigate("/expenses")}>Discard Changes</button>
             </footer>
           </section>
         </div>

@@ -15,6 +15,7 @@ import {
   AccountingSettings, MultiCurrencySettings, PartySettings, ServiceRemindersSettings, TransactionMessageSettings,
 } from "./AdditionalSettingsPages";
 import useBusinessSettings from "./useBusinessSettings";
+import { useConfirmDialog } from "@/shared/components/useConfirmDialog";
 
 const MAX_FIRMS = 10;
 const multiFirmPreferenceKey = "vyapar-multi-firm-enabled";
@@ -397,6 +398,7 @@ const customFieldPlaceholders = ["E.g: Material", "E.g: Mfg. Date", "E.g: Exp. D
 const customFieldDefaults = customFieldPlaceholders.map(() => ({ enabled: false, name: "", showInPrint: false }));
 
 function ItemSettings() {
+  const { confirm, dialog } = useConfirmDialog();
   const { saveMessage, settings, updateSetting, updateSettings } = useBusinessSettings("item", itemDefaults);
   const [descriptionEditing, setDescriptionEditing] = useState(false);
   const [customFieldsOpen, setCustomFieldsOpen] = useState(false);
@@ -412,6 +414,14 @@ function ItemSettings() {
     })));
     setCustomFieldError("");
     setCustomFieldsOpen(true);
+  };
+  const closeCustomFields = async () => {
+    if (await confirm({
+      title: "Close Custom Fields?",
+      message: "Your unsaved custom field changes will be lost.",
+      confirmLabel: "Discard changes",
+      destructive: true,
+    })) setCustomFieldsOpen(false);
   };
   const updateCustomField = (index, changes) => {
     setCustomFieldDraft((fields) => fields.map((field, currentIndex) =>
@@ -444,6 +454,7 @@ function ItemSettings() {
 
   return (
     <div className="item-settings-layout">
+      {dialog}
       <section className="settings-group">
         <SectionHeading>Item Settings</SectionHeading>
         {checkbox("Enable Item", "enabled")}
@@ -542,7 +553,7 @@ function ItemSettings() {
       <p className="settings-save-status" role="status">{saveMessage}</p>
       {customFieldsOpen && (
         <div className="settings-dialog-overlay item-custom-fields-overlay" onMouseDown={(event) => {
-          if (event.target === event.currentTarget) setCustomFieldsOpen(false);
+          if (event.target === event.currentTarget) closeCustomFields();
         }}>
           <form
             className="settings-dialog-card item-custom-fields-modal"
@@ -553,7 +564,7 @@ function ItemSettings() {
           >
             <header>
               <h2 id="item-custom-fields-title">Add Custom Fields</h2>
-              <button type="button" aria-label="Close custom fields" onClick={() => setCustomFieldsOpen(false)}>
+              <button type="button" aria-label="Close custom fields" onClick={closeCustomFields}>
                 <X size={20} />
               </button>
             </header>
@@ -593,7 +604,7 @@ function ItemSettings() {
             </div>
             {customFieldError && <p className="item-custom-fields-error" role="alert">{customFieldError}</p>}
             <footer>
-              <button type="button" onClick={() => setCustomFieldsOpen(false)}>Cancel</button>
+              <button type="button" onClick={closeCustomFields}>Cancel</button>
               <button type="submit">Save</button>
             </footer>
           </form>
@@ -604,6 +615,7 @@ function ItemSettings() {
 }
 
 export default function SettingsPage({ onClose, initialCategory = "General" }) {
+  const { confirm, dialog } = useConfirmDialog();
   const dispatch = useDispatch();
   const businesses = useSelector((state) => state.businesses);
   const [activeCategory, setActiveCategory] = useState(initialCategory);
@@ -672,9 +684,19 @@ export default function SettingsPage({ onClose, initialCategory = "General" }) {
   const visibleCategories = settingCategories.filter((category) =>
     category.toLowerCase().includes(categoryQuery.toLowerCase()),
   );
+  const requestClose = async () => {
+    if (!onClose) return;
+    if (await confirm({
+      title: "Close Settings?",
+      message: "Your unsaved settings changes will be lost.",
+      confirmLabel: "Discard changes",
+      destructive: true,
+    })) onClose();
+  };
 
   return (
     <section className="settings-screen">
+      {dialog}
       <aside className="settings-sidebar">
         <header className="settings-sidebar-header">
           {searchOpen ? (
@@ -713,7 +735,7 @@ export default function SettingsPage({ onClose, initialCategory = "General" }) {
       </aside>
 
       <section className="settings-content">
-        <button className="settings-close" type="button" aria-label="Close settings" onClick={onClose}>
+        <button className="settings-close" type="button" aria-label="Close settings" onClick={requestClose}>
           <X size={20} />
         </button>
         {activeCategory === "Transaction" ? (

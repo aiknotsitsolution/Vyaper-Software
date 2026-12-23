@@ -1,7 +1,9 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ImagePlus, Plus, Upload, X } from "lucide-react";
 import { businessCategories, businessTypes, states } from "@/features/businesses/businessOptions";
 import { resizeImageForUpload } from "@/shared/utils/imageUpload";
+import { LoadingIndicator } from "@/shared/components/LoadingIndicator";
+import { useConfirmDialog } from "@/shared/components/useConfirmDialog";
 
 const initialFields = {
   name: "",
@@ -19,20 +21,30 @@ const initialFields = {
 };
 
 export default function AddFirmModal({ onClose, onCreate }) {
+  const { confirm, dialog, isOpen: confirmationOpen } = useConfirmDialog();
   const [fields, setFields] = useState(initialFields);
   const [moreInformation, setMoreInformation] = useState(false);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
   const logoInput = useRef(null);
   const signatureInput = useRef(null);
+  const requestClose = useCallback(async () => {
+    if (saving) return;
+    if (await confirm({
+      title: "Close Add Firm?",
+      message: "Your unsaved firm details will be lost.",
+      confirmLabel: "Discard changes",
+      destructive: true,
+    })) onClose();
+  }, [confirm, onClose, saving]);
 
   useEffect(() => {
     const closeOnEscape = (event) => {
-      if (event.key === "Escape" && !saving) onClose();
+      if (event.key === "Escape" && !saving && !confirmationOpen) requestClose();
     };
     window.addEventListener("keydown", closeOnEscape);
     return () => window.removeEventListener("keydown", closeOnEscape);
-  }, [onClose, saving]);
+  }, [confirmationOpen, requestClose, saving]);
 
   const updateField = (field, value) => {
     setFields((current) => ({ ...current, [field]: value }));
@@ -85,13 +97,14 @@ export default function AddFirmModal({ onClose, onCreate }) {
     <div
       className="add-firm-overlay"
       onMouseDown={(event) => {
-        if (event.target === event.currentTarget && !saving) onClose();
+        if (event.target === event.currentTarget && !saving) requestClose();
       }}
     >
+      {dialog}
       <section className="add-firm-modal" role="dialog" aria-modal="true" aria-labelledby="add-firm-title">
         <header className="add-firm-header">
           <h2 id="add-firm-title">Add Firm</h2>
-          <button type="button" aria-label="Close Add Firm" disabled={saving} onClick={onClose}>
+          <button type="button" aria-label="Close Add Firm" disabled={saving} onClick={requestClose}>
             <X size={20} />
           </button>
         </header>
@@ -205,7 +218,7 @@ export default function AddFirmModal({ onClose, onCreate }) {
               <Plus size={16} /> {moreInformation ? "Less Information" : "More Information"}
             </button>
             <button type="submit" className="add-firm-save" disabled={saving}>
-              {saving ? "Saving..." : "Save"}
+              {saving && <LoadingIndicator label="Saving firm" />} {saving ? "Saving..." : "Save"}
             </button>
           </footer>
         </form>

@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { Calculator, LayoutDashboard, ListChecks, Plus, X } from "lucide-react";
 import { notify } from "@/shared/notifications/toastQueue";
 import { createFinanceRecord, listFinanceRecords } from "@/features/finance/financeApi";
+import { LoadingIndicator } from "@/shared/components/LoadingIndicator";
+import { useConfirmDialog } from "@/shared/components/useConfirmDialog";
 
 function localDateValue(date = new Date()) {
   return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
@@ -107,10 +109,12 @@ function LoanAccountField({
 }
 
 export default function LoanAccountsPage() {
+  const { confirm, dialog } = useConfirmDialog();
   const [stored, setStored] = useState({ accounts: [], error: "" });
   const [dialogOpen, setDialogOpen] = useState(false);
   const [form, setForm] = useState(emptyLoanAccount);
   const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -137,6 +141,15 @@ export default function LoanAccountsPage() {
     setDialogOpen(false);
     setError("");
   };
+  const requestClose = async () => {
+    if (saving) return;
+    if (await confirm({
+      title: "Close Loan Account Form?",
+      message: "Your unsaved loan account details will be lost.",
+      confirmLabel: "Discard changes",
+      destructive: true,
+    })) closeDialog();
+  };
 
   const saveAccount = async (event) => {
     event.preventDefault();
@@ -152,6 +165,7 @@ export default function LoanAccountsPage() {
       return;
     }
 
+    setSaving(true);
     try {
       const account = await createFinanceRecord("loans", {
         accountName,
@@ -171,11 +185,14 @@ export default function LoanAccountsPage() {
       notify("Loan account saved", `${accountName} was added successfully.`);
     } catch (saveError) {
       setError(saveError.message);
+    } finally {
+      setSaving(false);
     }
   };
 
   return (
     <section className="loan-accounts-page">
+      {dialog}
       <div className="loan-accounts-panel">
         {stored.accounts.length === 0 ? (
           <div className="loan-accounts-empty">
@@ -236,13 +253,13 @@ export default function LoanAccountsPage() {
         <div
           className="loan-account-backdrop"
           onMouseDown={(event) => {
-            if (event.target === event.currentTarget) closeDialog();
+            if (event.target === event.currentTarget) requestClose();
           }}
         >
           <section className="loan-account-dialog" role="dialog" aria-modal="true" aria-labelledby="loan-account-title">
             <header>
               <h2 id="loan-account-title">Add Loan Account</h2>
-              <button type="button" aria-label="Close Add Loan Account dialog" onClick={closeDialog}>
+              <button type="button" aria-label="Close Add Loan Account dialog" onClick={requestClose} disabled={saving}>
                 <X size={20} />
               </button>
             </header>
@@ -346,7 +363,9 @@ export default function LoanAccountsPage() {
               </div>
               {error && <p className="loan-account-error" role="alert">{error}</p>}
               <footer>
-                <button type="submit">SAVE</button>
+                <button type="submit" disabled={saving}>
+                  {saving && <LoadingIndicator label="Saving loan account" />} {saving ? "SAVING..." : "SAVE"}
+                </button>
               </footer>
             </form>
           </section>

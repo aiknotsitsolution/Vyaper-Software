@@ -18,6 +18,7 @@ import { PartyModal } from "@/features/parties/PartiesPage";
 import { initialParties, loadParties, saveParty as savePartyRecord } from "@/features/parties/partyStorage";
 import { notify } from "@/shared/notifications/toastQueue";
 import { useItemCategories } from "@/features/items/useItemCategories";
+import { useConfirmDialog } from "@/shared/components/useConfirmDialog";
 
 const STORAGE_KEY = "vyapar-purchase-orders";
 const taxRates = ["0", "0.25", "3", "5", "12", "18", "28", "40"];
@@ -156,6 +157,25 @@ export function PurchaseOrderForm() {
   const [roundOffEnabled, setRoundOffEnabled] = useState(true);
   const [roundOffValue, setRoundOffValue] = useState("");
   const [error, setError] = useState("");
+  const { confirm, dialog } = useConfirmDialog();
+  const requestClose = async () => {
+    if (await confirm({
+      title: "Close Purchase Order?",
+      message: "Your unsaved purchase order changes will be lost.",
+      confirmLabel: "Discard changes",
+      destructive: true,
+    })) {
+      navigate("/purchase-order");
+    }
+  };
+  const requestBankClose = async () => {
+    if (await confirm({
+      title: "Close Bank Account Form?",
+      message: "Your unsaved bank account details will be lost.",
+      confirmLabel: "Discard changes",
+      destructive: true,
+    })) setBankModalOpen(false);
+  };
   const itemCategoryNames = useItemCategories(rows, setError);
   const orderNumber = getNextOrderNumber(stored.orders);
   const bankAccounts = partyState.parties.filter((savedParty) => savedParty.accountType === "Bank A/C");
@@ -278,15 +298,16 @@ export function PurchaseOrderForm() {
 
   return (
     <section className="purchase-order-entry-page">
+      {dialog}
       <header className="purchase-order-entry-tabs">
-        <button type="button" className="purchase-order-entry-tab" onClick={() => navigate("/purchase-order")}>
+        <button type="button" className="purchase-order-entry-tab" onClick={requestClose}>
           Purchase Order #{orderNumber} <X size={15} />
         </button>
         <span className="purchase-order-new-tab" aria-hidden="true"><Plus size={16} /></span>
         <div className="purchase-order-entry-tools">
           <SystemCalculatorButton label="Open calculator" />
           <button type="button" aria-label="Purchase order settings"><Settings size={19} /></button>
-          <button type="button" aria-label="Close purchase order" onClick={() => navigate("/purchase-order")}><X size={20} /></button>
+          <button type="button" aria-label="Close purchase order" onClick={requestClose}><X size={20} /></button>
         </div>
       </header>
       <header className="purchase-order-entry-heading">
@@ -499,12 +520,12 @@ export function PurchaseOrderForm() {
       {partyModalOpen && <PartyModal onClose={() => setPartyModalOpen(false)} onSave={saveParty} error={partyModalError} />}
       {bankModalOpen && (
         <div className="purchase-bank-modal-backdrop" onMouseDown={(event) => {
-          if (event.target === event.currentTarget) setBankModalOpen(false);
+          if (event.target === event.currentTarget) requestBankClose();
         }}>
           <section className="purchase-bank-dialog" role="dialog" aria-modal="true" aria-labelledby="purchase-bank-title">
             <header>
               <h2 id="purchase-bank-title">Add Bank Account</h2>
-              <button type="button" aria-label="Close bank account dialog" onClick={() => setBankModalOpen(false)}><X size={20} /></button>
+              <button type="button" aria-label="Close bank account dialog" onClick={requestBankClose}><X size={20} /></button>
             </header>
             <div className="purchase-bank-form-grid">
               <label>
@@ -554,7 +575,7 @@ export function PurchaseOrderForm() {
             </div>
             {bankError && <p className="purchase-bank-error" role="alert">{bankError}</p>}
             <footer>
-              <button type="button" onClick={() => setBankModalOpen(false)}>Cancel</button>
+              <button type="button" onClick={requestBankClose}>Cancel</button>
               <button type="button" className="purchase-bank-save" onClick={saveBankAccount}>Save Details</button>
             </footer>
           </section>
