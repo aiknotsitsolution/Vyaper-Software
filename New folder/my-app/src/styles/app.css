@@ -9762,7 +9762,7 @@ button {
   font-size: 12px;
 }
 
-.sale-entry-page-estimate .sale-entry-tabs {
+.sale-entry-page-tabbed .sale-entry-tabs {
   min-width: 0;
   overflow-x: auto;
   scrollbar-width: thin;
@@ -9782,7 +9782,7 @@ button {
   background: #fff;
 }
 
-.sale-entry-page-estimate .sale-entry-tab {
+.sale-entry-page-tabbed .sale-entry-tab {
   width: auto;
   min-width: 95px;
   max-width: 190px;

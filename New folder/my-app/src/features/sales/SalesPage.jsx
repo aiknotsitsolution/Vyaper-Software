@@ -1713,26 +1713,44 @@ function unitValue(unit) {
 }
 
 export function AddSalePage({ kind = "sale" }) {
-  return kind === "estimate" ? <EstimateTabWorkspace /> : <SaleEntryForm kind={kind} />;
+  return kind === "proforma"
+    ? <SaleEntryForm kind={kind} />
+    : <EntryTabWorkspace kind={kind} />;
 }
 
-function EstimateTabWorkspace() {
+function EntryTabWorkspace({ kind = "sale" }) {
   const location = useLocation();
   const navigate = useNavigate();
   const initialEntryState = location.state || {};
   const initialNumber = initialEntryState.editDocument?.number || initialEntryState.duplicateDocument?.number;
+  const documentLabel = kind === "estimate" ? "Estimate" : "Sale";
+  const listPath = kind === "estimate" ? "/estimate-quotation" : "/sale-invoice";
+  const firstNumberOffset = initialEntryState.editDocument ? null : 0;
   const [tabs, setTabs] = useState([{
     id: 1,
-    label: initialNumber ? `Estimate #${initialNumber}` : "Estimate 1",
+    label: initialNumber ? `${documentLabel} #${initialNumber}` : `${documentLabel} 1`,
     entryState: initialEntryState,
+    numberOffset: firstNumberOffset,
   }]);
   const [activeTabId, setActiveTabId] = useState(1);
   const nextTabId = useRef(2);
+  const nextNumberOffset = useRef(initialEntryState.editDocument ? 0 : 1);
+  const updateTabLabel = useCallback((id, label) => {
+    setTabs((current) => current.map((tab) => (
+      tab.id === id && tab.label !== label ? { ...tab, label } : tab
+    )));
+  }, []);
 
   const openNewTab = () => {
     const id = nextTabId.current;
     nextTabId.current += 1;
-    setTabs((current) => [...current, { id, label: `Estimate ${id}`, entryState: {} }]);
+    const numberOffset = kind === "sale" ? nextNumberOffset.current++ : 0;
+    setTabs((current) => [...current, {
+      id,
+      label: `${documentLabel} ${id}`,
+      entryState: {},
+      numberOffset,
+    }]);
     setActiveTabId(id);
   };
 
@@ -1743,7 +1761,7 @@ function EstimateTabWorkspace() {
 
     const remaining = tabs.filter((entry) => entry.id !== id);
     if (remaining.length === 0) {
-      navigate("/estimate-quotation");
+      navigate(listPath);
       return;
     }
     if (activeTabId === id) {
@@ -1756,12 +1774,14 @@ function EstimateTabWorkspace() {
   return tabs.map((tab) => (
     <SaleEntryForm
       key={tab.id}
-      kind="estimate"
+      kind={kind}
       tabId={tab.id}
       tabItems={tabs}
       entryState={tab.entryState}
+      invoiceNumberOffset={tab.numberOffset || 0}
       isActive={activeTabId === tab.id}
       onActivateTab={setActiveTabId}
+      onLabelChange={updateTabLabel}
       onNewTab={openNewTab}
       onCloseTab={closeTab}
     />
@@ -1773,8 +1793,10 @@ function SaleEntryForm({
   tabId = null,
   tabItems = [],
   entryState = null,
+  invoiceNumberOffset = 0,
   isActive = true,
   onActivateTab,
+  onLabelChange,
   onNewTab,
   onCloseTab,
 }) {
@@ -1817,6 +1839,7 @@ function SaleEntryForm({
   const isProforma = kind === "proforma";
   const isEstimate = kind === "estimate";
   const isQuotation = isProforma || isEstimate;
+  const isTabbedEntry = tabId !== null;
   const currentEntryState = entryState || location.state || {};
   const editDocument = currentEntryState.editDocument || null;
   const sourceDocument = editDocument || currentEntryState.duplicateDocument || null;
@@ -2052,7 +2075,12 @@ function SaleEntryForm({
     (largest, document) => Math.max(largest, Number(document.number) || 0),
     0,
   ) + 1;
-  const invoiceNumber = editDocument?.number || nextNumber;
+  const invoiceNumber = editDocument?.number || nextNumber + (isTabbedEntry && !isEstimate ? invoiceNumberOffset : 0);
+  useEffect(() => {
+    if (isTabbedEntry && !isEstimate && onLabelChange) {
+      onLabelChange(tabId, `Sale #${invoiceNumber}`);
+    }
+  }, [invoiceNumber, isEstimate, isTabbedEntry, onLabelChange, tabId]);
   const paymentAmounts = paymentRows.map((payment, index) => {
     if (payment.amount !== "") return Number(payment.amount) || 0;
     if (index === 0 && receivedAmount !== null) return Number(receivedAmount) || 0;
@@ -2200,7 +2228,7 @@ function SaleEntryForm({
   };
 
   const finishAfterSave = () => {
-    if (isEstimate && onCloseTab) {
+    if (isTabbedEntry && onCloseTab) {
       onCloseTab(tabId, true);
       return;
     }
@@ -2557,9 +2585,9 @@ function SaleEntryForm({
     </div>
   );
   return (
-    <section className={`sale-entry-page${isEstimate ? " sale-entry-page-estimate" : ""}`} hidden={!isActive}>
+    <section className={`sale-entry-page${isTabbedEntry ? " sale-entry-page-tabbed" : ""}${isEstimate ? " sale-entry-page-estimate" : ""}`} hidden={!isActive}>
       <header className="sale-entry-tabs">
-        {isEstimate ? tabItems.map((tab) => (
+        {isTabbedEntry ? tabItems.map((tab) => (
           <div className={`sale-entry-tab-item${tab.id === tabId ? " is-active" : ""}`} key={tab.id}>
             <button
               type="button"
@@ -2599,8 +2627,14 @@ function SaleEntryForm({
             </a>
           </>
         )}
-        {isEstimate && (
-          <button type="button" className="sale-entry-new-tab" onClick={onNewTab} aria-label="Open a new estimate tab" title="New estimate tab">
+        {isTabbedEntry && (
+          <button
+            type="button"
+            className="sale-entry-new-tab"
+            onClick={onNewTab}
+            aria-label={`Open a new ${isEstimate ? "estimate" : "sale"} tab`}
+            title={`New ${isEstimate ? "estimate" : "sale"} tab`}
+          >
             <Plus size={16} />
           </button>
         )}
@@ -2609,9 +2643,9 @@ function SaleEntryForm({
           <button type="button" aria-label="Invoice item settings" title="Invoice item settings" onClick={() => setTableSettingsOpen(true)}><Settings size={18} /></button>
           <button
             type="button"
-            aria-label={isEstimate ? "Close estimate tab" : "Close sale"}
-            title={isEstimate ? "Close estimate tab" : "Close sale"}
-            onClick={() => isEstimate ? onCloseTab(tabId) : navigate(isProforma ? "/proforma-invoice" : "/sale-invoice")}
+            aria-label={isTabbedEntry ? `Close ${isEstimate ? "estimate" : "sale"} tab` : isProforma ? "Close proforma invoice" : "Close sale"}
+            title={isTabbedEntry ? `Close ${isEstimate ? "estimate" : "sale"} tab` : isProforma ? "Close proforma invoice" : "Close sale"}
+            onClick={() => isTabbedEntry ? onCloseTab(tabId) : navigate(isProforma ? "/proforma-invoice" : "/sale-invoice")}
           >
             <X size={19} />
           </button>
