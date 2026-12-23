@@ -239,8 +239,31 @@
 
 .google-setup-footer {
   display: flex;
+  align-items: center;
   justify-content: flex-end;
+  gap: 14px;
   margin-top: 26px;
+}
+
+.google-setup-error {
+  margin: 0 auto 0 0;
+  color: #c92035;
+  font-size: 12px;
+}
+
+.google-setup-complete {
+  display: grid;
+  place-items: center;
+  gap: 10px;
+  border: 1px solid #d4dde6;
+  border-radius: 10px;
+  background: #f7fbff;
+  padding: 38px;
+  text-align: center;
+}
+
+.google-setup-complete svg {
+  color: #34a853;
 }
 
 .google-setup-next {

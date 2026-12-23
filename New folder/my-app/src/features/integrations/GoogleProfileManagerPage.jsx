@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   ArrowLeft,
@@ -14,6 +14,8 @@ import {
   Star,
   Store,
 } from "lucide-react";
+import { getBusinesses, updateBusiness } from "@/features/businesses/businessApi";
+import { getActiveBusinessId } from "@/features/businesses/businessStorage";
 import "./google-profile.css";
 
 const benefits = [
@@ -72,7 +74,7 @@ function LanguageSelect() {
   );
 }
 
-function SetupLayout({ title, subtitle, step, children, onBack, onNext, nextLabel = "Next", canNext = true }) {
+function SetupLayout({ title, subtitle, step, children, onBack, onNext, nextLabel = "Next", canNext = true, saving = false, error = "" }) {
   return (
     <section className="google-setup-page">
       <LanguageSelect />
@@ -87,7 +89,8 @@ function SetupLayout({ title, subtitle, step, children, onBack, onNext, nextLabe
           <div className="google-setup-fields">{children}</div>
           {onNext && (
             <footer className="google-setup-footer">
-              <button type="button" className="google-setup-next" disabled={!canNext} onClick={onNext}>{nextLabel}</button>
+              {error && <p className="google-setup-error" role="alert">{error}</p>}
+              <button type="button" className="google-setup-next" disabled={!canNext || saving} onClick={onNext}>{saving ? "Saving..." : nextLabel}</button>
             </footer>
           )}
         </main>
@@ -112,6 +115,41 @@ export default function GoogleProfileManagerPage() {
   const [contactPhone, setContactPhone] = useState("");
   const [consent, setConsent] = useState({ news: true, surveys: true });
   const [verifyMethod, setVerifyMethod] = useState("phone");
+  const [business, setBusiness] = useState(null);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    getBusinesses()
+      .then((businesses) => {
+        if (!active) return;
+        const activeId = getActiveBusinessId();
+        const activeBusiness = businesses.find((entry) => entry.id === activeId) || businesses[0];
+        if (!activeBusiness) throw new Error("No active business is available.");
+        setBusiness(activeBusiness);
+        const saved = activeBusiness.settings?.googleProfileSetup || {};
+        setBusinessName(saved.businessName || activeBusiness.name || "");
+        setCategory(saved.category || activeBusiness.category || "");
+        setBusinessType(saved.businessType || []);
+        setAddress({
+          country: saved.address?.country || activeBusiness.address?.country || "India",
+          street: saved.address?.street || activeBusiness.address?.line1 || "",
+          city: saved.address?.city || activeBusiness.address?.city || "",
+          pincode: saved.address?.pincode || activeBusiness.address?.pincode || "",
+          state: saved.address?.state || activeBusiness.address?.state || "",
+        });
+        setPhone(saved.phone || activeBusiness.phone || "");
+        setWebsite(saved.website || "");
+        setChat(saved.chat || "Text message");
+        setContactPhone(saved.contactPhone || activeBusiness.phone || "");
+        setVerifyMethod(saved.verifyMethod || "phone");
+      })
+      .catch((loadError) => {
+        if (active) setError(loadError.message || "Business details could not be loaded.");
+      });
+    return () => { active = false; };
+  }, []);
 
   if (!signedIn) {
     return (
@@ -137,12 +175,62 @@ export default function GoogleProfileManagerPage() {
     );
   }
 
+  const saveSetup = async (nextStep) => {
+    if (!business) {
+      setError("No active business is available.");
+      return;
+    }
+    setSaving(true);
+    setError("");
+    try {
+      const setup = {
+        businessName: businessName.trim(),
+        category: category.trim(),
+        businessType,
+        address,
+        match,
+        pin,
+        phone: phone.trim(),
+        website: website.trim(),
+        chat,
+        contactPhone: contactPhone.trim(),
+        consent,
+        verifyMethod,
+        status: nextStep === 10 ? "verification-selected" : "in-progress",
+      };
+      const updated = await updateBusiness(business.id, {
+        name: businessName.trim() || business.name,
+        category: category.trim() || business.category,
+        businessType: businessType.join(", "),
+        phone: phone.trim() || business.phone,
+        address: {
+          ...(business.address || {}),
+          line1: address.street,
+          city: address.city,
+          pincode: address.pincode,
+          state: address.state,
+          country: address.country,
+        },
+        settings: {
+          ...(business.settings || {}),
+          googleProfileSetup: setup,
+        },
+      });
+      setBusiness(updated);
+      setStep(nextStep);
+    } catch (saveError) {
+      setError(saveError.message || "The Google profile setup could not be saved.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
   const back = () => setStep((current) => Math.max(1, current - 1));
-  const next = () => setStep((current) => Math.min(9, current + 1));
+  const next = () => saveSetup(Math.min(10, step + 1));
 
   if (step === 1) {
     return (
-      <SetupLayout title="Start building your Business Profile" subtitle="This will help you get discovered by customers on Google Search and Maps." step={step} onNext={next} canNext={Boolean(businessName.trim() && category.trim())}>
+      <SetupLayout title="Start building your Business Profile" subtitle="This will help you get discovered by customers on Google Search and Maps." step={step} onNext={next} canNext={Boolean(businessName.trim() && category.trim())} saving={saving} error={error}>
         <label>Business name*<input value={businessName} onChange={(event) => setBusinessName(event.target.value)} placeholder="Enter a business name" /></label>
         <label>Business category*<input value={category} onChange={(event) => setCategory(event.target.value)} placeholder="Please enter the category best describing your business" /></label>
         <p className="google-setup-terms">By continuing, you&apos;re agreeing to the Business Profile Terms of Service. Your profile will be shared with the business manager.</p>
@@ -152,7 +240,7 @@ export default function GoogleProfileManagerPage() {
 
   if (step === 2) {
     return (
-      <SetupLayout title="Choose your business type" subtitle="Select all that apply to your business." step={step} onBack={back} onNext={next} canNext={businessType.length > 0}>
+      <SetupLayout title="Choose your business type" subtitle="Select all that apply to your business." step={step} onBack={back} onNext={next} canNext={businessType.length > 0} saving={saving} error={error}>
         <div className="google-setup-type-grid">
           {businessTypes.map((type) => (
             <button type="button" key={type.id} className={businessType.includes(type.id) ? "selected" : ""} onClick={() => setBusinessType((current) => current.includes(type.id) ? current.filter((id) => id !== type.id) : [...current, type.id])}>
@@ -166,7 +254,7 @@ export default function GoogleProfileManagerPage() {
 
   if (step === 3) {
     return (
-      <SetupLayout title="Enter a business category" subtitle="Help customers discover your business by industry." step={step} onBack={back} onNext={next} canNext={Boolean(category)}>
+      <SetupLayout title="Enter a business category" subtitle="Help customers discover your business by industry." step={step} onBack={back} onNext={next} canNext={Boolean(category)} saving={saving} error={error}>
         <label>Business category*<input value={category} onChange={(event) => setCategory(event.target.value)} placeholder="Search for a category" /></label>
         <div className="google-setup-category-list">
           {categories.map((item) => <button type="button" key={item} onClick={() => setCategory(item)}><span>{item}</span><ChevronDown size={17} /></button>)}
@@ -177,7 +265,7 @@ export default function GoogleProfileManagerPage() {
 
   if (step === 4) {
     return (
-      <SetupLayout title="Enter your business address" subtitle="Add a location where customers can visit your business in person." step={step} onBack={back} onNext={next} canNext={Boolean(address.street && address.city && address.pincode && address.state)}>
+      <SetupLayout title="Enter your business address" subtitle="Add a location where customers can visit your business in person." step={step} onBack={back} onNext={next} canNext={Boolean(address.street && address.city && address.pincode && address.state)} saving={saving} error={error}>
         <label>Country / region<select value={address.country} onChange={(event) => setAddress({ ...address, country: event.target.value })}><option>India</option><option>United States</option><option>United Kingdom</option></select></label>
         <label>Street address<input value={address.street} onChange={(event) => setAddress({ ...address, street: event.target.value })} /></label>
         <label>City<input value={address.city} onChange={(event) => setAddress({ ...address, city: event.target.value })} /></label>
@@ -189,7 +277,7 @@ export default function GoogleProfileManagerPage() {
 
   if (step === 5) {
     return (
-      <SetupLayout title="Is this your business?" subtitle="It looks like your business might already have a Business Profile on Google Search or Maps." step={step} onBack={back} onNext={next} canNext={Boolean(match)}>
+      <SetupLayout title="Is this your business?" subtitle="It looks like your business might already have a Business Profile on Google Search or Maps." step={step} onBack={back} onNext={next} canNext={Boolean(match)} saving={saving} error={error}>
         <div className="google-setup-matches">
           {existingBusinesses.map((item) => (
             <button type="button" key={item.name} className={match === item.name ? "selected" : ""} onClick={() => setMatch(item.name)}>
@@ -204,7 +292,7 @@ export default function GoogleProfileManagerPage() {
 
   if (step === 6) {
     return (
-      <SetupLayout title="Place your pin" subtitle="Review the placement based on your address and adjust it if necessary." step={step} onBack={back} onNext={next}>
+      <SetupLayout title="Place your pin" subtitle="Review the placement based on your address and adjust it if necessary." step={step} onBack={back} onNext={next} saving={saving} error={error}>
         <div className="google-setup-map" onClick={(event) => {
           const rect = event.currentTarget.getBoundingClientRect();
           setPin({ x: ((event.clientX - rect.left) / rect.width) * 100, y: ((event.clientY - rect.top) / rect.height) * 100 });
@@ -219,7 +307,7 @@ export default function GoogleProfileManagerPage() {
 
   if (step === 7) {
     return (
-      <SetupLayout title="What contact details do you want to show to customers?" subtitle="Help customers get in touch by including this info on your listing." step={step} onBack={back} onNext={next} canNext={Boolean(phone)}>
+      <SetupLayout title="What contact details do you want to show to customers?" subtitle="Help customers get in touch by including this info on your listing." step={step} onBack={back} onNext={next} canNext={Boolean(phone)} saving={saving} error={error}>
         <label>Phone number<div className="google-setup-phone-field"><span>🇮🇳 +91</span><input value={phone} onChange={(event) => setPhone(event.target.value)} placeholder="Phone number" /></div></label>
         <label>Website (optional)<input value={website} onChange={(event) => setWebsite(event.target.value)} /></label>
         <label>Add chat (optional)<select value={chat} onChange={(event) => setChat(event.target.value)}><option>Text message</option><option>WhatsApp</option><option>Messenger</option></select></label>
@@ -230,7 +318,7 @@ export default function GoogleProfileManagerPage() {
 
   if (step === 8) {
     return (
-      <SetupLayout title="Put your business on the map" subtitle="Start connecting with your customers across Google — all in one place." step={step} onBack={back} onNext={next} nextLabel="Continue">
+      <SetupLayout title="Put your business on the map" subtitle="Start connecting with your customers across Google — all in one place." step={step} onBack={back} onNext={next} nextLabel="Continue" saving={saving} error={error}>
         <div className="google-setup-benefit"><MapPin />Get discovered by people in your area</div>
         <div className="google-setup-benefit"><MessageSquareText />Respond to reviews for your business</div>
         <div className="google-setup-benefit"><Store />Manage your business details across Google</div>
@@ -241,12 +329,20 @@ export default function GoogleProfileManagerPage() {
     );
   }
 
-  return (
-    <SetupLayout title="Select a way to get verified" subtitle="Google needs to verify that you manage this business." step={step} onBack={back} onNext={() => setStep(10)} nextLabel="Next">
+  if (step === 9) {
+    return (
+      <SetupLayout title="Select a way to get verified" subtitle="Google needs to verify that you manage this business." step={step} onBack={back} onNext={next} nextLabel="Next" saving={saving} error={error}>
       <div className="google-setup-verification">
         <button type="button" className={verifyMethod === "phone" ? "selected" : ""} onClick={() => setVerifyMethod("phone")}><span className="google-setup-radio">{verifyMethod === "phone" && <i />}</span><div><strong>Verify using {phone || "your phone"}</strong><span><Phone size={15} />Get a code sent via text or voice call</span></div></button>
         <button type="button" className={verifyMethod === "photo" ? "selected" : ""} onClick={() => setVerifyMethod("photo")}><span className="google-setup-radio">{verifyMethod === "photo" && <i />}</span><div><strong>Submit a Business Photo</strong><span>Verify ownership with a business photo</span></div></button>
       </div>
+      </SetupLayout>
+    );
+  }
+
+  return (
+    <SetupLayout title="Your Google Profile setup is saved" subtitle="The business details are stored in your backend profile and ready for verification." step={10} onBack={back} nextLabel="Done">
+      <div className="google-setup-complete"><ShieldCheck size={58} /><strong>{businessName}</strong><span>{category} · {address.city}</span></div>
     </SetupLayout>
   );
 }
