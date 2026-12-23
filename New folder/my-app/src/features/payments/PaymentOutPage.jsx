@@ -376,6 +376,10 @@ function PaymentOutForm({ onClose, onSaved, nextNumber }) {
       setError("Enter an amount greater than zero.");
       return;
     }
+    if (paymentType !== "Cash" && !bankAccountId) {
+      setError("Select a bank account for this payment type.");
+      return;
+    }
 
     setSaving(true);
     try {

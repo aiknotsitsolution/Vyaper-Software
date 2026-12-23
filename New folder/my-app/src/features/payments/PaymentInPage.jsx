@@ -282,6 +282,8 @@ function PaymentForm({ onClose, onSaved, nextNumber }) {
   const [parties, setParties] = useState([]);
   const [paymentType, setPaymentType] = useState("Cash");
   const [paymentTypes, setPaymentTypes] = useState(["Cash", "Bank Transfer", "UPI"]);
+  const [bankAccounts, setBankAccounts] = useState([]);
+  const [bankAccountId, setBankAccountId] = useState("");
   const [newPaymentType, setNewPaymentType] = useState("");
   const [addTypeOpen, setAddTypeOpen] = useState(false);
   const [receiptDate, setReceiptDate] = useState(getLocalDateValue(new Date()));
@@ -306,8 +308,14 @@ function PaymentForm({ onClose, onSaved, nextNumber }) {
 
   useEffect(() => {
     const controller = new AbortController();
-    listParties({}, controller.signal)
-      .then((result) => setParties(result.data))
+    Promise.all([
+      listParties({}, controller.signal),
+      listFinanceRecords("bank-accounts", { limit: 200 }, controller.signal),
+    ])
+      .then(([partyResult, bankResult]) => {
+        setParties(partyResult.data);
+        setBankAccounts(bankResult.data);
+      })
       .catch((loadError) => {
         if (loadError.name !== "AbortError") setError(loadError.message);
       });
@@ -334,6 +342,10 @@ function PaymentForm({ onClose, onSaved, nextNumber }) {
       setError("Enter an amount greater than zero.");
       return;
     }
+    if (paymentType !== "Cash" && !bankAccountId) {
+      setError("Select a bank account for this payment type.");
+      return;
+    }
 
     setSaving(true);
     try {
@@ -342,6 +354,7 @@ function PaymentForm({ onClose, onSaved, nextNumber }) {
         partyName: party.trim(),
         date: receiptDate,
         paymentType,
+        bankAccountId: paymentType === "Cash" ? undefined : bankAccountId,
         description: description.trim(),
         amount: Number(amount),
       });
@@ -435,6 +448,17 @@ function PaymentForm({ onClose, onSaved, nextNumber }) {
               </div>
             )}
           </div>
+          {paymentType !== "Cash" && (
+            <label className="payment-type-field">
+              <span>Bank account</span>
+              <select value={bankAccountId} onChange={(event) => setBankAccountId(event.target.value)}>
+                <option value="">Select bank account</option>
+                {bankAccounts.map((account) => (
+                  <option key={account.id} value={account.id}>{account.name}</option>
+                ))}
+              </select>
+            </label>
+          )}
 
           <div className="payment-form-extra">
             <button

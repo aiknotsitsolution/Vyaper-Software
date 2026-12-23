@@ -22,6 +22,20 @@ const safeData = (data) => Object.fromEntries(
   Object.entries(data).filter(([key]) => !reservedRecordFields.has(key)),
 );
 
+export function getFinancialBalanceEffect(resource, data) {
+  if (!["payment-in", "payment-out", "expenses"].includes(resource)) return null;
+  const amount = Number(data.amount);
+  if (!Number.isFinite(amount) || amount <= 0) return null;
+  const direction = resource === "payment-in" ? 1 : -1;
+  if (data.bankAccountId) {
+    return { type: "bank", accountId: String(data.bankAccountId), delta: direction * amount };
+  }
+  if (String(data.paymentType || "").toLowerCase() === "cash") {
+    return { type: "cash", delta: direction * amount };
+  }
+  return null;
+}
+
 function resourceOf(req) {
   const resource = String(req.params.resource || "");
   if (!resources.has(resource)) throw notFound("Finance resource not found.");
@@ -31,6 +45,101 @@ function resourceOf(req) {
 function serialize(record) {
   const { data = {}, ...meta } = record.toJSON();
   return { ...meta, ...data, resource: record.resource };
+}
+
+async function changeCashBalance(workspaceId, delta, createdBy) {
+  let cash = await FinanceRecord.findOne({ workspaceId, resource: "cash" });
+  if (!cash) {
+    if (delta < 0) throw badRequest("Cash balance cannot go below zero.");
+    try {
+      cash = await FinanceRecord.create({
+        workspaceId, createdBy, resource: "cash", data: { currentBalance: 0 },
+      });
+    } catch (error) {
+      if (error?.code !== 11000) throw error;
+      cash = await FinanceRecord.findOne({ workspaceId, resource: "cash" });
+      if (!cash) throw error;
+    }
+  }
+  const updated = await FinanceRecord.updateOne({
+    _id: cash._id,
+    workspaceId,
+    resource: "cash",
+    ...(delta < 0 ? { "data.currentBalance": { $gte: -delta } } : {}),
+  }, { $inc: { "data.currentBalance": delta } });
+  if (updated.modifiedCount !== 1) throw badRequest("Cash balance cannot go below zero.");
+}
+
+async function changeBankBalance(workspaceId, accountId, delta) {
+  await getAccount(workspaceId, accountId);
+  const updated = await FinanceRecord.updateOne({
+    _id: accountId,
+    workspaceId,
+    resource: "bank-accounts",
+    ...(delta < 0 ? { "data.currentBalance": { $gte: -delta } } : {}),
+  }, { $inc: { "data.currentBalance": delta } });
+  if (updated.modifiedCount !== 1) {
+    if (delta < 0) throw badRequest("Bank account balance cannot go below zero.");
+    throw notFound("Bank account not found.");
+  }
+}
+
+async function applyFinancialBalanceEffect(workspaceId, userId, effect, record) {
+  if (effect.type === "bank") {
+    await changeBankBalance(workspaceId, effect.accountId, effect.delta);
+    return;
+  }
+
+  await changeCashBalance(workspaceId, effect.delta, userId);
+  try {
+    await FinanceRecord.create({
+      workspaceId,
+      createdBy: userId,
+      resource: "cash-entry",
+      data: {
+        type: effect.delta > 0 ? "add" : "reduce",
+        amount: Math.abs(effect.delta),
+        delta: effect.delta,
+        date: record.data.date || new Date(),
+        description: record.data.description || "",
+        sourceRecordId: String(record._id),
+        sourceResource: record.resource,
+      },
+    });
+  } catch (error) {
+    try {
+      await changeCashBalance(workspaceId, -effect.delta, userId);
+    } catch (rollbackError) {
+      console.error("[finance] cash balance rollback failed:", rollbackError);
+      throw new Error("Payment was not saved and its cash balance could not be restored.");
+    }
+    throw error;
+  }
+}
+
+async function reverseFinancialBalanceEffect(workspaceId, userId, effect, record) {
+  if (effect.type === "bank") {
+    await changeBankBalance(workspaceId, effect.accountId, -effect.delta);
+    return;
+  }
+
+  await changeCashBalance(workspaceId, -effect.delta, userId);
+  try {
+    await FinanceRecord.deleteOne({
+      workspaceId,
+      resource: "cash-entry",
+      "data.sourceRecordId": String(record._id),
+      "data.sourceResource": record.resource,
+    });
+  } catch (error) {
+    try {
+      await changeCashBalance(workspaceId, effect.delta, userId);
+    } catch (rollbackError) {
+      console.error("[finance] cash balance restore failed:", rollbackError);
+      throw new Error("Payment deletion failed and its cash balance could not be restored.");
+    }
+    throw error;
+  }
 }
 
 export const listFinanceRecords = asyncHandler(async (req, res) => {
@@ -103,14 +212,33 @@ export const createFinanceRecord = asyncHandler(async (req, res) => {
     : [];
   const allocatedAmount = allocations.reduce((total, entry) => total + Number(entry.amount || 0), 0);
   if (allocatedAmount > Number(data.amount || 0) + 0.001) throw badRequest("Allocated payments cannot exceed the payment amount.");
-  if (allocations.length) await applyAllocations(req.workspaceId, allocations, 1);
   let record;
+  let allocationsApplied = false;
+  let balanceEffect = null;
   try {
     record = await FinanceRecord.create({
       workspaceId: req.workspaceId, createdBy: req.user.id, resource, data,
     });
+    if (allocations.length) {
+      await applyAllocations(req.workspaceId, allocations, 1);
+      allocationsApplied = true;
+    }
+    const newBalanceEffect = getFinancialBalanceEffect(resource, data);
+    if (newBalanceEffect) {
+      await applyFinancialBalanceEffect(req.workspaceId, req.user.id, newBalanceEffect, record);
+      balanceEffect = newBalanceEffect;
+    }
   } catch (error) {
-    if (allocations.length) await applyAllocations(req.workspaceId, allocations, -1);
+    try {
+      if (balanceEffect && record) {
+        await reverseFinancialBalanceEffect(req.workspaceId, req.user.id, balanceEffect, record);
+      }
+      if (allocationsApplied) await applyAllocations(req.workspaceId, allocations, -1);
+      if (record) await record.deleteOne();
+    } catch (rollbackError) {
+      console.error("[finance] failed to roll back a finance record:", rollbackError);
+      throw new Error("Saving the finance record failed and its related balances could not be fully restored.");
+    }
     throw error;
   }
   res.status(201).json(serialize(record));
@@ -124,6 +252,10 @@ export const updateFinanceRecord = asyncHandler(async (req, res) => {
   if (["payment-in", "payment-out"].includes(resource) && ("amount" in patch || "allocations" in patch)) {
     throw badRequest("Recorded payment amounts and allocations cannot be edited.");
   }
+  if (["payment-in", "payment-out", "expenses"].includes(resource)
+    && ("paymentType" in patch || "bankAccountId" in patch)) {
+    throw badRequest("Payment account settings cannot be edited after the record is saved.");
+  }
   record.data = { ...record.data, ...patch };
   await record.save();
   res.json(serialize(record));
@@ -133,10 +265,32 @@ export const deleteFinanceRecord = asyncHandler(async (req, res) => {
   const resource = resourceOf(req);
   const record = await FinanceRecord.findOne({ _id: req.params.id, workspaceId: req.workspaceId, resource });
   if (!record) throw notFound();
-  if (["payment-in", "payment-out"].includes(resource) && Array.isArray(record.data.allocations)) {
-    await applyAllocations(req.workspaceId, record.data.allocations, -1);
+  const allocations = ["payment-in", "payment-out"].includes(resource) && Array.isArray(record.data.allocations)
+    ? record.data.allocations
+    : [];
+  const balanceEffect = getFinancialBalanceEffect(resource, record.data);
+  let balanceReversed = false;
+  let allocationsReversed = false;
+  try {
+    if (balanceEffect) {
+      await reverseFinancialBalanceEffect(req.workspaceId, req.user.id, balanceEffect, record);
+      balanceReversed = true;
+    }
+    if (allocations.length) {
+      await applyAllocations(req.workspaceId, allocations, -1);
+      allocationsReversed = true;
+    }
+    await record.deleteOne();
+  } catch (error) {
+    try {
+      if (allocationsReversed) await applyAllocations(req.workspaceId, allocations, 1);
+      if (balanceReversed) await applyFinancialBalanceEffect(req.workspaceId, req.user.id, balanceEffect, record);
+    } catch (rollbackError) {
+      console.error("[finance] finance deletion rollback failed:", rollbackError);
+      throw new Error("Finance record deletion failed and its related balances could not be fully restored.");
+    }
+    throw error;
   }
-  await record.deleteOne();
   res.status(204).end();
 });
 

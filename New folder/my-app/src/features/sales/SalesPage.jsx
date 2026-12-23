@@ -692,6 +692,8 @@ export default function SalesPage({ kind = "sale" }) {
   const [receivePaymentInvoice, setReceivePaymentInvoice] = useState(null);
   const [paymentAmount, setPaymentAmount] = useState("");
   const [paymentType, setPaymentType] = useState("Cash");
+  const [bankAccounts, setBankAccounts] = useState([]);
+  const [bankAccountId, setBankAccountId] = useState("");
   const [paymentError, setPaymentError] = useState("");
   const [paymentSaving, setPaymentSaving] = useState(false);
   const [paymentTypes, setPaymentTypes] = useState(["Cash", "UPI", "Bank Transfer", "Cheque", "Other"]);
@@ -819,10 +821,14 @@ export default function SalesPage({ kind = "sale" }) {
   useEffect(() => {
     if (!receivePaymentInvoice) return undefined;
     const controller = new AbortController();
-    listFinanceRecords("payment-types", { limit: 100 }, controller.signal)
-      .then((result) => {
-        const savedTypes = result.data.map((entry) => entry.name).filter(Boolean);
+    Promise.all([
+      listFinanceRecords("payment-types", { limit: 100 }, controller.signal),
+      listFinanceRecords("bank-accounts", { limit: 200 }, controller.signal),
+    ])
+      .then(([typeResult, bankResult]) => {
+        const savedTypes = typeResult.data.map((entry) => entry.name).filter(Boolean);
         setPaymentTypes([...new Set(["Cash", "UPI", "Bank Transfer", "Cheque", "Other", ...savedTypes])]);
+        setBankAccounts(bankResult.data);
       })
       .catch((error) => {
         if (error.name !== "AbortError") setPaymentError(error.message);
@@ -984,6 +990,7 @@ export default function SalesPage({ kind = "sale" }) {
       setReceivePaymentInvoice(invoice);
       setPaymentAmount(String(calculateBalance(invoice.total, invoice.received)));
       setPaymentType("Cash");
+      setBankAccountId("");
       setPaymentError("");
       setPaymentDate(asDateInputValue(new Date()));
       setPaymentDescription("");
@@ -1136,6 +1143,10 @@ export default function SalesPage({ kind = "sale" }) {
       setPaymentError(`Enter an amount greater than zero and no more than ${formatCurrency(balance)}.`);
       return;
     }
+    if (paymentType !== "Cash" && !bankAccountId) {
+      setPaymentError("Select a bank account for this payment type.");
+      return;
+    }
     setPaymentSaving(true);
     setPaymentError("");
     try {
@@ -1145,6 +1156,7 @@ export default function SalesPage({ kind = "sale" }) {
         amount,
         date: paymentDate,
         paymentType,
+        bankAccountId: paymentType === "Cash" ? undefined : bankAccountId,
         description: paymentDescription.trim(),
         ...(paymentLinked ? { allocations: [{ slug: documentType, docId: receivePaymentInvoice.id, amount }] } : {}),
       });
@@ -1625,6 +1637,17 @@ export default function SalesPage({ kind = "sale" }) {
                     </div>
                   )}
                 </div>
+                {paymentType !== "Cash" && (
+                  <label className="sales-payment-type">
+                    <span>Bank account</span>
+                    <select value={bankAccountId} onChange={(event) => setBankAccountId(event.target.value)}>
+                      <option value="">Select bank account</option>
+                      {bankAccounts.map((account) => (
+                        <option key={account.id} value={account.id}>{account.name}</option>
+                      ))}
+                    </select>
+                  </label>
+                )}
                 <div className="sales-payment-extras">
                   <button type="button" onClick={() => setPaymentDescriptionOpen((open) => !open)}>
                     <FileText size={16} /> {paymentDescriptionOpen ? "HIDE DESCRIPTION" : "ADD DESCRIPTION"}
@@ -1924,7 +1947,7 @@ function SaleEntryForm({
   const [rows, setRows] = useState(() => invoiceRowsFromDocument(sourceDocument));
   const [roundOff, setRoundOff] = useState(sourceDocument?.roundOff ?? true);
   const [receivedAmount, setReceivedAmount] = useState(editDocument ? String(editDocument.paid || 0) : null);
-  const [paymentRows, setPaymentRows] = useState([{ type: "Cash", amount: "" }]);
+  const [paymentRows, setPaymentRows] = useState([{ type: "Cash", amount: "", bankAccountId: "" }]);
   const [paymentTypeMenuIndex, setPaymentTypeMenuIndex] = useState(null);
   const [bankAccounts, setBankAccounts] = useState([]);
   const [bankAccountsError, setBankAccountsError] = useState("");
@@ -2235,7 +2258,7 @@ function SaleEntryForm({
         : payment
     ));
     const amountTotal = updatedPayments.reduce((sum, payment) => sum + (Number(payment.amount) || 0), 0);
-    setPaymentRows([...updatedPayments, { type: "", amount: "" }]);
+    setPaymentRows([...updatedPayments, { type: "", amount: "", bankAccountId: "" }]);
     setReceivedAmount(String(amountTotal));
   };
 
@@ -2265,7 +2288,9 @@ function SaleEntryForm({
       });
       setBankAccounts((current) => [...current, savedAccount]);
       setPaymentRows((current) => current.map((payment, index) => (
-        index === bankTargetIndex ? { ...payment, type: savedAccount.name } : payment
+        index === bankTargetIndex
+          ? { ...payment, type: savedAccount.name, bankAccountId: savedAccount.id }
+          : payment
       )));
       setBankModalOpen(false);
       setShowBankFields(false);
@@ -2543,6 +2568,7 @@ function SaleEntryForm({
               amount,
               date: invoiceDate,
               paymentType: payment.type,
+              bankAccountId: payment.bankAccountId || undefined,
               allocations: [{ slug: documentType, docId: savedDocument.id, amount }],
             });
             paymentRecordedAmount += amount;
@@ -3204,21 +3230,42 @@ function SaleEntryForm({
                         >
                           <Plus size={14} /> Add Bank A/C
                         </button>
-                        {["Cash", "Cheque", "UPI", "Bank Transfer", "Other", ...bankAccounts.map((account) => account.name)]
-                          .map((type) => (
+                        {["Cash", "Cheque", "UPI", "Bank Transfer", "Other"].map((type) => (
                             <button
                               type="button"
                               role="option"
                               aria-selected={payment.type === type}
                               key={type}
                               onClick={() => {
-                                updatePaymentRow(index, "type", type);
+                                setPaymentRows((current) => current.map((row, rowIndex) => (
+                                  rowIndex === index
+                                    ? { ...row, type, bankAccountId: "" }
+                                    : row
+                                )));
                                 setPaymentTypeMenuIndex(null);
                               }}
                             >
                               {type}
                             </button>
                           ))}
+                        {bankAccounts.map((account) => (
+                          <button
+                            type="button"
+                            role="option"
+                            aria-selected={payment.bankAccountId === account.id}
+                            key={account.id}
+                            onClick={() => {
+                              setPaymentRows((current) => current.map((row, rowIndex) => (
+                                rowIndex === index
+                                  ? { ...row, type: account.name, bankAccountId: account.id }
+                                  : row
+                              )));
+                              setPaymentTypeMenuIndex(null);
+                            }}
+                          >
+                            {account.name}
+                          </button>
+                        ))}
                       </div>
                     )}
                   </div>

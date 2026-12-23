@@ -165,6 +165,8 @@ export function ExpenseForm() {
   const [rows, setRows] = useState([makeExpenseRow(), makeExpenseRow()]);
   const [paymentType, setPaymentType] = useState("Cash");
   const [paymentTypes, setPaymentTypes] = useState(["Cash", "Bank Transfer", "UPI", "Cheque"]);
+  const [bankAccounts, setBankAccounts] = useState([]);
+  const [bankAccountId, setBankAccountId] = useState("");
   const [newPaymentType, setNewPaymentType] = useState("");
   const [addPaymentTypeOpen, setAddPaymentTypeOpen] = useState(false);
   const [description, setDescription] = useState("");
@@ -186,12 +188,14 @@ export function ExpenseForm() {
       listFinanceRecords("expenses", { limit: 200 }, controller.signal),
       listFinanceRecords("expense-categories", { limit: 200 }, controller.signal),
       listFinanceRecords("payment-types", { limit: 200 }, controller.signal),
+      listFinanceRecords("bank-accounts", { limit: 200 }, controller.signal),
       listParties({}, controller.signal),
     ])
-      .then(([expenseResult, categoryResult, paymentTypeResult, partyResult]) => {
+      .then(([expenseResult, categoryResult, paymentTypeResult, bankResult, partyResult]) => {
         setExpenses(expenseResult.data);
         if (categoryResult.data.length) setCategoryState({ categories: categoryResult.data, error: "" });
         if (paymentTypeResult.data.length) setPaymentTypes(paymentTypeResult.data.map((type) => type.name));
+        setBankAccounts(bankResult.data);
         setPartyState({ parties: partyResult.data, error: "" });
       })
       .catch((loadError) => {
@@ -282,6 +286,10 @@ export function ExpenseForm() {
       setError("Enter an item and amount greater than zero.");
       return;
     }
+    if (paymentType !== "Cash" && !bankAccountId) {
+      setError("Select a bank account for this payment type.");
+      return;
+    }
     setSaving(true);
     try {
       const savedExpense = await createFinanceRecord("expenses", {
@@ -300,6 +308,7 @@ export function ExpenseForm() {
           tax: row.tax,
         })),
         paymentType,
+        bankAccountId: paymentType === "Cash" ? undefined : bankAccountId,
         description: description.trim(),
         roundOff: roundOffEnabled,
       });
@@ -343,6 +352,17 @@ export function ExpenseForm() {
           />
           <span className="expense-gst-switch" aria-hidden="true"><i /></span>
         </label>
+        {paymentType !== "Cash" && (
+          <label>
+            Bank account
+            <select value={bankAccountId} onChange={(event) => setBankAccountId(event.target.value)}>
+              <option value="">Select bank account</option>
+              {bankAccounts.map((account) => (
+                <option key={account.id} value={account.id}>{account.name}</option>
+              ))}
+            </select>
+          </label>
+        )}
       </header>
 
       <div className={`expense-form-details${gstEnabled ? " with-gst" : ""}`}>

@@ -13,7 +13,7 @@ import { listParties } from "@/features/parties/partiesApi";
 import { listItems } from "@/features/items/itemsApi";
 import { useItemCategories } from "@/features/items/useItemCategories";
 import { LoadingIndicator } from "@/shared/components/LoadingIndicator";
-import { createFinanceRecord } from "@/features/finance/financeApi";
+import { createFinanceRecord, listFinanceRecords } from "@/features/finance/financeApi";
 import { createPurchaseDocument, listPurchaseDocuments, updatePurchaseDocument } from "./purchasesApi";
 import { getActiveBusinessId } from "@/features/businesses/businessStorage";
 
@@ -108,6 +108,8 @@ export default function PurchasePage() {
   const [date, setDate] = useState(bill?.date || localDateValue());
   const [stateOfSupply, setStateOfSupply] = useState(bill?.stateOfSupply || "");
   const [paymentType, setPaymentType] = useState(bill?.paymentType || "Cash");
+  const [bankAccounts, setBankAccounts] = useState([]);
+  const [bankAccountId, setBankAccountId] = useState("");
   const [paidAmount, setPaidAmount] = useState(bill?.paid ? String(bill.paid) : "");
   const [items, setItems] = useState(() => {
     const savedItems = bill?.items || [];
@@ -133,10 +135,12 @@ export default function PurchasePage() {
       listParties({}, controller.signal),
       listItems({ limit: 200 }, controller.signal),
       listPurchaseDocuments("purchase-bill", { limit: 200 }, controller.signal),
+      listFinanceRecords("bank-accounts", { limit: 200 }, controller.signal),
     ])
-      .then(([partyResult, itemResult, billResult]) => {
+      .then(([partyResult, itemResult, billResult, bankResult]) => {
         setParties(partyResult.data);
         setAvailableItems(itemResult.data);
+        setBankAccounts(bankResult.data);
         if (!bill) {
           const nextNumber = billResult.data.reduce(
             (largest, existing) => Math.max(largest, Number(existing.number) || 0),
@@ -217,6 +221,10 @@ export default function PurchasePage() {
       setError("Add at least one item before saving this purchase.");
       return;
     }
+    if (paymentType !== "Cash" && paymentType !== "Credit" && !bankAccountId) {
+      setError("Select a bank account for this payment type.");
+      return;
+    }
 
     setSaving(true);
     try {
@@ -263,6 +271,7 @@ export default function PurchasePage() {
             amount: additionalPayment,
             date,
             paymentType,
+            bankAccountId: paymentType === "Cash" ? undefined : bankAccountId,
             allocations: [{ slug: "purchase-bill", docId: savedBill.id, amount: additionalPayment }],
           });
         } catch (paymentError) {
@@ -313,6 +322,17 @@ export default function PurchasePage() {
               <span className="required-mark">*</span>
               <ChevronDown size={16} aria-hidden="true" />
             </label>
+            {paymentType !== "Cash" && paymentType !== "Credit" && (
+              <label>
+                Bank account
+                <select value={bankAccountId} onChange={(event) => setBankAccountId(event.target.value)}>
+                  <option value="">Select bank account</option>
+                  {bankAccounts.map((account) => (
+                    <option key={account.id} value={account.id}>{account.name}</option>
+                  ))}
+                </select>
+              </label>
+            )}
             {bill && <small className="purchase-current-balance">BAL: {Number(bill.balance) || 0}</small>}
           </div>
           <input type="tel" placeholder="Phone No." aria-label="Phone number" value={phone} onChange={(event) => setPhone(event.target.value)} />

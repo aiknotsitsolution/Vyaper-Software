@@ -17,7 +17,7 @@ import SystemCalculatorButton from "@/shared/components/SystemCalculatorButton";
 import { notify } from "@/shared/notifications/toastQueue";
 import { useConfirmDialog } from "@/shared/components/useConfirmDialog";
 import { LoadingIndicator } from "@/shared/components/LoadingIndicator";
-import { createFinanceRecord } from "@/features/finance/financeApi";
+import { createFinanceRecord, listFinanceRecords } from "@/features/finance/financeApi";
 import { createPurchaseDocument, deletePurchaseDocument, listPurchaseDocuments } from "./purchasesApi";
 
 function localDateValue(date = new Date()) {
@@ -80,6 +80,8 @@ function PaymentOutModal({ bill, onClose, onSave }) {
   const { confirm, dialog } = useConfirmDialog();
   const [paymentType, setPaymentType] = useState("Cash");
   const [paymentTypes, setPaymentTypes] = useState(["Cash", "Bank Transfer", "UPI"]);
+  const [bankAccounts, setBankAccounts] = useState([]);
+  const [bankAccountId, setBankAccountId] = useState("");
   const [newPaymentType, setNewPaymentType] = useState("");
   const [addTypeOpen, setAddTypeOpen] = useState(false);
   const [amount, setAmount] = useState(String(bill.balance || ""));
@@ -94,6 +96,16 @@ function PaymentOutModal({ bill, onClose, onSave }) {
     0,
   ) + 1;
   const remainingBalance = Math.max(0, (Number(bill.balance) || 0) - (Number(amount) || 0));
+
+  useEffect(() => {
+    const controller = new AbortController();
+    listFinanceRecords("bank-accounts", { limit: 200 }, controller.signal)
+      .then((result) => setBankAccounts(result.data))
+      .catch((loadError) => {
+        if (loadError.name !== "AbortError") setError(loadError.message);
+      });
+    return () => controller.abort();
+  }, []);
 
   const requestClose = async () => {
     if (saving) return;
@@ -125,6 +137,10 @@ function PaymentOutModal({ bill, onClose, onSave }) {
       setError("Payment cannot exceed the balance due.");
       return;
     }
+    if (paymentType !== "Cash" && !bankAccountId) {
+      setError("Select a bank account for this payment type.");
+      return;
+    }
     setSaving(true);
     try {
       const saved = await onSave({
@@ -133,6 +149,7 @@ function PaymentOutModal({ bill, onClose, onSave }) {
         description: description.trim(),
         number: receiptNumber,
         paymentType,
+        bankAccountId: paymentType === "Cash" ? undefined : bankAccountId,
       });
       if (saved === false) return;
       onClose();
@@ -154,6 +171,17 @@ function PaymentOutModal({ bill, onClose, onSave }) {
             <button type="button" aria-label="Payment settings"><Settings size={19} /></button>
             <button type="button" onClick={requestClose} aria-label="Close payment" disabled={saving}><X size={20} /></button>
           </div>
+          {paymentType !== "Cash" && (
+            <label className="purchase-payment-type">
+              <span>Bank account</span>
+              <select value={bankAccountId} onChange={(event) => setBankAccountId(event.target.value)}>
+                <option value="">Select bank account</option>
+                {bankAccounts.map((account) => (
+                  <option key={account.id} value={account.id}>{account.name}</option>
+                ))}
+              </select>
+            </label>
+          )}
         </header>
 
         <div className="purchase-payment-body">
@@ -459,6 +487,7 @@ export default function PurchaseBillsPage() {
         amount: payment.amount,
         date: payment.date,
         paymentType: payment.paymentType,
+        bankAccountId: payment.bankAccountId,
         description: payment.description,
         allocations: [{ slug: "purchase-bill", docId: paymentBill.id, amount: payment.amount }],
       });
