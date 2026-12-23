@@ -520,7 +520,7 @@ export function InvoicePreviewModal({
               <section>
                 <strong>{isDeliveryChallan ? "Delivery Challan For:" : "Bill To:"}</strong>
                 <span>{isDeliveryChallan ? invoice.partyName || invoice.customer || "Customer" : invoice.billingName || invoice.partyName || invoice.customer || "Customer"}</span>
-                {invoice.billingAddress && <span>{invoice.billingAddress}</span>}
+                {!isDeliveryChallan && invoice.billingAddress && <span>{invoice.billingAddress}</span>}
                 {invoice.phone && <span>{invoice.phone}</span>}
               </section>
               <section>
