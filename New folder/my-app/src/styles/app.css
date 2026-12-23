@@ -11170,6 +11170,14 @@ button {
 
 .sale-entry-attachments {
   display: grid;
+  min-width: 0;
+  gap: 10px;
+}
+
+.sale-entry-attachment-tools {
+  display: grid;
+  width: min(415px, 100%);
+  min-width: 0;
   gap: 10px;
 }
 
@@ -11361,38 +11369,98 @@ button {
 }
 
 .sale-entry-attachments .sale-description-field {
-  width: 100%;
-  min-width: 148px;
-  max-width: 360px;
-  padding: 0 10px;
-  color: #64748b;
-  cursor: text;
-}
-
-.sale-entry-attachments .sale-description-field input {
-  position: static;
+  display: grid;
   width: 100%;
   min-width: 0;
-  height: 38px;
-  border: 0;
-  outline: 0;
-  background: transparent;
-  padding: 0;
+  max-width: none;
+  min-height: 0;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  border-color: #dfe3e8;
+  background: #fff;
+  padding: 12px;
+  color: #64748b;
+  cursor: default;
+}
+
+.sale-entry-attachments .sale-description-field > span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #475467;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.sale-entry-attachments .sale-description-field textarea {
+  width: 100%;
+  min-width: 0;
+  min-height: 74px;
+  border: 1px solid #d5dce6;
+  border-radius: 5px;
+  background: #fff;
+  padding: 9px 10px;
   color: #344054;
   font: inherit;
   font-size: 12px;
-  opacity: 1;
-  cursor: text;
+  line-height: 1.45;
+  resize: vertical;
 }
 
-.sale-entry-attachments .sale-description-field input::placeholder {
+.sale-entry-attachments .sale-description-field textarea:focus {
+  border-color: #1687f5;
+  outline: 2px solid rgb(22 135 245 / 12%);
+}
+
+.sale-entry-attachments .sale-description-field textarea::placeholder {
   color: #7d8998;
   opacity: 1;
+}
+
+.sale-file-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.sale-file-control {
+  display: grid;
+  min-width: 0;
+  gap: 6px;
+}
+
+.sale-entry-attachments .sale-file-actions .sale-extra-button {
+  width: 100%;
+  min-width: 0;
+  max-width: none;
+  min-height: 42px;
+  border-color: #d5dce6;
+  border-radius: 6px;
+  background: #fff;
+  color: #475467;
+  font-size: 11px;
 }
 
 .sale-entry-attachments .sale-file-button {
   position: relative;
   cursor: pointer;
+}
+
+.sale-entry-attachments .sale-file-button:hover {
+  border-color: #9ac5f5;
+  background: #f7fbff;
+  color: #0876e8;
+}
+
+.sale-entry-attachments .sale-file-button:focus-within {
+  outline: 2px solid rgb(22 135 245 / 18%);
+  outline-offset: 1px;
+}
+
+.sale-entry-attachments .sale-file-button span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .sale-file-button input {
@@ -11402,6 +11470,46 @@ button {
   height: 100%;
   opacity: 0;
   cursor: pointer;
+}
+
+.sale-file-name {
+  display: flex;
+  min-width: 0;
+  min-height: 30px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  border: 1px solid #e4e9ef;
+  border-radius: 5px;
+  background: #fff;
+  padding: 3px 6px 3px 9px;
+  color: #53647b;
+  font-size: 10px;
+}
+
+.sale-file-name > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sale-file-name button {
+  display: grid;
+  width: 22px;
+  height: 22px;
+  flex: 0 0 22px;
+  place-items: center;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: #768398;
+  cursor: pointer;
+}
+
+.sale-file-name button:hover {
+  background: #f0f3f6;
+  color: #b42335;
 }
 
 .sale-entry-grand-total {
@@ -13787,6 +13895,12 @@ button {
 
   .sale-inline-payment-footer {
     flex-wrap: wrap;
+  }
+}
+
+@media (max-width: 380px) {
+  .sale-file-actions {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 

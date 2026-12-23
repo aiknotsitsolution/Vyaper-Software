@@ -1865,6 +1865,10 @@ function SaleEntryForm({
   const [bankTargetIndex, setBankTargetIndex] = useState(0);
   const [bankForm, setBankForm] = useState(createBankAccountDraft);
   const [description, setDescription] = useState(sourceDocument?.description || "");
+  const [invoiceImage, setInvoiceImage] = useState(null);
+  const [invoiceDocument, setInvoiceDocument] = useState(null);
+  const imageInputRef = useRef(null);
+  const documentInputRef = useRef(null);
   const [terms, setTerms] = useState(sourceDocument?.terms || "Thanks for doing business with us!");
   const [termsOpen, setTermsOpen] = useState(true);
   const [termsTitle, setTermsTitle] = useState(sourceDocument?.termsTitle || (isProforma ? "Proforma Invoice" : isEstimate ? "Estimate Quotation" : "Sale Invoice"));
@@ -3131,24 +3135,73 @@ function SaleEntryForm({
               {bankAccountsError && <p className="sale-inline-payment-error" role="alert">{bankAccountsError}</p>}
             </div>
           )}
-          <label className="sale-extra-button sale-description-field" title={description || "Add description"}>
-            <FileText size={16} />
-            <input
-              type="text"
-              value={description}
-              onChange={(event) => setDescription(event.target.value)}
-              placeholder="Add Description"
-              aria-label="Description"
-            />
-          </label>
-          <label className="sale-extra-button sale-file-button">
-            <Image size={16} /> ADD IMAGE
-            <input type="file" accept="image/*" aria-label="Attach image" />
-          </label>
-          <label className="sale-extra-button sale-file-button">
-            <FileText size={16} /> ADD DOCUMENT
-            <input type="file" aria-label="Attach document" />
-          </label>
+          <div className="sale-entry-attachment-tools">
+            <label className="sale-description-field">
+              <span><FileText size={16} /> Description</span>
+              <textarea
+                value={description}
+                onChange={(event) => setDescription(event.target.value)}
+                placeholder="Add a description"
+                aria-label="Description"
+                rows="3"
+              />
+            </label>
+            <div className="sale-file-actions">
+              <div className="sale-file-control">
+                <label className="sale-extra-button sale-file-button">
+                  <Image size={16} /> <span>Add Image</span>
+                  <input
+                    ref={imageInputRef}
+                    type="file"
+                    accept="image/*"
+                    aria-label="Attach image"
+                    onChange={(event) => setInvoiceImage(event.target.files?.[0] || null)}
+                  />
+                </label>
+                {invoiceImage && (
+                  <div className="sale-file-name">
+                    <span title={invoiceImage.name}>{invoiceImage.name}</span>
+                    <button
+                      type="button"
+                      aria-label="Remove attached image"
+                      onClick={() => {
+                        setInvoiceImage(null);
+                        if (imageInputRef.current) imageInputRef.current.value = "";
+                      }}
+                    >
+                      <X size={14} />
+                    </button>
+                  </div>
+                )}
+              </div>
+              <div className="sale-file-control">
+                <label className="sale-extra-button sale-file-button">
+                  <FileText size={16} /> <span>Add Document</span>
+                  <input
+                    ref={documentInputRef}
+                    type="file"
+                    aria-label="Attach document"
+                    onChange={(event) => setInvoiceDocument(event.target.files?.[0] || null)}
+                  />
+                </label>
+                {invoiceDocument && (
+                  <div className="sale-file-name">
+                    <span title={invoiceDocument.name}>{invoiceDocument.name}</span>
+                    <button
+                      type="button"
+                      aria-label="Remove attached document"
+                      onClick={() => {
+                        setInvoiceDocument(null);
+                        if (documentInputRef.current) documentInputRef.current.value = "";
+                      }}
+                    >
+                      <X size={14} />
+                    </button>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
         </div>
         <div className="sale-entry-grand-total">
           <label><input type="checkbox" checked={roundOff} onChange={(event) => setRoundOff(event.target.checked)} /> Round Off</label>
