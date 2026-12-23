@@ -10231,6 +10231,7 @@ button {
 
 .sale-entry-table-scroll {
   width: auto;
+  flex: 0 0 auto;
   overflow-x: auto;
   background: #fff;
   border: 1px solid #dfe5ec;
@@ -10879,6 +10880,7 @@ button {
 .sale-entry-summary {
   display: grid;
   min-height: 190px;
+  flex: 0 0 auto;
   grid-template-columns: minmax(250px, 1fr) 160px minmax(350px, auto);
   align-items: start;
   gap: 32px;
@@ -11566,6 +11568,7 @@ button {
 .sale-entry-footer {
   display: flex;
   min-height: 57px;
+  flex: 0 0 auto;
   align-items: center;
   justify-content: space-between;
   margin-top: auto;
