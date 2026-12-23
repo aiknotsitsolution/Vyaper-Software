@@ -171,6 +171,7 @@ export default function DeliveryChallanPage() {
   const [previewChallan, setPreviewChallan] = useState(() => location.state?.previewChallan || null);
   const [previewTheme, setPreviewTheme] = useState(readPreviewTheme);
   const [actionMenuId, setActionMenuId] = useState(null);
+  const [actionMenuPosition, setActionMenuPosition] = useState(null);
   const [returnChallan, setReturnChallan] = useState(null);
   const [returnQuantities, setReturnQuantities] = useState({});
   const [returnError, setReturnError] = useState("");
@@ -187,6 +188,8 @@ export default function DeliveryChallanPage() {
   const [bulkSelectedIds, setBulkSelectedIds] = useState([]);
   const [bulkError, setBulkError] = useState("");
   const [search, setSearch] = useState("");
+  const actionMenuRef = useRef(null);
+  const actionButtonRefs = useRef(new Map());
   const business = useSelector((store) => {
     const activeId = getActiveBusinessId();
     return (store.businesses || []).find((entry) => entry.id === activeId)
@@ -205,7 +208,29 @@ export default function DeliveryChallanPage() {
     ))
     : [];
   const previewInvoice = previewChallan ? buildPreviewInvoice(previewChallan) : null;
+  const activeActionChallan = stored.challans.find((challan) => challan.id === actionMenuId);
   const openNewChallan = () => navigate("/delivery-challan/add");
+  const closeActionMenu = () => {
+    setActionMenuId(null);
+    setActionMenuPosition(null);
+  };
+  const toggleActionMenu = (challanId, event) => {
+    if (actionMenuId === challanId) {
+      closeActionMenu();
+      return;
+    }
+    const rect = event.currentTarget.getBoundingClientRect();
+    const menuWidth = 176;
+    const menuHeight = 238;
+    const top = rect.bottom + menuHeight < window.innerHeight - 8
+      ? rect.bottom + 4
+      : Math.max(8, rect.top - menuHeight);
+    setActionMenuPosition({
+      top,
+      left: Math.max(8, Math.min(rect.right - menuWidth, window.innerWidth - menuWidth - 8)),
+    });
+    setActionMenuId(challanId);
+  };
   const persistChallans = (challans) => {
     try {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(challans));
@@ -281,8 +306,25 @@ export default function DeliveryChallanPage() {
   const deleteChallan = (challan) => {
     if (!window.confirm(`Delete Delivery Challan #${challan.number}?`)) return;
     persistChallans(stored.challans.filter((entry) => entry.id !== challan.id));
-    setActionMenuId(null);
+    closeActionMenu();
   };
+
+  useEffect(() => {
+    if (!actionMenuId) return undefined;
+    const closeOnOutsideClick = (event) => {
+      const onTrigger = [...actionButtonRefs.current.values()].some((element) => element.contains(event.target));
+      if (!onTrigger && !actionMenuRef.current?.contains(event.target)) closeActionMenu();
+    };
+    const closeOnScroll = () => closeActionMenu();
+    document.addEventListener("mousedown", closeOnOutsideClick);
+    window.addEventListener("scroll", closeOnScroll, true);
+    window.addEventListener("resize", closeOnScroll);
+    return () => {
+      document.removeEventListener("mousedown", closeOnOutsideClick);
+      window.removeEventListener("scroll", closeOnScroll, true);
+      window.removeEventListener("resize", closeOnScroll);
+    };
+  }, [actionMenuId]);
 
   return (
     <section className="delivery-challan-page">
@@ -338,19 +380,18 @@ export default function DeliveryChallanPage() {
                       <td>{challan.status || "Open"}</td>
                       <td><button type="button" className="delivery-challan-convert-button" onClick={() => openConvertDialog(challan)}>CONVERT TO SALE</button></td>
                       <td className="delivery-challan-action-cell">
-                        <button type="button" aria-label={`More actions for challan ${challan.number}`} onClick={() => setActionMenuId((current) => current === challan.id ? null : challan.id)}>
+                        <button
+                          type="button"
+                          aria-label={`More actions for challan ${challan.number}`}
+                          aria-expanded={actionMenuId === challan.id}
+                          ref={(element) => {
+                            if (element) actionButtonRefs.current.set(challan.id, element);
+                            else actionButtonRefs.current.delete(challan.id);
+                          }}
+                          onClick={(event) => toggleActionMenu(challan.id, event)}
+                        >
                           <MoreVertical size={18} />
                         </button>
-                        {actionMenuId === challan.id && (
-                          <div className="delivery-challan-action-menu" role="menu">
-                            <button type="button" role="menuitem" onClick={() => { setActionMenuId(null); navigate("/delivery-challan/add", { state: { editChallan: challan } }); }}>View/Edit</button>
-                            <button type="button" role="menuitem" onClick={() => deleteChallan(challan)}>Delete</button>
-                            <button type="button" role="menuitem" onClick={() => { setActionMenuId(null); navigate("/delivery-challan/add", { state: { duplicateChallan: challan } }); }}>Duplicate</button>
-                            <button type="button" role="menuitem" onClick={() => { setActionMenuId(null); setPreviewChallan(challan); }}>Open PDF</button>
-                            <button type="button" role="menuitem" onClick={() => { setActionMenuId(null); setPreviewChallan(challan); }}>Preview</button>
-                            <button type="button" role="menuitem" onClick={() => { setActionMenuId(null); setPreviewChallan(challan); window.setTimeout(() => window.print(), 100); }}>Print</button>
-                          </div>
-                        )}
                       </td>
                     </tr>
                   ))}
@@ -361,6 +402,22 @@ export default function DeliveryChallanPage() {
           </div>
         )}
       </section>
+      {activeActionChallan && actionMenuPosition && createPortal(
+        <div
+          className="delivery-challan-action-menu"
+          role="menu"
+          ref={actionMenuRef}
+          style={{ top: actionMenuPosition.top, left: actionMenuPosition.left }}
+        >
+          <button type="button" role="menuitem" onClick={() => { closeActionMenu(); navigate("/delivery-challan/add", { state: { editChallan: activeActionChallan } }); }}>View/Edit</button>
+          <button type="button" role="menuitem" onClick={() => deleteChallan(activeActionChallan)}>Delete</button>
+          <button type="button" role="menuitem" onClick={() => { closeActionMenu(); navigate("/delivery-challan/add", { state: { duplicateChallan: activeActionChallan } }); }}>Duplicate</button>
+          <button type="button" role="menuitem" onClick={() => { closeActionMenu(); setPreviewChallan(activeActionChallan); }}>Open PDF</button>
+          <button type="button" role="menuitem" onClick={() => { closeActionMenu(); setPreviewChallan(activeActionChallan); }}>Preview</button>
+          <button type="button" role="menuitem" onClick={() => { closeActionMenu(); setPreviewChallan(activeActionChallan); window.setTimeout(() => window.print(), 100); }}>Print</button>
+        </div>,
+        document.body,
+      )}
       {previewInvoice && (
         <InvoicePreviewModal
           invoice={previewInvoice}
@@ -541,6 +598,7 @@ export function DeliveryChallanForm() {
     discount: false,
   });
   const [tableSettingsOpen, setTableSettingsOpen] = useState(false);
+  const [tableSettingsPosition, setTableSettingsPosition] = useState(null);
   const [itemSettingsOpen, setItemSettingsOpen] = useState(false);
   const [units, setUnits] = useState([]);
   const [unitDropdownIndex, setUnitDropdownIndex] = useState(null);
@@ -552,6 +610,8 @@ export function DeliveryChallanForm() {
   const [unitSaving, setUnitSaving] = useState(false);
   const unitPickerRefs = useRef(new Map());
   const unitMenuRef = useRef(null);
+  const tableSettingsButtonRef = useRef(null);
+  const tableSettingsMenuRef = useRef(null);
   const [roundOff, setRoundOff] = useState(true);
   const [roundOffValue, setRoundOffValue] = useState("");
   const [terms, setTerms] = useState(sourceDocument?.terms || "");
@@ -674,6 +734,23 @@ export function DeliveryChallanForm() {
     };
   }, []);
 
+  useEffect(() => {
+    if (!tableSettingsOpen) return undefined;
+    const closeOnOutsideClick = (event) => {
+      if (tableSettingsButtonRef.current?.contains(event.target) || tableSettingsMenuRef.current?.contains(event.target)) return;
+      setTableSettingsOpen(false);
+    };
+    const closeOnScroll = () => setTableSettingsOpen(false);
+    document.addEventListener("mousedown", closeOnOutsideClick);
+    window.addEventListener("scroll", closeOnScroll, true);
+    window.addEventListener("resize", closeOnScroll);
+    return () => {
+      document.removeEventListener("mousedown", closeOnOutsideClick);
+      window.removeEventListener("scroll", closeOnScroll, true);
+      window.removeEventListener("resize", closeOnScroll);
+    };
+  }, [tableSettingsOpen]);
+
   const toggleUnitDropdown = (index, event) => {
     if (unitDropdownIndex === index) {
       setUnitDropdownIndex(null);
@@ -696,6 +773,24 @@ export function DeliveryChallanForm() {
     });
     setUnitSearch("");
     setUnitDropdownIndex(index);
+  };
+
+  const toggleTableSettings = (event) => {
+    if (tableSettingsOpen) {
+      setTableSettingsOpen(false);
+      return;
+    }
+    const rect = event.currentTarget.getBoundingClientRect();
+    const menuWidth = 190;
+    const menuHeight = 235;
+    const top = rect.bottom + menuHeight < window.innerHeight - 8
+      ? rect.bottom + 6
+      : Math.max(8, rect.top - menuHeight);
+    setTableSettingsPosition({
+      top,
+      left: Math.max(8, Math.min(rect.right - menuWidth, window.innerWidth - menuWidth - 8)),
+    });
+    setTableSettingsOpen(true);
   };
 
   const saveNewUnit = async (event) => {
@@ -928,39 +1023,15 @@ export function DeliveryChallanForm() {
               <th>Amount</th>
               <th className="sale-row-actions">
                 <div className="sale-table-settings">
-                  <button type="button" aria-label="More item settings" aria-expanded={tableSettingsOpen} onClick={() => setTableSettingsOpen((open) => !open)}>
+                  <button
+                    ref={tableSettingsButtonRef}
+                    type="button"
+                    aria-label="More item settings"
+                    aria-expanded={tableSettingsOpen}
+                    onClick={toggleTableSettings}
+                  >
                     <Settings size={17} />
                   </button>
-                  {tableSettingsOpen && (
-                    <div className="sale-table-settings-menu" role="group" aria-label="Delivery challan item columns">
-                      {customColumnOptions.map(([key, label]) => (
-                        <label key={key}>
-                          <input
-                            type="checkbox"
-                            checked={key === "category"
-                              ? showCategory
-                              : key === "description"
-                                ? showDescription
-                                : key === "discount"
-                                  ? showDiscount
-                                  : Boolean(columnSettings[key])}
-                            onChange={(event) => setColumnSettings((current) => ({ ...current, [key]: event.target.checked }))}
-                          />
-                          {label}
-                        </label>
-                      ))}
-                      <button
-                        type="button"
-                        className="sale-table-settings-more"
-                        onClick={() => {
-                          setTableSettingsOpen(false);
-                          setItemSettingsOpen(true);
-                        }}
-                      >
-                        <Settings size={16} /> More Settings
-                      </button>
-                    </div>
-                  )}
                   <button type="button" aria-label="Add item row" onClick={() => setRows((current) => [...current, createRows()[0]])}>
                     <Plus size={19} />
                   </button>
@@ -1097,6 +1168,43 @@ export function DeliveryChallanForm() {
           <button type="button" className="sale-save-button" onClick={saveChallan}>Save</button>
         </div>
       </footer>
+      {tableSettingsOpen && tableSettingsPosition && createPortal(
+        <div
+          className="delivery-challan-column-menu"
+          role="group"
+          aria-label="Delivery challan item columns"
+          ref={tableSettingsMenuRef}
+          style={{ top: tableSettingsPosition.top, left: tableSettingsPosition.left }}
+        >
+          {customColumnOptions.map(([key, label]) => (
+            <label key={key}>
+              <input
+                type="checkbox"
+                checked={key === "category"
+                  ? showCategory
+                  : key === "description"
+                    ? showDescription
+                    : key === "discount"
+                      ? showDiscount
+                      : Boolean(columnSettings[key])}
+                onChange={(event) => setColumnSettings((current) => ({ ...current, [key]: event.target.checked }))}
+              />
+              {label}
+            </label>
+          ))}
+          <button
+            type="button"
+            className="sale-table-settings-more"
+            onClick={() => {
+              setTableSettingsOpen(false);
+              setItemSettingsOpen(true);
+            }}
+          >
+            <Settings size={16} /> More Settings
+          </button>
+        </div>,
+        document.body,
+      )}
       {isAddPartyOpen && (
         <PartyModal
           onClose={() => setIsAddPartyOpen(false)}
@@ -1146,7 +1254,7 @@ export function DeliveryChallanForm() {
       )}
       {unitDropdownIndex !== null && unitDropdownPosition && createPortal(
         <div
-          className={`sale-unit-menu ${unitDropdownPosition.placement}`}
+          className={`sale-unit-menu delivery-challan-unit-menu ${unitDropdownPosition.placement}`}
           ref={unitMenuRef}
           style={{
             top: unitDropdownPosition.top,

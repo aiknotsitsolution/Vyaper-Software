@@ -10606,6 +10606,35 @@ button {
   text-transform: none;
 }
 
+.delivery-challan-column-menu {
+  position: fixed;
+  z-index: 1600;
+  width: 190px;
+  border: 1px solid #dce3eb;
+  border-radius: 6px;
+  background: #fff;
+  padding: 10px;
+  box-shadow: 0 5px 16px rgb(34 49 69 / 18%);
+  color: #45546a;
+  text-transform: none;
+}
+
+.delivery-challan-column-menu label {
+  display: flex;
+  min-height: 30px;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  font-weight: 400;
+}
+
+.delivery-challan-column-menu input {
+  width: 15px;
+  min-width: 15px;
+  height: 15px;
+  accent-color: #1687f5;
+}
+
 .sale-table-settings-menu strong {
   display: block;
   margin-bottom: 7px;
@@ -15332,10 +15361,8 @@ button {
 }
 
 .delivery-challan-action-menu {
-  position: absolute;
-  top: 32px;
-  right: 4px;
-  z-index: 20;
+  position: fixed;
+  z-index: 1600;
   display: flex;
   width: 176px;
   flex-direction: column;
@@ -15357,6 +15384,10 @@ button {
 
 .delivery-challan-action-menu button:hover {
   background: #f1f6fb;
+}
+
+.delivery-challan-unit-menu {
+  z-index: 1600;
 }
 
 .delivery-challan-row {
