@@ -1,6 +1,9 @@
 import { useState } from "react";
+import { useSelector } from "react-redux";
 import { useLocation, useNavigate } from "react-router-dom";
 import SystemCalculatorButton from "@/shared/components/SystemCalculatorButton";
+import { getActiveBusinessId } from "@/features/businesses/businessStorage";
+import SettingsPage from "@/features/settings/SettingsPage";
 import { shareViaEmail, shareViaWhatsApp } from "@/shared/utils/sharing";
 import {
   BadgeCheck,
@@ -48,8 +51,8 @@ function formatAmount(amount) {
 
 function createRows() {
   return [
-    { category: "ALL", item: "", hsn: "", expiry: "", qty: "", unit: "NONE", price: "", tax: "0" },
-    { category: "ALL", item: "", hsn: "", expiry: "", qty: "", unit: "NONE", price: "", tax: "0" },
+    { category: "ALL", item: "", code: "", hsn: "", description: "", customFields: {}, discount: "", mrp: "", serial: "", batch: "", expiry: "", manufacturingDate: "", model: "", size: "", qty: "", unit: "NONE", price: "", tax: "0" },
+    { category: "ALL", item: "", code: "", hsn: "", description: "", customFields: {}, discount: "", mrp: "", serial: "", batch: "", expiry: "", manufacturingDate: "", model: "", size: "", qty: "", unit: "NONE", price: "", tax: "0" },
   ];
 }
 
@@ -102,6 +105,38 @@ export default function DeliveryChallanPage() {
 export function DeliveryChallanForm() {
   const navigate = useNavigate();
   const { state } = useLocation();
+  const settingsBusiness = useSelector((store) => {
+    const activeId = getActiveBusinessId();
+    return (store.businesses || []).find((entry) => entry.id === activeId)
+      || (store.businesses || [])[0]
+      || null;
+  });
+  const itemSettings = settingsBusiness?.settings?.item || {};
+  const itemLabels = {
+    mrp: "MRP",
+    serial: "Serial No.",
+    batch: "Batch No.",
+    expiry: "Exp. Date",
+    manufacturingDate: "Mfg. Date",
+    model: "Model No.",
+    size: "Size",
+    description: "Description",
+    ...(itemSettings.labels || {}),
+  };
+  const itemSettingColumns = [
+    ["mrp", itemLabels.mrp, itemSettings.mrp === true],
+    ["serial", itemLabels.serial, itemSettings.serial === true],
+    ["batch", itemLabels.batch, itemSettings.batch === true],
+    ["expiry", itemLabels.expiry, itemSettings.expiry === true],
+    ["manufacturingDate", itemLabels.manufacturingDate, itemSettings.manufacturingDate === true],
+    ["model", itemLabels.model, itemSettings.model === true],
+    ["size", itemLabels.size, itemSettings.size === true],
+  ].filter(([, , enabled]) => enabled);
+  const enabledCustomFields = Array.isArray(itemSettings.customFields)
+    ? itemSettings.customFields
+      .map((field, index) => ({ ...field, key: `customField_${index}` }))
+      .filter((field) => field.enabled && String(field.name || "").trim())
+    : [];
   const sourceInvoice = state?.sourceInvoice;
   const [party, setParty] = useState(sourceInvoice?.partyName || "");
   const [invoiceDate, setInvoiceDate] = useState(sourceInvoice?.date
@@ -115,10 +150,12 @@ export function DeliveryChallanForm() {
     if (!sourceInvoice?.items?.length) return createRows();
     return [
       ...sourceInvoice.items.map((item) => ({
+        ...createRows()[0],
+        ...item,
         category: item.category || "ALL",
         item: item.name || "",
         hsn: item.hsn || "",
-        expiry: "",
+        customFields: item.customFields && typeof item.customFields === "object" ? item.customFields : {},
         qty: String(item.qty ?? ""),
         unit: item.unit || "NONE",
         price: String(item.price ?? ""),
@@ -127,6 +164,15 @@ export function DeliveryChallanForm() {
       createRows()[0],
     ];
   });
+  const [columnSettings, setColumnSettings] = useState({
+    category: true,
+    code: false,
+    hsn: false,
+    description: true,
+    discount: false,
+  });
+  const [tableSettingsOpen, setTableSettingsOpen] = useState(false);
+  const [itemSettingsOpen, setItemSettingsOpen] = useState(false);
   const [roundOff, setRoundOff] = useState(true);
   const [roundOffValue, setRoundOffValue] = useState("");
   const [terms, setTerms] = useState(sourceInvoice?.terms || "");
@@ -145,6 +191,18 @@ export function DeliveryChallanForm() {
   });
   const subtotal = rowAmounts.reduce((total, amount) => total + amount, 0);
   const total = roundOff ? Math.round(subtotal + (Number(roundOffValue) || 0)) : subtotal;
+  const showCategory = columnSettings.category && itemSettings.category !== false;
+  const showDescription = columnSettings.description && itemSettings.description === true;
+  const showDiscount = columnSettings.discount || itemSettings.discount === true;
+  const leadingColumnCount = 1 + Number(showCategory) + Number(columnSettings.code) + 1
+    + Number(columnSettings.hsn) + Number(showDescription) + itemSettingColumns.length + enabledCustomFields.length;
+  const customColumnOptions = [
+    ["category", "Item Category"],
+    ["code", "Item Code"],
+    ["hsn", "HSN/SAC Code"],
+    ["description", itemLabels.description],
+    ["discount", "Discount"],
+  ];
   const shareTitle = `Delivery Challan #${challanNumber}`;
   const shareMessage = `${shareTitle}\nParty: ${party.trim() || "Not selected"}\nTotal: ${formatAmount(total)}`;
 
@@ -246,19 +304,58 @@ export function DeliveryChallanForm() {
           <thead>
             <tr>
               <th className="sale-row-number">#</th>
-              <th>Category</th>
+              {showCategory && <th>Category</th>}
+              {columnSettings.code && <th>Item Code</th>}
               <th className="sale-item-heading">Item</th>
-              <th>HSN Code</th>
-              <th>Exp. Date</th>
+              {columnSettings.hsn && <th>HSN/SAC Code</th>}
+              {showDescription && <th>{itemLabels.description}</th>}
+              {itemSettingColumns.map(([key, label]) => <th key={key}>{label}</th>)}
+              {enabledCustomFields.map((field) => <th key={field.key}>{field.name}</th>)}
               <th>Qty</th>
               <th>Unit</th>
               <th>Price/Unit<small>Without Tax</small></th>
               <th>Tax<small>%</small></th>
+              {showDiscount && <th>Discount<small>%</small></th>}
               <th>Amount</th>
               <th className="sale-row-actions">
-                <button type="button" aria-label="Add item row" onClick={() => setRows((current) => [...current, createRows()[0]])}>
-                  <Plus size={19} />
-                </button>
+                <div className="sale-table-settings">
+                  <button type="button" aria-label="More item settings" aria-expanded={tableSettingsOpen} onClick={() => setTableSettingsOpen((open) => !open)}>
+                    <Settings size={17} />
+                  </button>
+                  {tableSettingsOpen && (
+                    <div className="sale-table-settings-menu" role="group" aria-label="Delivery challan item columns">
+                      {customColumnOptions.map(([key, label]) => (
+                        <label key={key}>
+                          <input
+                            type="checkbox"
+                            checked={key === "category"
+                              ? showCategory
+                              : key === "description"
+                                ? showDescription
+                                : key === "discount"
+                                  ? showDiscount
+                                  : Boolean(columnSettings[key])}
+                            onChange={(event) => setColumnSettings((current) => ({ ...current, [key]: event.target.checked }))}
+                          />
+                          {label}
+                        </label>
+                      ))}
+                      <button
+                        type="button"
+                        className="sale-table-settings-more"
+                        onClick={() => {
+                          setTableSettingsOpen(false);
+                          setItemSettingsOpen(true);
+                        }}
+                      >
+                        <Settings size={16} /> More Settings
+                      </button>
+                    </div>
+                  )}
+                  <button type="button" aria-label="Add item row" onClick={() => setRows((current) => [...current, createRows()[0]])}>
+                    <Plus size={19} />
+                  </button>
+                </div>
               </th>
             </tr>
           </thead>
@@ -266,14 +363,36 @@ export function DeliveryChallanForm() {
             {rows.map((row, index) => (
               <tr key={index}>
                 <td>{index + 1}</td>
-                <td>
+                {showCategory && <td>
                   <select value={row.category} onChange={(event) => updateRow(index, "category", event.target.value)} aria-label={`Category for row ${index + 1}`}>
                     <option>ALL</option><option>Goods</option><option>Services</option>
                   </select>
-                </td>
+                </td>}
+                {columnSettings.code && <td><input value={row.code || ""} onChange={(event) => updateRow(index, "code", event.target.value)} aria-label={`Item code for row ${index + 1}`} /></td>}
                 <td><input value={row.item} onChange={(event) => updateRow(index, "item", event.target.value)} aria-label={`Item for row ${index + 1}`} /></td>
-                <td><input value={row.hsn} onChange={(event) => updateRow(index, "hsn", event.target.value)} aria-label={`HSN code for row ${index + 1}`} /></td>
-                <td><input type="date" value={row.expiry} onChange={(event) => updateRow(index, "expiry", event.target.value)} aria-label={`Expiry date for row ${index + 1}`} /></td>
+                {columnSettings.hsn && <td><input value={row.hsn || ""} onChange={(event) => updateRow(index, "hsn", event.target.value)} aria-label={`HSN/SAC code for row ${index + 1}`} /></td>}
+                {showDescription && <td><input value={row.description || ""} onChange={(event) => updateRow(index, "description", event.target.value)} aria-label={`${itemLabels.description} for row ${index + 1}`} /></td>}
+                {itemSettingColumns.map(([key, label]) => (
+                  <td key={key}>
+                    <input
+                      value={row[key] || ""}
+                      placeholder={key === "expiry" ? itemSettings.expiryFormat || "mm/yy" : key === "manufacturingDate" ? itemSettings.manufacturingDateFormat || "dd/mm/yy" : undefined}
+                      onChange={(event) => updateRow(index, key, event.target.value)}
+                      aria-label={`${label} for row ${index + 1}`}
+                    />
+                  </td>
+                ))}
+                {enabledCustomFields.map((field) => (
+                  <td key={field.key}>
+                    <input
+                      value={row.customFields?.[field.key] || ""}
+                      onChange={(event) => setRows((current) => current.map((currentRow, rowIndex) => rowIndex === index
+                        ? { ...currentRow, customFields: { ...(currentRow.customFields || {}), [field.key]: event.target.value } }
+                        : currentRow))}
+                      aria-label={`${field.name} for row ${index + 1}`}
+                    />
+                  </td>
+                ))}
                 <td><input type="number" min="0" value={row.qty} onChange={(event) => updateRow(index, "qty", event.target.value)} aria-label={`Quantity for row ${index + 1}`} /></td>
                 <td>
                   <select value={row.unit} onChange={(event) => updateRow(index, "unit", event.target.value)} aria-label={`Unit for row ${index + 1}`}>
@@ -286,6 +405,7 @@ export function DeliveryChallanForm() {
                     <option value="0">Select</option><option value="5">5%</option><option value="12">12%</option><option value="18">18%</option><option value="28">28%</option>
                   </select>
                 </td>
+                {showDiscount && <td><input type="number" min="0" value={row.discount || ""} onChange={(event) => updateRow(index, "discount", event.target.value)} aria-label={`Discount for row ${index + 1}`} /></td>}
                 <td>{formatAmount(rowAmounts[index])}</td>
                 <td>
                   {rows.length > 1 && (
@@ -297,9 +417,9 @@ export function DeliveryChallanForm() {
               </tr>
             ))}
             <tr className="sale-entry-total-row">
-              <td colSpan="5"><button type="button" onClick={() => setRows((current) => [...current, createRows()[0]])}>ADD ROW</button></td>
+              <td colSpan={leadingColumnCount}><button type="button" onClick={() => setRows((current) => [...current, createRows()[0]])}>ADD ROW</button></td>
               <td>{rows.reduce((count, row) => count + (Number(row.qty) || 0), 0)}</td>
-              <td colSpan="3">TOTAL</td>
+              <td colSpan={3 + Number(showDiscount)}>TOTAL</td>
               <td>{formatAmount(subtotal)}</td>
               <td />
             </tr>
@@ -354,6 +474,11 @@ export function DeliveryChallanForm() {
           <button type="button" className="sale-save-button" onClick={saveChallan}>Save</button>
         </div>
       </footer>
+      {itemSettingsOpen && (
+        <div className="sale-item-settings-overlay">
+          <SettingsPage initialCategory="Item" onClose={() => setItemSettingsOpen(false)} />
+        </div>
+      )}
     </section>
   );
 }
