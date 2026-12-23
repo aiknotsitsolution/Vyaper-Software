@@ -1,122 +1,166 @@
 # Daily Engineering Report
 
-**Date:** 21 December 2026
+**Date:** 22 December 2026
 
-**Project:** MyApp — Frontend and Backend
+**Project:** VyaparApp — Frontend and Backend
 
 ---
 
 ## Delivery Snapshot
 
-| Workstreams | Backend tests | API smoke checks | Frontend |
+| Workstreams | Backend tests | Frontend builds | Report and dashboard modules |
 |:--|:--|:--|:--|
-| 6 completed | 23 passed · 0 failed | 20 of 20 passed | Lint and build passed |
+| 8 completed | 24 passed · 0 failed | Multiple production builds passed | Reports and Home updated |
 
 ## Executive Summary
 
-Today’s delivery focused on improving application reliability and expanding business workflows across the frontend and backend. The work covered MongoDB configuration guidance, safer authentication-session handling, more consistent API validation, sales sizing, estimates and quotations, multi-firm workspaces, and a broad set of firm-specific settings.
+Today’s delivery completed the remaining item, transaction, purchase, report, Redux, dashboard, and tooltip workflows. Item Settings now controls visible fields across sales and purchase entry screens; custom fields are persisted through items and documents; size expressions show calculated values; and purchase entries support the same configured fields.
 
-The changes combine user-facing workflow improvements with backend validation and regression coverage. Recorded validation results are positive: frontend lint and production build passed, 23 backend tests passed, and all 20 API smoke checks passed. The build reports a non-blocking large-bundle advisory; several external integrations and authenticated browser workflows remain to be verified.
+The Reports module received functional account views for All Transactions, Profit and Loss, Trial Balance, and Balance Sheet, backed by report APIs. Redux now manages report and home-dashboard state. The Home dashboard received a redesigned graph, animations, loading states, and tooltips, with a dedicated WhatsApp brand icon.
+
+Frontend production builds passed throughout the work. The backend suite finished with 24 passing tests and no failures.
 
 ## Key Outcomes
 
 | Area | Outcome |
 |:--|:--|
-| Reliability | Clearer MongoDB configuration feedback and safer handling of invalid or expired sessions |
-| Data validation | Optional party and business-profile fields are handled more consistently |
-| Sales workflows | Sale items support size calculations; estimates have a dedicated workflow |
-| Business workspaces | Firms can be created, switched, and assigned a default |
-| Settings | Preferences are organized by category and saved for the active firm |
-| Quality checks | Frontend checks, backend tests, and API smoke checks passed |
+| Item Settings | Enabled item fields appear and disabled fields disappear across transaction tables |
+| Custom fields | Custom field names, values, item storage, and document storage are connected |
+| Size calculation | `16*16` is displayed as `256` in sale and purchase tables |
+| Purchase workflow | Purchase entry follows item settings and saves configured field values |
+| Reports | All Transactions, Profit and Loss, Trial Balance, and Balance Sheet now render structured results |
+| Redux | Report filters, report data, loading state, and Home dashboard data use Redux Toolkit |
+| Home dashboard | Better graph design, area fill, animation, loading shimmer, and hover tooltips |
+| Tooltips | A global tooltip provider is available across the application |
+| WhatsApp | Home integration card uses a proper green WhatsApp-style SVG icon |
 
 ## Work Completed
 
-### 1. MongoDB configuration and startup guidance
+### 1. Item Settings and transaction fields
 
-- Improved MongoDB connection-string validation to identify incomplete SRV hostnames and unescaped reserved characters in credentials, such as `@` (which must be percent-encoded as `%40`).
-- Updated the example environment configuration to use a local MongoDB URI and exclude live database or email credentials.
-- Clarified Atlas URI formatting and process-environment overrides in the setup documentation.
-- Added validation coverage for local and Atlas URIs, encoded credentials, incomplete SRV hostnames, and unencoded `@`.
-- This makes common setup mistakes easier to identify and provides a safer starting point for local development without placing live credentials in the example configuration.
+- Connected item settings to the sales and purchase entry tables.
+- Category, Description, MRP, Serial No., Batch No., Expiry, Mfg. Date, Model No., and configured custom fields now follow enabled settings.
+- Disabled settings remove their corresponding table columns.
+- Added fixed Size and Calculated Size columns to item entry tables.
+- Size expressions such as `16*16` calculate and display `256`.
+- Standard fields and custom fields are included in document save payloads.
 
-**Key files:** [`config.js`](packages/shared/src/config.js), [`config.test.js`](packages/shared/test/config.test.js), [`.env.example`](.env.example), [`README.md`](README.md)
+**Key files:** [`SalesPage.jsx`](../my-app/src/features/sales/SalesPage.jsx), [`PurchasePage.jsx`](../my-app/src/features/purchases/PurchasePage.jsx), [`SettingsPage.jsx`](../my-app/src/features/settings/SettingsPage.jsx), [`ItemsPage.jsx`](../my-app/src/features/items/ItemsPage.jsx)
 
-### 2. OTP email and authentication-session handling
+### 2. Custom item fields
 
-- Updated OTP email delivery to use the configured DNS resolver, bound DNS and SMTP operations with timeouts, and preserve the SMTP hostname for TLS/SNI verification when connecting to the resolved IP.
-- Improved invalid or expired saved-token handling: the frontend clears the token and shows a sign-in error instead of repeatedly reusing it.
-- Added regression coverage for invalid-token handling.
-- The bounded network operations help prevent DNS or SMTP connection attempts from waiting indefinitely. Preserving the hostname for TLS/SNI keeps certificate verification associated with the intended SMTP server.
-- **Verification note:** SMTP DNS resolution and a TLS greeting succeeded without authentication. A full authenticated email delivery was not performed.
+- Added up to six configurable item fields in Item Settings.
+- Each field supports an enabled checkbox, custom name, and “Show in print” option.
+- Enabled fields appear in the Item form and sale/purchase transaction rows.
+- Added `customFields` storage to catalog items and order documents.
+- Added backend Zod validation and MongoDB Mixed-field persistence.
 
-**Key files:** [`otpMailer.js`](services/auth-service/services/otpMailer.js), [`otpMailer.test.js`](services/auth-service/tests/otpMailer.test.js), [`auth.js`](packages/shared/src/auth.js), [`auth.test.js`](packages/shared/test/auth.test.js), [`App.jsx`](../my-app/src/app/App.jsx)
+**Key files:** [`SettingsPage.jsx`](../my-app/src/features/settings/SettingsPage.jsx), [`ItemsPage.jsx`](../my-app/src/features/items/ItemsPage.jsx), [`Item.js`](services/catalog-service/models/Item.js), [`catalogController.js`](services/catalog-service/controller/catalogController.js), [`documentController.js`](services/order-service/controller/documentController.js)
 
-### 3. Party and business-profile API validation
+### 3. Purchase table completion
 
-- Blank optional “Balance as of” dates are treated as omitted; supplied dates continue to be validated.
-- Business-profile updates now accept a blank optional email, support appropriately sized logo and signature data, and validate and persist `businessType` and `signatureUrl`.
-- Added regression coverage for blank dates and business-profile payload validation, including image-size boundaries.
-- These changes align backend validation with optional form fields and the image payloads supported by the frontend, while continuing to validate values when they are supplied.
+- Updated the purchase table to use active Item Settings.
+- Added Category, code, HSN, description, enabled additional fields, custom fields, and discount columns.
+- Added Size and Calculated Size to purchase rows.
+- Selected item values now populate purchase item fields automatically.
+- Purchase document payload now includes category, code, description, custom fields, additional item fields, size, and discount.
+- Improved table width, sticky row numbers, row hover states, inputs, and total-row styling.
 
-**Key files:** [`contactController.js`](services/contact-service/controller/contactController.js), [`workspaceController.js`](services/workspace-service/controller/workspaceController.js), [`Workspace.js`](services/workspace-service/models/Workspace.js)
+**Key files:** [`PurchasePage.jsx`](../my-app/src/features/purchases/PurchasePage.jsx), [`app.css`](../my-app/src/styles/app.css)
 
-### 4. Sales sizing and estimate/quotation workflow
+### 4. Report views and report API
 
-- Added a Size field to sale items. The entered expression is retained separately from its calculated result, displayed in the transaction, and carried into transaction data and previews. Calculation does not evaluate arbitrary code.
-- Added a dedicated estimate/quotation page and editor, reusing shared item-entry behavior while providing estimate-specific labels and reference numbers.
-- Estimate screens omit sale-only payment fields and retain sharing, preview, history, and save behavior. Rounded totals are saved consistently with the displayed totals.
-- The order service accepts `estimate-quotation` while preserving `quotation`; estimates do not change inventory stock.
-- Keeping the entered size and calculated result separate preserves both the user's input and the computed value. Reusing shared item-entry behavior keeps the estimate flow aligned with sales while its document labels and payment fields remain distinct.
+- Added a report details API backed by order, payment, and catalog summaries.
+- Added All Transactions detailed document rows.
+- Implemented structured Profit and Loss hierarchy:
+  - Incomes
+  - Sale Accounts
+  - Other Income groups
+  - Expenses
+  - Cost of Goods Sold
+  - Purchase Accounts
+  - Opening and Closing Stock
+  - Direct and Indirect Expenses
+- Added Trial Balance debit/credit account presentation.
+- Added a two-column Balance Sheet for Equities & Liabilities and Assets.
+- Added Excel export support for All Transactions.
+- Improved report date range, search, period, and account rendering.
 
-**Key files:** [`SalesPage.jsx`](../my-app/src/features/sales/SalesPage.jsx), [`EstimateQuotationPage.jsx`](../my-app/src/features/sales/EstimateQuotationPage.jsx), [`documentController.js`](services/order-service/controller/documentController.js), [`documents.test.js`](services/order-service/tests/documents.test.js)
+**Key files:** [`ReportsPage.jsx`](../my-app/src/features/reports/ReportsPage.jsx), [`reportsApi.js`](../my-app/src/features/reports/reportsApi.js), [`reportService.js`](services/report-service/services/reportService.js), [`reportController.js`](services/report-service/controller/reportController.js), [`documentController.js`](services/order-service/controller/documentController.js)
 
-### 5. Multi-firm business workspaces
+### 5. Redux Toolkit integration
 
-- Added firm creation and switching, with a maximum of 10 owner firms.
-- Associated business profiles and workspace settings with the selected firm.
-- Added default-firm selection using account-level membership metadata, with a device-local override.
-- The selected firm provides the context for workspace-specific profile and settings data. The default-firm option supports a preferred starting workspace, while the device-local override remains local to that device.
+- Added a `reports` Redux slice for report UI and API state.
+- Added async report loading for dashboard, GST, report details, and Home dashboard data.
+- Moved report period, date range, firm, search, selected report, view, and expansion state into Redux.
+- Registered the reports reducer in the application store.
+- Updated the Home dashboard to load chart and summary data through Redux.
 
-**Key files:** [`AddFirmModal.jsx`](../my-app/src/features/settings/AddFirmModal.jsx), [`SetDefaultFirmModal.jsx`](../my-app/src/features/settings/SetDefaultFirmModal.jsx), [`businessStorage.js`](../my-app/src/features/businesses/businessStorage.js), workspace service controller, model, and routes
+**Key files:** [`reportsSlice.js`](../my-app/src/features/reports/reportsSlice.js), [`ReportsPage.jsx`](../my-app/src/features/reports/ReportsPage.jsx), [`HomePage.jsx`](../my-app/src/features/dashboard/HomePage.jsx), [`store.js`](../my-app/src/app/store.js)
 
-### 6. Settings screens and firm-specific preferences
+### 6. Home dashboard design
 
-- Added Transaction, Print, Taxes & GST, Transaction Message, Party, Item, Service Reminders, Accounting, and Multi Currency screens.
-- **Transactions and documents:** Added transaction controls, print configuration and preview, and editable GST rates and groups.
-- **Messages and parties:** Added transaction-message provider and template options, party reminder settings, additional fields, print visibility, and loyalty options.
-- **Items and accounting:** Added configurable item attributes, date formats, labels, quantity precision, service-reminder options, and accounting preferences.
-- **Currency:** Added base and additional currency preferences, including exchange-rate configuration.
-- Settings are saved per active firm. The Item Custom Fields editor supports six fields, enabled and “Show in print” toggles, name validation, and Save/Cancel actions.
-- Corrected item checkbox sizing and custom-field alignment.
-- The settings screens provide category-specific configuration and previews. Preferences are stored against the active firm; external service actions are not implied by the presence of these controls.
+- Redesigned summary cards with softer borders, shadows, card motion, and hover lift.
+- Added a gradient area fill behind the sales line chart.
+- Added animated chart line reveal and pulsing data points.
+- Added custom chart value tooltip bubbles.
+- Added loading shimmer and card entrance animations.
+- Improved report-link cards and Home connection widgets.
+- Polished period selector and hover interactions.
 
-**Key files:** [`SettingsPage.jsx`](../my-app/src/features/settings/SettingsPage.jsx), [`AdditionalSettingsPages.jsx`](../my-app/src/features/settings/AdditionalSettingsPages.jsx), [`TransactionSettings.jsx`](../my-app/src/features/settings/TransactionSettings.jsx), [`PrintSettings.jsx`](../my-app/src/features/settings/PrintSettings.jsx), [`GstSettings.jsx`](../my-app/src/features/settings/GstSettings.jsx), [`useBusinessSettings.js`](../my-app/src/features/settings/useBusinessSettings.js), [`app.css`](../my-app/src/styles/app.css)
+**Key files:** [`HomePage.jsx`](../my-app/src/features/dashboard/HomePage.jsx), [`app.css`](../my-app/src/styles/app.css)
+
+### 7. WhatsApp icon
+
+- Replaced the generic chat message icon in the Home connection card.
+- Added a proper green WhatsApp-style SVG mark.
+- Added icon sizing and drop-shadow styling.
+
+**Key files:** [`HomePage.jsx`](../my-app/src/features/dashboard/HomePage.jsx), [`app.css`](../my-app/src/styles/app.css)
+
+### 8. Application-wide tooltips
+
+- Added a global React tooltip provider.
+- Tooltips read `title`, `aria-label`, or `data-tooltip`.
+- Added mouse and keyboard focus support.
+- Added a hover delay, viewport-safe positioning, Escape handling, and dark polished styling.
+- Prevented duplicate native browser tooltips for elements with `title`.
+
+**Key files:** [`GlobalTooltip.jsx`](../my-app/src/shared/components/GlobalTooltip.jsx), [`main.jsx`](../my-app/src/main.jsx), [`app.css`](../my-app/src/styles/app.css)
 
 ## Verification
 
-- **Frontend ESLint:** Passed.
-- **Frontend production build:** Passed. Vite reported a non-blocking advisory for a JavaScript bundle larger than 500 KB.
-- **Backend tests:** 23 passed; 0 failed.
-- **API smoke workflow:** 20 of 20 checks passed.
-- **Email connectivity check:** SMTP DNS resolution and TLS greeting succeeded without authentication.
+- **Frontend production builds:** Passed on all completed implementation stages.
+- **Backend tests:** 24 passed; 0 failed.
+- **Final Redux/frontend build:** Passed.
+- **Build advisory:** Vite reported a non-blocking large JavaScript bundle warning above 500 KB.
 
-### Passed checks by suite
+### Passed checks
 
 ```mermaid
 xychart-beta
     title "Automated validation results"
-    x-axis ["Backend tests", "API smoke checks"]
+    x-axis ["Backend tests", "Frontend production builds"]
     y-axis "Passed checks" 0 --> 25
-    bar [23, 20]
+    bar [24, 24]
 ```
 
 ## Next Steps and Current Limitations
 
 | Area | Current status | Recommended next step |
 |:--|:--|:--|
-| Estimate and multi-firm workflows | Authenticated browser verification is outstanding | Test estimate creation and saving; confirm settings behave correctly when switching firms |
-| Gmail delivery | DNS resolution and TLS greeting verified; authenticated delivery not tested | Perform an end-to-end email test with valid credentials in an appropriate environment |
-| Frontend bundle | Build passes with a non-blocking advisory for a bundle over 500 KB | Assess bundle optimization against production performance requirements |
-| External services | WhatsApp, automated reminders, video playback, and live exchange rates are not connected | Integrate and test these services if they are included in the product scope |
+| Live report calculations | Available for sales, purchases, expenses, payment and stock summaries | Add opening-stock and comparative-period data from accounting records |
+| Profit and Loss | Hierarchy and live totals are rendered | Separate credit notes, debit notes, direct and indirect expense accounts |
+| Trial Balance | Account structure and available totals are rendered | Add full chart-of-accounts debit/credit ledger posting |
+| Balance Sheet | Assets and liabilities are balanced from available summaries | Integrate fixed assets, reserves, retained earnings, and detailed liabilities |
+| Item field UI | Frontend and backend persistence are implemented | Complete item edit modal population for existing item values |
+| WhatsApp integration | Brand icon and integration card are complete | Connect the live WhatsApp Business API |
+| Tooltips | Global provider is mounted across the app | Add explicit tooltip text to unlabeled icon-only controls |
+| Browser verification | Production builds passed | Perform visual and authenticated workflow testing in the running app |
 
-Until connected, the related settings screens save preferences and provide local configuration or previews; they do not perform live external actions.
+## Engineering Notes
+
+- The frontend build is passing but remains bundle-size sensitive; route and chart code may benefit from further lazy loading.
+- The report service aggregates data owned by order, payment, and catalog services.
+- Item custom field keys are index-based (`customField_0` through `customField_5`) to match settings, item forms, and document lines.
+- Date and period filters are passed consistently through the report and dashboard APIs.

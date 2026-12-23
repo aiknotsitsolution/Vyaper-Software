@@ -6,12 +6,14 @@ import '@/styles/index.css'
 import '@/styles/app.css'
 import App from '@/app/App.jsx'
 import { store } from '@/app/store.js'
+import GlobalTooltip from '@/shared/components/GlobalTooltip.jsx'
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     <Provider store={store}>
       <BrowserRouter>
         <App />
+        <GlobalTooltip />
       </BrowserRouter>
     </Provider>
   </StrictMode>,
