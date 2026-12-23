@@ -8,6 +8,7 @@ import { createParty, listParties } from "@/features/parties/partiesApi";
 import { getActiveBusinessId } from "@/features/businesses/businessStorage";
 import SettingsPage from "@/features/settings/SettingsPage";
 import { createUnit, listUnits } from "@/features/items/itemsApi";
+import { InvoicePreviewModal } from "@/features/sales/SalesPage";
 import { shareViaEmail, shareViaWhatsApp } from "@/shared/utils/sharing";
 import {
   BadgeCheck,
@@ -16,6 +17,7 @@ import {
   ClipboardCheck,
   FileText,
   Image,
+  MoreVertical,
   Plus,
   Search,
   Settings,
@@ -24,6 +26,8 @@ import {
 } from "lucide-react";
 
 const STORAGE_KEY = "vyapar-delivery-challans";
+const PREVIEW_PREFERENCE_KEY = "vyapar-hide-invoice-preview";
+const RETURN_DIALOG_PREFERENCE_KEY = "vyapar-delivery-challan-skip-return-goods";
 
 const defaultUnits = [
   { name: "BAGS", shortName: "Bag" },
@@ -61,6 +65,22 @@ function unitValue(unit) {
   return unit.shortName || unit.name;
 }
 
+function preferenceIsEnabled(key) {
+  try {
+    return window.localStorage.getItem(key) === "true";
+  } catch {
+    return false;
+  }
+}
+
+function readPreviewTheme() {
+  try {
+    return window.localStorage.getItem("vyapar-invoice-theme") || "tally";
+  } catch {
+    return "tally";
+  }
+}
+
 function readChallans() {
   try {
     const stored = window.localStorage.getItem(STORAGE_KEY);
@@ -90,6 +110,53 @@ function formatAmount(amount) {
   }).format(Number(amount) || 0);
 }
 
+function buildSaleSource(challans, returnQuantities = {}) {
+  const firstChallan = challans[0];
+  const items = challans.flatMap((challan) => (challan.items || []).map((item, index) => {
+    const shipped = Number(item.qty) || 0;
+    const returned = Number(returnQuantities[challan.id]?.[index]) || 0;
+    return {
+      ...item,
+      name: item.item || item.name || "",
+      qty: Math.max(0, shipped - returned),
+      taxPct: Number(item.taxPct ?? item.tax) || 0,
+    };
+  })).filter((item) => item.name.trim() && item.qty > 0);
+
+  return {
+    id: `delivery-challan-${challans.map((challan) => challan.id).join("-")}`,
+    partyName: firstChallan.party,
+    partyId: firstChallan.partyId || "",
+    date: firstChallan.invoiceDate,
+    dueDate: firstChallan.dueDate,
+    stateOfSupply: firstChallan.stateOfSupply,
+    terms: firstChallan.terms,
+    termsTitle: "Delivery Challan",
+    items,
+    deliveryChallanIds: challans.map((challan) => challan.id),
+  };
+}
+
+function buildPreviewInvoice(challan) {
+  const items = (challan.items || []).map((item) => ({
+    ...item,
+    name: item.item || item.name || "",
+    taxPct: Number(item.taxPct ?? item.tax) || 0,
+  }));
+  const subTotal = items.reduce((sum, item) => sum + (Number(item.qty) || 0) * (Number(item.price) || 0), 0);
+  const taxTotal = items.reduce((sum, item) => (
+    sum + (Number(item.qty) || 0) * (Number(item.price) || 0) * (Number(item.taxPct) || 0) / 100
+  ), 0);
+  return {
+    ...challan,
+    partyName: challan.party,
+    date: challan.invoiceDate,
+    subTotal,
+    taxTotal,
+    items,
+  };
+}
+
 function createRows() {
   return [
     { category: "ALL", item: "", code: "", hsn: "", description: "", customFields: {}, discount: "", mrp: "", serial: "", batch: "", expiry: "", manufacturingDate: "", model: "", size: "", qty: "", unit: "NONE", price: "", tax: "0" },
@@ -99,8 +166,123 @@ function createRows() {
 
 export default function DeliveryChallanPage() {
   const navigate = useNavigate();
-  const [stored] = useState(readChallans);
+  const location = useLocation();
+  const [stored, setStored] = useState(readChallans);
+  const [previewChallan, setPreviewChallan] = useState(() => location.state?.previewChallan || null);
+  const [previewTheme, setPreviewTheme] = useState(readPreviewTheme);
+  const [actionMenuId, setActionMenuId] = useState(null);
+  const [returnChallan, setReturnChallan] = useState(null);
+  const [returnQuantities, setReturnQuantities] = useState({});
+  const [returnError, setReturnError] = useState("");
+  const [hideReturnDialog, setHideReturnDialog] = useState(false);
+  const [bulkOpen, setBulkOpen] = useState(false);
+  const [bulkCustomer, setBulkCustomer] = useState("");
+  const [bulkDates, setBulkDates] = useState(() => {
+    const now = new Date();
+    return {
+      from: dateInputValue(new Date(now.getFullYear(), now.getMonth(), 1)),
+      to: dateInputValue(now),
+    };
+  });
+  const [bulkSelectedIds, setBulkSelectedIds] = useState([]);
+  const [bulkError, setBulkError] = useState("");
+  const [search, setSearch] = useState("");
+  const business = useSelector((store) => {
+    const activeId = getActiveBusinessId();
+    return (store.businesses || []).find((entry) => entry.id === activeId)
+      || (store.businesses || [])[0]
+      || null;
+  });
+  const filteredChallans = stored.challans.filter((challan) =>
+    `${challan.party} ${challan.number} ${challan.invoiceDate}`.toLowerCase().includes(search.trim().toLowerCase()),
+  );
+  const bulkCustomers = [...new Set(stored.challans.map((challan) => challan.party).filter(Boolean))];
+  const filteredBulkChallans = bulkCustomer
+    ? stored.challans.filter((challan) => (
+      challan.party === bulkCustomer
+      && (!bulkDates.from || challan.invoiceDate >= bulkDates.from)
+      && (!bulkDates.to || challan.invoiceDate <= bulkDates.to)
+    ))
+    : [];
+  const previewInvoice = previewChallan ? buildPreviewInvoice(previewChallan) : null;
   const openNewChallan = () => navigate("/delivery-challan/add");
+  const persistChallans = (challans) => {
+    try {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(challans));
+      setStored({ challans, error: "" });
+      return true;
+    } catch {
+      setStored((current) => ({
+        ...current,
+        error: "The delivery challans could not be updated in this browser. Check available storage and try again.",
+      }));
+      return false;
+    }
+  };
+  const closePreview = (hideAgain, selectedTheme) => {
+    if (hideAgain !== null) {
+      try {
+        window.localStorage.setItem(PREVIEW_PREFERENCE_KEY, String(hideAgain));
+        window.localStorage.setItem("vyapar-invoice-theme", selectedTheme);
+        setPreviewTheme(selectedTheme);
+      } catch {
+        setStored((current) => ({
+          ...current,
+          error: "The preview preferences could not be saved in this browser.",
+        }));
+      }
+    }
+    setPreviewChallan(null);
+    navigate("/delivery-challan", { replace: true, state: null });
+  };
+  const openConvertDialog = (challan) => {
+    if (preferenceIsEnabled(RETURN_DIALOG_PREFERENCE_KEY)) {
+      navigate("/sale/add", { state: { duplicateDocument: buildSaleSource([challan]) } });
+      return;
+    }
+    setReturnQuantities({});
+    setReturnError("");
+    setHideReturnDialog(false);
+    setReturnChallan(challan);
+  };
+  const completeSingleConversion = () => {
+    const returnForChallan = returnQuantities[returnChallan.id] || {};
+    const hasInvalidReturn = (returnChallan.items || []).some((item, index) => {
+      const returned = Number(returnForChallan[index]) || 0;
+      return returned < 0 || returned > (Number(item.qty) || 0);
+    });
+    if (hasInvalidReturn) {
+      setReturnError("Returned quantity must be between zero and the shipped quantity.");
+      return;
+    }
+    const saleSource = buildSaleSource([returnChallan], returnQuantities);
+    if (saleSource.items.length === 0) {
+      setReturnError("At least one item must remain for the sale.");
+      return;
+    }
+    if (hideReturnDialog) {
+      try {
+        window.localStorage.setItem(RETURN_DIALOG_PREFERENCE_KEY, "true");
+      } catch {
+        setReturnError("The preference could not be saved. Please try again.");
+        return;
+      }
+    }
+    navigate("/sale/add", { state: { duplicateDocument: saleSource } });
+  };
+  const completeBulkConversion = () => {
+    const selected = filteredBulkChallans.filter((challan) => bulkSelectedIds.includes(challan.id));
+    if (selected.length === 0) {
+      setBulkError("Select at least one delivery challan to attach.");
+      return;
+    }
+    navigate("/sale/add", { state: { duplicateDocument: buildSaleSource(selected) } });
+  };
+  const deleteChallan = (challan) => {
+    if (!window.confirm(`Delete Delivery Challan #${challan.number}?`)) return;
+    persistChallans(stored.challans.filter((entry) => entry.id !== challan.id));
+    setActionMenuId(null);
+  };
 
   return (
     <section className="delivery-challan-page">
@@ -122,23 +304,158 @@ export default function DeliveryChallanPage() {
         ) : (
           <div className="delivery-challan-list">
             <div className="delivery-challan-list-heading">
-              <h1>Delivery Challans</h1>
-              <button type="button" className="delivery-challan-first-button" onClick={openNewChallan}>
+              <h1>TRANSACTIONS</h1>
+              <div>
+                <button type="button" className="delivery-challan-bulk-button" onClick={() => {
+                  setBulkSelectedIds([]);
+                  setBulkError("");
+                  setBulkOpen(true);
+                }}>
+                  Bulk Convert To Sale
+                </button>
+                <button type="button" className="delivery-challan-first-button" onClick={openNewChallan}>
                 <Plus size={16} /> Add Delivery Challan
-              </button>
+                </button>
+              </div>
             </div>
-            {stored.challans.map((challan) => (
-              <article className="delivery-challan-row" key={challan.id}>
-                <div>
-                  <strong>Delivery Challan #{challan.number}</strong>
-                  <span>{challan.party} · {challan.invoiceDate} · Due {challan.dueDate}</span>
-                </div>
-                <strong>{formatAmount(challan.total)}</strong>
-              </article>
-            ))}
+            <label className="delivery-challan-search">
+              <Search size={16} />
+              <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search transactions" aria-label="Search delivery challans" />
+            </label>
+            <div className="delivery-challan-table-wrap">
+              <table className="delivery-challan-list-table">
+                <thead>
+                  <tr><th>DATE</th><th>PARTY</th><th>CHALLAN NO.</th><th>DUE DATE</th><th>TOTAL AMOUNT</th><th>STATUS</th><th>ACTION</th><th aria-label="More actions" /></tr>
+                </thead>
+                <tbody>
+                  {filteredChallans.map((challan) => (
+                    <tr key={challan.id}>
+                      <td>{challan.invoiceDate}</td>
+                      <td>{challan.party}</td>
+                      <td>{challan.number}</td>
+                      <td>{challan.dueDate}</td>
+                      <td>{formatAmount(challan.total)}</td>
+                      <td>{challan.status || "Open"}</td>
+                      <td><button type="button" className="delivery-challan-convert-button" onClick={() => openConvertDialog(challan)}>CONVERT TO SALE</button></td>
+                      <td className="delivery-challan-action-cell">
+                        <button type="button" aria-label={`More actions for challan ${challan.number}`} onClick={() => setActionMenuId((current) => current === challan.id ? null : challan.id)}>
+                          <MoreVertical size={18} />
+                        </button>
+                        {actionMenuId === challan.id && (
+                          <div className="delivery-challan-action-menu" role="menu">
+                            <button type="button" role="menuitem" onClick={() => { setActionMenuId(null); navigate("/delivery-challan/add", { state: { editChallan: challan } }); }}>View/Edit</button>
+                            <button type="button" role="menuitem" onClick={() => deleteChallan(challan)}>Delete</button>
+                            <button type="button" role="menuitem" onClick={() => { setActionMenuId(null); navigate("/delivery-challan/add", { state: { duplicateChallan: challan } }); }}>Duplicate</button>
+                            <button type="button" role="menuitem" onClick={() => { setActionMenuId(null); setPreviewChallan(challan); }}>Open PDF</button>
+                            <button type="button" role="menuitem" onClick={() => { setActionMenuId(null); setPreviewChallan(challan); }}>Preview</button>
+                            <button type="button" role="menuitem" onClick={() => { setActionMenuId(null); setPreviewChallan(challan); window.setTimeout(() => window.print(), 100); }}>Print</button>
+                          </div>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                  {filteredChallans.length === 0 && <tr><td className="delivery-challan-no-results" colSpan="8">No delivery challans found.</td></tr>}
+                </tbody>
+              </table>
+            </div>
           </div>
         )}
       </section>
+      {previewInvoice && (
+        <InvoicePreviewModal
+          invoice={previewInvoice}
+          business={business}
+          theme={previewTheme}
+          onThemeChange={setPreviewTheme}
+          onSaveClose={closePreview}
+          saved={false}
+          documentType="delivery-challan"
+        />
+      )}
+      {returnChallan && (
+        <div className="delivery-challan-dialog-backdrop">
+          <section className="delivery-challan-return-dialog" role="dialog" aria-modal="true" aria-labelledby="delivery-challan-return-title">
+            <header><h2 id="delivery-challan-return-title">Return Goods</h2><button type="button" aria-label="Close dialog" onClick={() => setReturnChallan(null)}><X size={18} /></button></header>
+            <p>List of Items on Challan</p>
+            <div className="delivery-challan-return-table-wrap">
+              <table>
+                <thead><tr><th>Items</th><th>Shipped</th><th>Unit</th><th>Returned Quantity</th></tr></thead>
+                <tbody>
+                  {(returnChallan.items || []).map((item, index) => (
+                    <tr key={`${item.item || item.name}-${index}`}>
+                      <td>{item.item || item.name}</td>
+                      <td>{item.qty}</td>
+                      <td>{item.unit || "NONE"}</td>
+                      <td>
+                        <input
+                          type="number"
+                          min="0"
+                          max={Number(item.qty) || 0}
+                          value={returnQuantities[returnChallan.id]?.[index] || ""}
+                          onChange={(event) => setReturnQuantities((current) => ({
+                            ...current,
+                            [returnChallan.id]: { ...(current[returnChallan.id] || {}), [index]: event.target.value },
+                          }))}
+                          aria-label={`Returned quantity for ${item.item || item.name}`}
+                        />
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            {returnError && <p className="delivery-challan-modal-error" role="alert">{returnError}</p>}
+            <footer>
+              <label><input type="checkbox" checked={hideReturnDialog} onChange={(event) => setHideReturnDialog(event.target.checked)} /> Do not show this dialog in future.</label>
+              <button type="button" onClick={completeSingleConversion}>DONE</button>
+            </footer>
+          </section>
+        </div>
+      )}
+      {bulkOpen && (
+        <div className="delivery-challan-dialog-backdrop">
+          <section className="delivery-challan-bulk-dialog" role="dialog" aria-modal="true" aria-labelledby="delivery-challan-bulk-title">
+            <header>
+              <h2 id="delivery-challan-bulk-title">Select challans to attach</h2>
+              <label>Firm: {business?.name || "All Firms"}</label>
+              <button type="button" aria-label="Close dialog" onClick={() => setBulkOpen(false)}><X size={20} /></button>
+            </header>
+            <label className="delivery-challan-bulk-customer">
+              <span>Customer *</span>
+              <select value={bulkCustomer} onChange={(event) => { setBulkCustomer(event.target.value); setBulkSelectedIds([]); setBulkError(""); }}>
+                <option value="">Select customer</option>
+                {bulkCustomers.map((customerName) => <option key={customerName}>{customerName}</option>)}
+              </select>
+            </label>
+            <div className="delivery-challan-bulk-filter">
+              <strong>Filter By:</strong>
+              <label>Between <input type="date" value={bulkDates.from} onChange={(event) => setBulkDates((current) => ({ ...current, from: event.target.value }))} /></label>
+              <span>To</span>
+              <input type="date" value={bulkDates.to} onChange={(event) => setBulkDates((current) => ({ ...current, to: event.target.value }))} />
+            </div>
+            <div className="delivery-challan-bulk-results">
+              {filteredBulkChallans.map((challan) => (
+                <label key={challan.id}>
+                  <input
+                    type="checkbox"
+                    checked={bulkSelectedIds.includes(challan.id)}
+                    onChange={(event) => setBulkSelectedIds((current) => event.target.checked
+                      ? [...current, challan.id]
+                      : current.filter((id) => id !== challan.id))}
+                  />
+                  <span>{challan.invoiceDate}</span><span>Delivery Challan #{challan.number}</span><strong>{formatAmount(challan.total)}</strong>
+                </label>
+              ))}
+              {bulkCustomer && filteredBulkChallans.length === 0 && <p>No challans found for this customer and date range.</p>}
+            </div>
+            {bulkError && <p className="delivery-challan-modal-error" role="alert">{bulkError}</p>}
+            <footer>
+              <button type="button" onClick={() => setBulkOpen(false)}>Cancel</button>
+              <button type="button" disabled={bulkSelectedIds.length === 0} onClick={completeBulkConversion}>Attach {bulkSelectedIds.length} Challans</button>
+            </footer>
+          </section>
+        </div>
+      )}
     </section>
   );
 }
@@ -146,6 +463,10 @@ export default function DeliveryChallanPage() {
 export function DeliveryChallanForm() {
   const navigate = useNavigate();
   const { state } = useLocation();
+  const editingChallan = state?.editChallan || null;
+  const duplicateChallan = state?.duplicateChallan || null;
+  const sourceInvoice = state?.sourceInvoice || null;
+  const sourceDocument = sourceInvoice || editingChallan || duplicateChallan;
   const settingsBusiness = useSelector((store) => {
     const activeId = getActiveBusinessId();
     return (store.businesses || []).find((entry) => entry.id === activeId)
@@ -178,36 +499,36 @@ export function DeliveryChallanForm() {
       .map((field, index) => ({ ...field, key: `customField_${index}` }))
       .filter((field) => field.enabled && String(field.name || "").trim())
     : [];
-  const sourceInvoice = state?.sourceInvoice;
-  const [party, setParty] = useState(sourceInvoice?.partyName || "");
-  const [partyId, setPartyId] = useState(sourceInvoice?.partyId || "");
+  const [party, setParty] = useState(sourceInvoice?.partyName || sourceDocument?.party || "");
+  const [partyId, setPartyId] = useState(sourceDocument?.partyId || "");
   const [partyState, setPartyState] = useState({ parties: [], storageError: "" });
   const { parties, storageError: partyStorageError } = partyState;
   const [partyMenuOpen, setPartyMenuOpen] = useState(false);
   const [isAddPartyOpen, setIsAddPartyOpen] = useState(false);
   const [partyModalError, setPartyModalError] = useState("");
   const partyPickerRef = useRef(null);
-  const [invoiceDate, setInvoiceDate] = useState(sourceInvoice?.date
-    ? String(sourceInvoice.date).slice(0, 10)
+  const initialDate = sourceDocument?.date || sourceDocument?.invoiceDate;
+  const [invoiceDate, setInvoiceDate] = useState(initialDate
+    ? String(initialDate).slice(0, 10)
     : dateInputValue(new Date()));
-  const [dueDate, setDueDate] = useState(sourceInvoice?.dueDate
-    ? String(sourceInvoice.dueDate).slice(0, 10)
+  const [dueDate, setDueDate] = useState(sourceDocument?.dueDate
+    ? String(sourceDocument.dueDate).slice(0, 10)
     : dateInputValue(new Date()));
-  const [stateOfSupply, setStateOfSupply] = useState(sourceInvoice?.stateOfSupply || "");
+  const [stateOfSupply, setStateOfSupply] = useState(sourceDocument?.stateOfSupply || "");
   const [rows, setRows] = useState(() => {
-    if (!sourceInvoice?.items?.length) return createRows();
+    if (!sourceDocument?.items?.length) return createRows();
     return [
-      ...sourceInvoice.items.map((item) => ({
+      ...sourceDocument.items.map((item) => ({
         ...createRows()[0],
         ...item,
         category: item.category || "ALL",
-        item: item.name || "",
+        item: item.name || item.item || "",
         hsn: item.hsn || "",
         customFields: item.customFields && typeof item.customFields === "object" ? item.customFields : {},
         qty: String(item.qty ?? ""),
         unit: item.unit || "NONE",
         price: String(item.price ?? ""),
-        tax: String(item.taxPct ?? 0),
+        tax: String(item.taxPct ?? item.tax ?? 0),
       })),
       createRows()[0],
     ];
@@ -233,16 +554,17 @@ export function DeliveryChallanForm() {
   const unitMenuRef = useRef(null);
   const [roundOff, setRoundOff] = useState(true);
   const [roundOffValue, setRoundOffValue] = useState("");
-  const [terms, setTerms] = useState(sourceInvoice?.terms || "");
+  const [terms, setTerms] = useState(sourceDocument?.terms || "");
   const [termsOpen, setTermsOpen] = useState(false);
-  const [description, setDescription] = useState(sourceInvoice?.description || "");
+  const [description, setDescription] = useState(sourceDocument?.description || "");
   const [shareOpen, setShareOpen] = useState(false);
   const [error, setError] = useState("");
   const stored = readChallans();
-  const challanNumber = stored.challans.reduce(
+  const nextChallanNumber = stored.challans.reduce(
     (largest, challan) => Math.max(largest, Number(challan.number) || 0),
     0,
   ) + 1;
+  const challanNumber = editingChallan?.number || nextChallanNumber;
   const rowAmounts = rows.map((row) => {
     const subtotal = (Number(row.qty) || 0) * (Number(row.price) || 0);
     return subtotal + subtotal * ((Number(row.tax) || 0) / 100);
@@ -448,7 +770,7 @@ export function DeliveryChallanForm() {
     }
 
     const challan = {
-      id: `delivery-challan-${challanNumber}`,
+      id: editingChallan?.id || `delivery-challan-${challanNumber}`,
       number: challanNumber,
       party: party.trim(),
       partyId,
@@ -459,10 +781,16 @@ export function DeliveryChallanForm() {
       terms: terms.trim(),
       total,
       items: items.map((row) => ({ ...row })),
+      status: editingChallan?.status || "Open",
     };
     try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify([challan, ...stored.challans]));
-      navigate("/delivery-challan");
+      const challans = editingChallan
+        ? stored.challans.map((entry) => entry.id === editingChallan.id ? challan : entry)
+        : [challan, ...stored.challans];
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(challans));
+      navigate("/delivery-challan", {
+        state: preferenceIsEnabled(PREVIEW_PREFERENCE_KEY) ? null : { previewChallan: challan },
+      });
     } catch {
       setError("The delivery challan could not be saved to this browser. Check available storage and try again.");
     }

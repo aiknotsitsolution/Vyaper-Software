@@ -353,18 +353,19 @@ function useBusinessProfile() {
   return business;
 }
 
-function InvoicePreviewModal({
+export function InvoicePreviewModal({
   invoice, business, theme, onThemeChange, onSaveClose, saved = true, documentType = "sale-invoice",
 }) {
   const [doNotShowAgain, setDoNotShowAgain] = useState(false);
   const [thermalPrint, setThermalPrint] = useState(false);
   const isEstimate = documentType === "estimate-quotation";
   const isProforma = documentType === "proforma-invoice";
+  const isDeliveryChallan = documentType === "delivery-challan";
   const isQuotation = isEstimate || isProforma;
-  const documentLabel = isEstimate ? "Estimate/Quotation" : isProforma ? "Proforma Invoice" : "Sale Invoice";
-  const previewHeading = isEstimate ? "Estimate/Quotation" : isProforma ? "Proforma Invoice" : "Tax Invoice";
-  const detailsHeading = isEstimate ? "Estimate Details" : isProforma ? "Proforma Details" : "Invoice Details";
-  const numberHeading = isEstimate ? "Estimate No." : isProforma ? "Proforma No." : "Invoice No.";
+  const documentLabel = isEstimate ? "Estimate/Quotation" : isProforma ? "Proforma Invoice" : isDeliveryChallan ? "Delivery Challan" : "Sale Invoice";
+  const previewHeading = isEstimate ? "Estimate/Quotation" : isProforma ? "Proforma Invoice" : isDeliveryChallan ? "Delivery Challan" : "Tax Invoice";
+  const detailsHeading = isEstimate ? "Estimate Details" : isProforma ? "Proforma Details" : isDeliveryChallan ? "Challan Details" : "Invoice Details";
+  const numberHeading = isEstimate ? "Estimate No." : isProforma ? "Proforma No." : isDeliveryChallan ? "Challan No." : "Invoice No.";
   const items = invoice.items || [];
   const calculatedSubtotal = items.reduce(
     (sum, item) => sum + (Number(item.qty) || 0) * (Number(item.price) || 0),
@@ -447,7 +448,7 @@ function InvoicePreviewModal({
               </div>
             </div>
             <div className="invoice-preview-parties">
-              <section><strong>Bill To:</strong><span>{invoice.partyName || invoice.customer || "Customer"}</span>{invoice.phone && <span>{invoice.phone}</span>}</section>
+              <section><strong>{isDeliveryChallan ? "Delivery Challan For:" : "Bill To:"}</strong><span>{invoice.partyName || invoice.customer || "Customer"}</span>{invoice.phone && <span>{invoice.phone}</span>}</section>
               <section>
                 <strong>{detailsHeading}:</strong>
                 <span>{numberHeading} {invoice.number}</span>
@@ -502,8 +503,8 @@ function InvoicePreviewModal({
                   {isEstimate ? "Estimate" : isProforma ? "Proforma" : "Invoice"} Amount in Words:
                   <span>{amountInWords(invoiceTotal)}</span>
                 </strong>
-                {!isQuotation && <div><span>Received</span><strong>{formatCurrency(received, true)}</strong></div>}
-                <div><span>Balance</span><strong>{formatCurrency(calculateBalance(invoiceTotal, received), true)}</strong></div>
+                {!isQuotation && !isDeliveryChallan && <div><span>Received</span><strong>{formatCurrency(received, true)}</strong></div>}
+                {!isDeliveryChallan && <div><span>Balance</span><strong>{formatCurrency(calculateBalance(invoiceTotal, received), true)}</strong></div>}
               </section>
             </div>
             {invoice.terms && <section className="invoice-preview-terms"><strong>{invoice.termsTitle || "Terms & Conditions"}:</strong><p>{invoice.terms}</p></section>}
@@ -1713,12 +1714,12 @@ function SaleEntryForm({
       || (state.businesses || [])[0]
       || null;
   });
-  const enabledCustomFields = Array.isArray((settingsBusiness?.settings?.item || business?.settings?.item)?.customFields)
-    ? (settingsBusiness?.settings?.item || business?.settings?.item).customFields
+  const itemSettings = settingsBusiness?.settings?.item || business?.settings?.item || {};
+  const enabledCustomFields = Array.isArray(itemSettings.customFields)
+    ? itemSettings.customFields
       .map((field, index) => ({ ...field, key: `customField_${index}`, originalIndex: index }))
       .filter((field) => field?.enabled && String(field?.name || "").trim())
     : [];
-  const itemSettings = settingsBusiness?.settings?.item || business?.settings?.item || {};
   const itemLabels = {
     mrp: "MRP",
     serial: "Serial No.",
