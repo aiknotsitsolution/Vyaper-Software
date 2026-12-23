@@ -10229,6 +10229,12 @@ button {
   border: 1px solid #dfe5ec;
   border-radius: 8px;
   box-shadow: 0 2px 8px rgb(38 56 77 / 5%);
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.sale-entry-table-scroll::-webkit-scrollbar {
+  display: none;
 }
 
 .delivery-challan-table-scroll {
@@ -10721,6 +10727,14 @@ button {
   box-shadow: 0 5px 16px rgb(34 49 69 / 18%);
   color: #45546a;
   text-transform: none;
+}
+
+.sale-table-settings-menu-portal {
+  position: fixed;
+  z-index: 1600;
+  top: auto;
+  right: auto;
+  width: min(190px, calc(100vw - 16px));
 }
 
 .delivery-challan-column-menu {

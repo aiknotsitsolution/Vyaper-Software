@@ -1882,6 +1882,9 @@ function SaleEntryForm({
     discount: false,
   });
   const [tableSettingsOpen, setTableSettingsOpen] = useState(false);
+  const [tableSettingsPosition, setTableSettingsPosition] = useState(null);
+  const tableSettingsButtonRef = useRef(null);
+  const tableSettingsMenuRef = useRef(null);
   const [itemSettingsOpen, setItemSettingsOpen] = useState(false);
   const [unitDropdownIndex, setUnitDropdownIndex] = useState(null);
   const [unitDropdownPosition, setUnitDropdownPosition] = useState(null);
@@ -1999,6 +2002,37 @@ function SaleEntryForm({
     };
   }, [isActive]);
 
+  useEffect(() => {
+    if (!isActive) {
+      setTableSettingsOpen(false);
+      setTableSettingsPosition(null);
+      return undefined;
+    }
+    if (!tableSettingsOpen) return undefined;
+    const closeOnOutsideClick = (event) => {
+      if (tableSettingsButtonRef.current?.contains(event.target) || tableSettingsMenuRef.current?.contains(event.target)) return;
+      setTableSettingsOpen(false);
+      setTableSettingsPosition(null);
+    };
+    const closeMenu = () => {
+      setTableSettingsOpen(false);
+      setTableSettingsPosition(null);
+    };
+    const closeOnEscape = (event) => {
+      if (event.key === "Escape") closeMenu();
+    };
+    document.addEventListener("pointerdown", closeOnOutsideClick);
+    document.addEventListener("keydown", closeOnEscape);
+    window.addEventListener("scroll", closeMenu, true);
+    window.addEventListener("resize", closeMenu);
+    return () => {
+      document.removeEventListener("pointerdown", closeOnOutsideClick);
+      document.removeEventListener("keydown", closeOnEscape);
+      window.removeEventListener("scroll", closeMenu, true);
+      window.removeEventListener("resize", closeMenu);
+    };
+  }, [isActive, tableSettingsOpen]);
+
   const sizeResults = rows.map((row) => calculateSizeExpression(row.size));
   const rowTaxTotals = rows.map((row) => {
     const subtotal = (Number(row.qty) || 0) * (Number(row.price) || 0);
@@ -2077,6 +2111,23 @@ function SaleEntryForm({
     });
     setUnitSearch("");
     setUnitDropdownIndex(index);
+  };
+
+  const toggleTableSettings = (event) => {
+    if (tableSettingsOpen) {
+      setTableSettingsOpen(false);
+      setTableSettingsPosition(null);
+      return;
+    }
+    const rect = event.currentTarget.getBoundingClientRect();
+    const menuWidth = 190;
+    const menuHeight = 235;
+    const left = Math.max(8, Math.min(rect.right - menuWidth, window.innerWidth - menuWidth - 8));
+    const top = rect.bottom + menuHeight < window.innerHeight - 8
+      ? rect.bottom + 6
+      : Math.max(8, rect.top - menuHeight);
+    setTableSettingsPosition({ top, left });
+    setTableSettingsOpen(true);
   };
 
   const updateRow = (index, key, value) => {
@@ -2487,33 +2538,15 @@ function SaleEntryForm({
   };
   const renderTableSettings = () => (
     <div className="sale-table-settings">
-      <button type="button" aria-label="More item settings" aria-expanded={tableSettingsOpen} onClick={() => setTableSettingsOpen((open) => !open)}>
+      <button
+        ref={tableSettingsButtonRef}
+        type="button"
+        aria-label="More item settings"
+        aria-expanded={tableSettingsOpen}
+        onClick={toggleTableSettings}
+      >
         <Settings size={17} />
       </button>
-      {tableSettingsOpen && (
-        <div className="sale-table-settings-menu" role="group" aria-label="Invoice item columns">
-          {invoiceColumnOptions.map(([key, label]) => (
-            <label key={key}>
-              <input
-                type="checkbox"
-                checked={columnSettings[key] || (key === "discount" && itemSettings.discount === true)}
-                onChange={(event) => setColumnSettings((current) => ({ ...current, [key]: event.target.checked }))}
-              />
-              {label}
-            </label>
-          ))}
-          <button
-            type="button"
-            className="sale-table-settings-more"
-            onClick={() => {
-              setTableSettingsOpen(false);
-              setItemSettingsOpen(true);
-            }}
-          >
-            <Settings size={16} /> More Settings
-          </button>
-        </div>
-      )}
       <button type="button" aria-label="Add item row" onClick={() => setRows((current) => [...current, createInvoiceRows()[0]])}>
         <Plus size={19} />
       </button>
@@ -3198,6 +3231,38 @@ function SaleEntryForm({
           }}
           onSubmit={saveNewUnit}
         />,
+        document.body,
+      )}
+      {tableSettingsOpen && tableSettingsPosition && createPortal(
+        <div
+          className="sale-table-settings-menu sale-table-settings-menu-portal"
+          role="group"
+          aria-label="Invoice item columns"
+          ref={tableSettingsMenuRef}
+          style={{ top: tableSettingsPosition.top, left: tableSettingsPosition.left }}
+        >
+          {invoiceColumnOptions.map(([key, label]) => (
+            <label key={key}>
+              <input
+                type="checkbox"
+                checked={columnSettings[key] || (key === "discount" && itemSettings.discount === true)}
+                onChange={(event) => setColumnSettings((current) => ({ ...current, [key]: event.target.checked }))}
+              />
+              {label}
+            </label>
+          ))}
+          <button
+            type="button"
+            className="sale-table-settings-more"
+            onClick={() => {
+              setTableSettingsOpen(false);
+              setTableSettingsPosition(null);
+              setItemSettingsOpen(true);
+            }}
+          >
+            <Settings size={16} /> More Settings
+          </button>
+        </div>,
         document.body,
       )}
       {unitDropdownIndex !== null && unitDropdownPosition && createPortal(
