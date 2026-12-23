@@ -9936,34 +9936,38 @@ button {
 }
 
 .sale-entry-details {
-  display: flex;
-  min-height: 228px;
-  flex: 0 0 228px;
+  display: grid;
+  min-height: 0;
+  flex: 0 0 auto;
+  grid-template-columns: minmax(0, 1fr) minmax(280px, 310px);
   align-items: flex-start;
-  justify-content: space-between;
+  align-content: start;
   gap: 24px;
   background: #f4f4f4;
-  padding: 40px 24px 24px;
+  padding: 24px;
 }
 
 .sale-entry-customer {
-  display: flex;
+  display: grid;
+  width: 100%;
   max-width: 650px;
-  flex-wrap: wrap;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 150px);
   align-items: flex-start;
-  gap: 12px 20px;
+  gap: 12px;
 }
 
 .sale-party-picker {
   position: relative;
   z-index: 4;
-  flex: 0 0 228px;
+  width: 100%;
+  min-width: 0;
 }
 
 .sale-customer-name,
 .sale-entry-customer > input {
   display: flex;
-  width: 228px;
+  width: 100%;
+  min-width: 0;
   height: 37px;
   align-items: center;
   justify-content: space-between;
@@ -10064,14 +10068,14 @@ button {
 }
 
 .sale-entry-customer > input {
-  width: 150px;
+  width: 100%;
   font-size: 12px;
 }
 
 .sale-entry-customer > .sale-billing-name {
-  width: 228px;
+  width: 100%;
   height: 37px;
-  flex: 0 0 228px;
+  min-width: 0;
   border: 1px solid #d1d4d8;
   border-radius: 4px;
   background: #fff;
@@ -10081,9 +10085,10 @@ button {
 }
 
 .sale-entry-customer > .sale-billing-address {
-  width: 228px;
+  width: 100%;
   height: 90px;
-  flex: 0 0 228px;
+  min-width: 0;
+  grid-column: 1 / -1;
   border: 1px solid #d1d4d8;
   border-radius: 4px;
   background: #fff;
@@ -10101,9 +10106,11 @@ button {
 
 .sale-entry-bill-fields {
   display: flex;
-  width: min(310px, 34%);
+  width: 100%;
+  max-width: 310px;
   flex-direction: column;
   gap: 8px;
+  justify-self: end;
 }
 
 .sale-entry-bill-fields label {
@@ -13441,7 +13448,39 @@ button {
   }
 }
 
+@media (max-width: 1100px) {
+  .sale-entry-details {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .sale-entry-bill-fields {
+    justify-self: start;
+  }
+
+  .sale-entry-summary {
+    grid-template-columns: minmax(0, 1fr) minmax(250px, 320px);
+    gap: 20px;
+    padding: 22px 24px;
+  }
+
+  .sale-summary-payment {
+    grid-template-columns: minmax(0, 1fr) minmax(300px, 415px);
+  }
+
+  .sale-entry-grand-total {
+    grid-column: 1 / -1;
+    justify-content: flex-start;
+  }
+}
+
 @media (max-width: 800px) {
+  .sale-entry-page {
+    height: auto;
+    min-height: 100vh;
+    overflow-y: visible;
+    scrollbar-gutter: auto;
+  }
+
   .invoice-preview-layout {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -13465,18 +13504,19 @@ button {
   }
 
   .sale-entry-details {
-    min-height: 210px;
-    flex-basis: 210px;
-    flex-wrap: wrap;
+    grid-template-columns: minmax(0, 1fr);
     padding: 24px 16px;
   }
 
   .sale-entry-customer {
-    flex-wrap: wrap;
+    max-width: 650px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .sale-entry-bill-fields {
-    width: min(100%, 350px);
+    width: 100%;
+    max-width: 650px;
+    justify-self: start;
   }
 
   .sale-entry-summary {
@@ -13653,13 +13693,34 @@ button {
   }
 
   .sale-entry-heading {
-    padding: 0 16px;
+    height: auto;
+    min-height: 43px;
+    flex-basis: auto;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    padding: 8px 12px;
+  }
+
+  .sale-entry-heading h1 {
+    font-size: 16px;
+  }
+
+  .sale-entry-page:not(.sale-entry-page-estimate) .sale-entry-tabs > .sale-entry-tab {
+    width: min(180px, calc(100vw - 160px));
+    min-width: 0;
+    padding: 0 8px;
+  }
+
+  .sale-entry-tools {
+    gap: 8px;
+    padding: 0 8px;
   }
 
   .sale-entry-customer {
     width: 100%;
     max-width: 100%;
-    gap: 8px;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
   }
 
   .sale-customer-name {
@@ -13667,18 +13728,23 @@ button {
   }
 
   .sale-party-picker {
-    flex: 0 1 60%;
+    width: 100%;
     min-width: 0;
   }
 
   .sale-entry-customer > input {
-    width: min(40%, 150px);
+    width: 100%;
   }
 
   .sale-entry-customer > .sale-billing-name,
   .sale-entry-customer > .sale-billing-address {
     width: 100%;
-    flex: 1 1 100%;
+    grid-column: 1;
+  }
+
+  .sale-entry-details {
+    gap: 16px;
+    padding: 16px 12px;
   }
 
   .sale-entry-summary {
@@ -13702,6 +13768,21 @@ button {
     flex-wrap: wrap;
     justify-content: flex-end;
     gap: 6px;
+  }
+
+  .sale-entry-footer {
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 10px 12px;
+  }
+
+  .sale-entry-footer > span {
+    display: none;
+  }
+
+  .sale-entry-footer-actions {
+    width: 100%;
+    justify-content: flex-end;
   }
 
   .sale-inline-payment-footer {
