@@ -2066,13 +2066,13 @@ function SaleEntryForm({
   const tableMinWidth = 980
     + visibleColumns.length * 70
     + itemSettingColumns.filter(([key]) => key !== "size").length * 75
-    + (itemSettings.size === true ? 170 : 0)
+    + 170
     + enabledCustomFields.length * 100;
   const columnsBeforeQuantity = 2
     + visibleColumns.length
     + itemSettingColumns.filter(([key]) => key !== "size").length
     + enabledCustomFields.length
-    + (itemSettings.size === true ? 2 : 0);
+    + 2;
   const visiblePartyOptions = parties.filter((party) =>
     party.name.toLowerCase().includes(customer.trim().toLowerCase()) ||
     (party.phone || "").includes(customer.trim()),
@@ -2813,15 +2813,13 @@ function SaleEntryForm({
                   {columnSettings.category && <th rowSpan="2">Category</th>}
                   {columnSettings.code && <th rowSpan="2">Item Code</th>}
                   <th className="sale-item-heading" rowSpan="2">Item</th>
+                  <th className="sale-size-heading" rowSpan="2">{itemLabels.size}</th>
+                  <th className="sale-size-result-heading" rowSpan="2">Calculated Size</th>
                   {columnSettings.hsn && <th rowSpan="2">HSN/SAC Code</th>}
                   {columnSettings.description && <th rowSpan="2">Description</th>}
                   {showDiscountColumn && <th rowSpan="2">Discount</th>}
                   {itemSettingColumns.filter(([key]) => key !== "size").map(([key, label]) => <th key={key} rowSpan="2">{label}</th>)}
                   {enabledCustomFields.map((field) => <th key={field.key} rowSpan="2">{field.name}</th>)}
-                  {itemSettings.size === true && <>
-                    <th className="sale-size-heading" rowSpan="2">{itemLabels.size}</th>
-                    <th className="sale-size-result-heading" rowSpan="2">Calculated Size</th>
-                  </>}
                   <th rowSpan="2">Qty</th>
                   <th rowSpan="2">Unit</th>
                   <th rowSpan="2">Price/Unit<small>Without Tax</small></th>
@@ -2842,15 +2840,13 @@ function SaleEntryForm({
                 {columnSettings.category && <th>Category</th>}
                 {columnSettings.code && <th>Item Code</th>}
                 <th className="sale-item-heading">Item</th>
+                <th className="sale-size-heading">{itemLabels.size}</th>
+                <th className="sale-size-result-heading">Calculated Size</th>
                 {columnSettings.hsn && <th>HSN/SAC Code</th>}
                 {columnSettings.description && <th>Description</th>}
                 {showDiscountColumn && <th>Discount</th>}
                 {itemSettingColumns.filter(([key]) => key !== "size").map(([key, label]) => <th key={key}>{label}</th>)}
                 {enabledCustomFields.map((field) => <th key={field.key}>{field.name}</th>)}
-                {itemSettings.size === true && <>
-                  <th className="sale-size-heading">{itemLabels.size}</th>
-                  <th className="sale-size-result-heading">Calculated Size</th>
-                </>}
                 <th>Qty</th>
                 <th>Unit</th>
                 <th>Price/Unit<small>Without Tax</small></th>
@@ -2883,6 +2879,18 @@ function SaleEntryForm({
                     {availableItems.map((item) => <option key={item.id} value={item.name} />)}
                   </datalist>
                 </td>
+                <td className="sale-size-cell">
+                  <input
+                    type="text"
+                    value={row.size}
+                    onChange={(event) => updateRow(index, "size", event.target.value)}
+                    placeholder="e.g. 16*16"
+                    aria-label={`${itemLabels.size} for row ${index + 1}`}
+                  />
+                </td>
+                <td className="sale-size-result-cell">
+                  <output>{sizeResults[index] || "—"}</output>
+                </td>
                 {columnSettings.hsn && <td><input value={row.hsn} onChange={(event) => updateRow(index, "hsn", event.target.value)} aria-label={`HSN code for row ${index + 1}`} /></td>}
                 {columnSettings.description && <td>
                   <input value={row.description} onChange={(event) => updateRow(index, "description", event.target.value)} aria-label={`Description for row ${index + 1}`} />
@@ -2910,20 +2918,6 @@ function SaleEntryForm({
                     />
                   </td>
                 ))}
-                {itemSettings.size === true && <>
-                  <td className="sale-size-cell">
-                    <input
-                      type="text"
-                      value={row.size}
-                      onChange={(event) => updateRow(index, "size", event.target.value)}
-                      placeholder="e.g. 16*16"
-                      aria-label={`${itemLabels.size} for row ${index + 1}`}
-                    />
-                  </td>
-                  <td className="sale-size-result-cell">
-                    <output>{sizeResults[index] || "—"}</output>
-                  </td>
-                </>}
                 <td><input type="number" min="0" value={row.qty} onChange={(event) => updateRow(index, "qty", event.target.value)} aria-label={`Quantity for row ${index + 1}`} /></td>
                 <td>
                   <div
