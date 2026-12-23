@@ -27,6 +27,22 @@ const itemSchema = z.object({
   stock: signedNumber, openingQuantity: signedNumber, categoryId: optId, stockDate: optDate,
 });
 
+const unitConversionSchema = z.union([
+  z.object({
+    baseUnitId: reqText("Base unit id", 64),
+    baseUnitName: reqText("Base unit", 60),
+    baseUnitShortName: text(20),
+    rate: z.coerce.number().finite().min(0),
+    secondaryUnitId: reqText("Secondary unit id", 64),
+    secondaryUnitName: reqText("Secondary unit", 60),
+    secondaryUnitShortName: text(20),
+  }),
+  z.object({
+    unitName: reqText("Unit name", 60),
+    factor: z.coerce.number().finite().min(0),
+  }),
+]);
+
 export const itemCrudConfig = {
   Model: Item,
   createSchema: itemSchema,
@@ -74,7 +90,11 @@ export const createUnit = asyncHandler(async (req, res) => {
 });
 
 export const updateUnit = asyncHandler(async (req, res) => {
-  const data = z.object({ name: reqText("Unit name", 60).optional(), shortName: text(20) }).parse(req.body);
+  const data = z.object({
+    name: reqText("Unit name", 60).optional(),
+    shortName: text(20),
+    conversions: z.array(unitConversionSchema).max(1000).optional(),
+  }).parse(req.body);
   const unit = await Unit.findOneAndUpdate({ _id: req.params.id, workspaceId: req.workspaceId }, data, { new: true, runValidators: true });
   if (!unit) throw notFound();
   res.json(unit.toJSON());

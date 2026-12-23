@@ -467,8 +467,9 @@ function ItemsPage() {
   const [unitEditorError, setUnitEditorError] = useState("");
   const [unitSaving, setUnitSaving] = useState(false);
   const [conversionModalOpen, setConversionModalOpen] = useState(false);
-  const [conversionTarget, setConversionTarget] = useState("");
-  const [conversionFactor, setConversionFactor] = useState("1");
+  const [conversionBaseUnitId, setConversionBaseUnitId] = useState("");
+  const [conversionSecondaryUnitId, setConversionSecondaryUnitId] = useState("");
+  const [conversionRate, setConversionRate] = useState("0");
   const [conversionError, setConversionError] = useState("");
   const [conversionSaving, setConversionSaving] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
@@ -731,29 +732,46 @@ function ItemsPage() {
     }
   };
 
-  const saveConversion = async (event) => {
+  const saveConversion = async (event, keepOpen = false) => {
     event.preventDefault();
     if (!selectedUnit) return;
-    const factor = Number(conversionFactor);
-    if (!conversionTarget || !Number.isFinite(factor) || factor <= 0) {
-      setConversionError("Choose another unit and enter a conversion greater than zero.");
+    const baseUnit = units.find((unit) => unit.id === conversionBaseUnitId);
+    const secondaryUnit = units.find((unit) => unit.id === conversionSecondaryUnitId);
+    const rate = Number(conversionRate);
+    if (!baseUnit || !secondaryUnit || baseUnit.id === secondaryUnit.id || !Number.isFinite(rate) || rate <= 0) {
+      setConversionError("Choose two different units and enter a conversion rate greater than zero.");
       return;
     }
-    if (selectedUnit.conversions?.some((conversion) => conversion.unitName === conversionTarget)) {
-      setConversionError("A conversion to this unit already exists.");
+    if (selectedUnit.conversions?.some((conversion) =>
+      conversion.baseUnitId === baseUnit.id && conversion.secondaryUnitId === secondaryUnit.id,
+    )) {
+      setConversionError("This unit conversion already exists.");
       return;
     }
 
     setConversionSaving(true);
     setConversionError("");
     try {
+      const conversion = {
+        baseUnitId: baseUnit.id,
+        baseUnitName: baseUnit.name,
+        baseUnitShortName: baseUnit.shortName || "",
+        rate,
+        secondaryUnitId: secondaryUnit.id,
+        secondaryUnitName: secondaryUnit.name,
+        secondaryUnitShortName: secondaryUnit.shortName || "",
+      };
       const updatedUnit = await updateUnit(selectedUnit.id, {
-        conversions: [...(selectedUnit.conversions || []), { unitName: conversionTarget, factor }],
+        conversions: [...(selectedUnit.conversions || []), conversion],
       });
       setUnits((current) => current.map((unit) => unit.id === updatedUnit.id ? updatedUnit : unit));
-      setConversionModalOpen(false);
-      setConversionTarget("");
-      setConversionFactor("1");
+      if (keepOpen) {
+        setConversionBaseUnitId(selectedUnit.id);
+        setConversionSecondaryUnitId("");
+        setConversionRate("0");
+      } else {
+        setConversionModalOpen(false);
+      }
     } catch (error) {
       setConversionError(error.message || "The conversion could not be saved.");
     } finally {
@@ -994,8 +1012,9 @@ function ItemsPage() {
                 className="item-category-move-button"
                 disabled={!selectedUnit || units.length < 2}
                 onClick={() => {
-                  setConversionTarget("");
-                  setConversionFactor("1");
+                  setConversionBaseUnitId(selectedUnit?.id || "");
+                  setConversionSecondaryUnitId("");
+                  setConversionRate("0");
                   setConversionError("");
                   setConversionModalOpen(true);
                 }}
@@ -1016,13 +1035,35 @@ function ItemsPage() {
                   <thead><tr><th /><th>CONVERSION</th></tr></thead>
                   <tbody>
                     {(selectedUnit?.conversions || [])
-                      .filter((conversion) => `${conversion.unitName} ${conversion.factor}`.toLowerCase().includes(transactionQuery.toLowerCase()))
-                      .map((conversion, index) => (
-                        <tr key={`${conversion.unitName}-${index}`}>
-                          <td>{index + 1}</td>
-                          <td>1 {conversion.unitName} = {conversion.factor} {selectedUnit.name}</td>
-                        </tr>
-                      ))}
+                      .filter((conversion) => {
+                        const baseName = units.find((unit) => unit.id === conversion.baseUnitId)?.name
+                          || conversion.baseUnitName
+                          || selectedUnit.name;
+                        const secondaryName = units.find((unit) => unit.id === conversion.secondaryUnitId)?.name
+                          || conversion.secondaryUnitName
+                          || conversion.unitName
+                          || "";
+                        const rate = conversion.rate ?? conversion.factor ?? "";
+                        return `${baseName} ${secondaryName} ${rate}`.toLowerCase().includes(transactionQuery.toLowerCase());
+                      })
+                      .map((conversion, index) => {
+                        const baseUnit = units.find((unit) => unit.id === conversion.baseUnitId);
+                        const secondaryUnit = units.find((unit) => unit.id === conversion.secondaryUnitId);
+                        const baseName = baseUnit?.name || conversion.baseUnitName || selectedUnit.name;
+                        const baseShortName = baseUnit?.shortName || conversion.baseUnitShortName;
+                        const secondaryName = secondaryUnit?.name || conversion.secondaryUnitName || conversion.unitName;
+                        const secondaryShortName = secondaryUnit?.shortName || conversion.secondaryUnitShortName;
+                        return (
+                          <tr key={`${conversion.baseUnitId || conversion.unitName}-${conversion.secondaryUnitId || index}`}>
+                            <td>{index + 1}</td>
+                            <td>
+                              1 {baseName}{baseShortName ? ` (${baseShortName})` : ""}
+                              {" = "}{conversion.rate ?? conversion.factor}
+                              {" "}{secondaryName}{secondaryShortName ? ` (${secondaryShortName})` : ""}
+                            </td>
+                          </tr>
+                        );
+                      })}
                   </tbody>
                 </table>
                 {(!selectedUnit || selectedUnit.conversions?.length === 0) && (
@@ -1291,13 +1332,15 @@ function ItemsPage() {
       )}
       {conversionModalOpen && selectedUnit && (
         <UnitConversionModal
-          units={units.filter((unit) => unit.id !== selectedUnit.id)}
-          target={conversionTarget}
-          factor={conversionFactor}
+          units={units}
+          baseUnitId={conversionBaseUnitId}
+          secondaryUnitId={conversionSecondaryUnitId}
+          rate={conversionRate}
           error={conversionError}
           saving={conversionSaving}
-          onTargetChange={setConversionTarget}
-          onFactorChange={setConversionFactor}
+          onBaseUnitChange={setConversionBaseUnitId}
+          onSecondaryUnitChange={setConversionSecondaryUnitId}
+          onRateChange={setConversionRate}
           onClose={() => {
             if (!conversionSaving) setConversionModalOpen(false);
           }}
@@ -1405,30 +1448,58 @@ function UnitEditorOverlay({
 }
 
 function UnitConversionModal({
-  units, target, factor, error, saving, onTargetChange, onFactorChange, onClose, onSubmit,
+  units, baseUnitId, secondaryUnitId, rate, error, saving,
+  onBaseUnitChange, onSecondaryUnitChange, onRateChange, onClose, onSubmit,
 }) {
   return (
     <div className="item-category-modal-backdrop" role="presentation" onMouseDown={(event) => {
       if (event.target === event.currentTarget && !saving) onClose();
     }}>
-      <form className="item-category-dialog" onSubmit={onSubmit} role="dialog" aria-modal="true" aria-labelledby="unit-conversion-title">
+      <form
+        className="unit-conversion-dialog"
+        onSubmit={(event) => onSubmit(event, event.nativeEvent.submitter?.value === "save-new")}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="unit-conversion-title"
+      >
         <header>
           <h2 id="unit-conversion-title">Add Conversion</h2>
           <button type="button" aria-label="Close dialog" disabled={saving} onClick={onClose}><X size={20} /></button>
         </header>
-        <label>
-          <span>Equivalent unit</span>
-          <select required value={target} onChange={(event) => onTargetChange(event.target.value)}>
-            <option value="">Select unit</option>
-            {units.map((unit) => <option key={unit.id} value={unit.name}>{unit.name}</option>)}
-          </select>
-        </label>
-        <label>
-          <span>How many selected units equal one equivalent unit?</span>
-          <input required type="number" min="0.000001" step="any" value={factor} onChange={(event) => onFactorChange(event.target.value)} />
-        </label>
+        <div className="unit-conversion-fields">
+          <label>
+            <span>BASE UNIT</span>
+            <select required value={baseUnitId} onChange={(event) => onBaseUnitChange(event.target.value)}>
+              <option value="">Select unit</option>
+              {units.map((unit) => (
+                <option key={unit.id} value={unit.id}>
+                  1{unit.name}{unit.shortName ? ` (${unit.shortName})` : ""}
+                </option>
+              ))}
+            </select>
+          </label>
+          <span className="unit-conversion-equals" aria-hidden="true">=</span>
+          <label className="unit-conversion-rate">
+            <span>RATE</span>
+            <input required type="number" min="0.000001" step="any" value={rate} onChange={(event) => onRateChange(event.target.value)} />
+          </label>
+          <label>
+            <span>SECONDARY UNIT</span>
+            <select required value={secondaryUnitId} onChange={(event) => onSecondaryUnitChange(event.target.value)}>
+              <option value="">None</option>
+              {units.map((unit) => (
+                <option key={unit.id} value={unit.id}>
+                  {unit.name}{unit.shortName ? ` (${unit.shortName})` : ""}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
         {error && <p role="alert">{error}</p>}
-        <button className="item-category-dialog-create" type="submit" disabled={saving}>{saving ? "Saving..." : "Save Conversion"}</button>
+        <footer>
+          <button type="submit" value="save" disabled={saving}>{saving ? "SAVING..." : "SAVE"}</button>
+          <button type="submit" value="save-new" disabled={saving}>{saving ? "SAVING..." : "SAVE & NEW"}</button>
+        </footer>
       </form>
     </div>
   );
