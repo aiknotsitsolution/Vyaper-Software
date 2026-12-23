@@ -1,9 +1,13 @@
-import { useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { useSelector } from "react-redux";
 import { useLocation, useNavigate } from "react-router-dom";
 import SystemCalculatorButton from "@/shared/components/SystemCalculatorButton";
+import { PartyModal } from "@/features/parties/PartiesPage";
+import { createParty, listParties } from "@/features/parties/partiesApi";
 import { getActiveBusinessId } from "@/features/businesses/businessStorage";
 import SettingsPage from "@/features/settings/SettingsPage";
+import { createUnit, listUnits } from "@/features/items/itemsApi";
 import { shareViaEmail, shareViaWhatsApp } from "@/shared/utils/sharing";
 import {
   BadgeCheck,
@@ -13,12 +17,49 @@ import {
   FileText,
   Image,
   Plus,
+  Search,
   Settings,
   Truck,
   X,
 } from "lucide-react";
 
 const STORAGE_KEY = "vyapar-delivery-challans";
+
+const defaultUnits = [
+  { name: "BAGS", shortName: "Bag" },
+  { name: "BOTTLES", shortName: "Btl" },
+  { name: "BOX", shortName: "Box" },
+  { name: "BUNDLES", shortName: "Bdl" },
+  { name: "CANS", shortName: "Can" },
+  { name: "CARTONS", shortName: "Ctn" },
+  { name: "CUBIC METER", shortName: "Mtq" },
+  { name: "DAY", shortName: "Day" },
+  { name: "DOZENS", shortName: "Dzn" },
+  { name: "GRAMMES", shortName: "Gm" },
+  { name: "HOUR", shortName: "Hur" },
+  { name: "KILOGRAMS", shortName: "Kg" },
+  { name: "KILOMETER", shortName: "Kmt" },
+  { name: "LITRE", shortName: "Ltr" },
+  { name: "METERS", shortName: "Mtr" },
+  { name: "MILILITRE", shortName: "Ml" },
+  { name: "NUMBERS", shortName: "Nos" },
+  { name: "PACKS", shortName: "Pac" },
+  { name: "PAIRS", shortName: "Prs" },
+  { name: "PIECES", shortName: "Pcs" },
+  { name: "QUINTAL", shortName: "Qtl" },
+  { name: "ROLLS", shortName: "Rol" },
+  { name: "SERVICE", shortName: "Ser" },
+  { name: "SET", shortName: "Set" },
+  { name: "SQUARE FEET", shortName: "Sqf" },
+  { name: "SQUARE METERS", shortName: "Sqm" },
+  { name: "TABLETS", shortName: "Tbs" },
+  { name: "TON / METRIC TON", shortName: "Ton" },
+  { name: "UNIT", shortName: "Unit" },
+];
+
+function unitValue(unit) {
+  return unit.shortName || unit.name;
+}
 
 function readChallans() {
   try {
@@ -139,6 +180,13 @@ export function DeliveryChallanForm() {
     : [];
   const sourceInvoice = state?.sourceInvoice;
   const [party, setParty] = useState(sourceInvoice?.partyName || "");
+  const [partyId, setPartyId] = useState(sourceInvoice?.partyId || "");
+  const [partyState, setPartyState] = useState({ parties: [], storageError: "" });
+  const { parties, storageError: partyStorageError } = partyState;
+  const [partyMenuOpen, setPartyMenuOpen] = useState(false);
+  const [isAddPartyOpen, setIsAddPartyOpen] = useState(false);
+  const [partyModalError, setPartyModalError] = useState("");
+  const partyPickerRef = useRef(null);
   const [invoiceDate, setInvoiceDate] = useState(sourceInvoice?.date
     ? String(sourceInvoice.date).slice(0, 10)
     : dateInputValue(new Date()));
@@ -173,6 +221,16 @@ export function DeliveryChallanForm() {
   });
   const [tableSettingsOpen, setTableSettingsOpen] = useState(false);
   const [itemSettingsOpen, setItemSettingsOpen] = useState(false);
+  const [units, setUnits] = useState([]);
+  const [unitDropdownIndex, setUnitDropdownIndex] = useState(null);
+  const [unitDropdownPosition, setUnitDropdownPosition] = useState(null);
+  const [unitSearch, setUnitSearch] = useState("");
+  const [unitLoadError, setUnitLoadError] = useState("");
+  const [unitModal, setUnitModal] = useState(null);
+  const [unitModalError, setUnitModalError] = useState("");
+  const [unitSaving, setUnitSaving] = useState(false);
+  const unitPickerRefs = useRef(new Map());
+  const unitMenuRef = useRef(null);
   const [roundOff, setRoundOff] = useState(true);
   const [roundOffValue, setRoundOffValue] = useState("");
   const [terms, setTerms] = useState(sourceInvoice?.terms || "");
@@ -203,8 +261,170 @@ export function DeliveryChallanForm() {
     ["description", itemLabels.description],
     ["discount", "Discount"],
   ];
+  const unitChoices = useMemo(() => {
+    const choicesByValue = new Map();
+    [...defaultUnits, ...units].forEach((unit) => {
+      const value = unitValue(unit);
+      if (value && !choicesByValue.has(value.toUpperCase())) choicesByValue.set(value.toUpperCase(), unit);
+    });
+    return [...choicesByValue.values()];
+  }, [units]);
+  const visibleUnitChoices = unitChoices.filter((unit) =>
+    `${unit.name} ${unit.shortName || ""}`.toLowerCase().includes(unitSearch.trim().toLowerCase()),
+  );
   const shareTitle = `Delivery Challan #${challanNumber}`;
   const shareMessage = `${shareTitle}\nParty: ${party.trim() || "Not selected"}\nTotal: ${formatAmount(total)}`;
+  const selectedParty = parties.find((entry) => entry.id === partyId)
+    || parties.find((entry) => entry.name === party)
+    || null;
+  const selectedPartyAddress = selectedParty
+    ? [
+      selectedParty.billingAddressLine1,
+      selectedParty.billingAddressLine2,
+      selectedParty.billingAddressCity,
+      selectedParty.billingAddressState,
+      selectedParty.billingAddressPincode,
+    ].filter(Boolean).join(", ") || (selectedParty.billingAddress === "India" ? "" : selectedParty.billingAddress || "")
+    : "";
+  const visiblePartyOptions = parties.filter((entry) =>
+    entry.name.toLowerCase().includes(party.trim().toLowerCase())
+    || (entry.phone || "").includes(party.trim()),
+  );
+
+  useEffect(() => {
+    const controller = new AbortController();
+    listParties({}, controller.signal)
+      .then((result) => {
+        setPartyState({
+          parties: result.data.map((entry) => ({
+            ...entry,
+            amount: Number(entry.balance || 0).toFixed(2),
+          })),
+          storageError: "",
+        });
+      })
+      .catch((loadError) => {
+        if (loadError.name !== "AbortError") {
+          setPartyState((previous) => ({ ...previous, storageError: loadError.message }));
+        }
+      });
+    return () => controller.abort();
+  }, []);
+
+  useEffect(() => {
+    const closePartyMenu = (event) => {
+      if (!partyPickerRef.current?.contains(event.target)) setPartyMenuOpen(false);
+    };
+    document.addEventListener("mousedown", closePartyMenu);
+    return () => document.removeEventListener("mousedown", closePartyMenu);
+  }, []);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    listUnits(controller.signal)
+      .then((result) => {
+        setUnits(result.data);
+        setUnitLoadError("");
+      })
+      .catch((loadError) => {
+        if (loadError.name !== "AbortError") setUnitLoadError(loadError.message);
+      });
+    return () => controller.abort();
+  }, []);
+
+  useEffect(() => {
+    const closeUnitMenu = (event) => {
+      const insidePicker = [...unitPickerRefs.current.values()].some((element) => element.contains(event.target));
+      if (!insidePicker && !unitMenuRef.current?.contains(event.target)) setUnitDropdownIndex(null);
+    };
+    const dismissUnitMenu = (event) => {
+      const menu = unitMenuRef.current;
+      if (menu && (menu.contains(event.target) || event.composedPath().includes(menu))) return;
+      setUnitDropdownIndex(null);
+    };
+    document.addEventListener("mousedown", closeUnitMenu);
+    window.addEventListener("scroll", dismissUnitMenu, true);
+    window.addEventListener("resize", dismissUnitMenu);
+    return () => {
+      document.removeEventListener("mousedown", closeUnitMenu);
+      window.removeEventListener("scroll", dismissUnitMenu, true);
+      window.removeEventListener("resize", dismissUnitMenu);
+    };
+  }, []);
+
+  const toggleUnitDropdown = (index, event) => {
+    if (unitDropdownIndex === index) {
+      setUnitDropdownIndex(null);
+      return;
+    }
+    const rect = event.currentTarget.getBoundingClientRect();
+    const viewportPadding = 8;
+    const width = Math.min(Math.max(220, rect.width), window.innerWidth - viewportPadding * 2);
+    const left = Math.max(viewportPadding, Math.min(rect.left, window.innerWidth - width - viewportPadding));
+    const spaceBelow = window.innerHeight - rect.bottom - viewportPadding;
+    const spaceAbove = rect.top - viewportPadding;
+    const placement = spaceBelow >= 260 || spaceBelow >= spaceAbove ? "below" : "above";
+    const maxHeight = Math.max(0, Math.min(300, placement === "below" ? spaceBelow : spaceAbove));
+    setUnitDropdownPosition({
+      top: placement === "below" ? rect.bottom + 4 : rect.top - 4,
+      left,
+      width,
+      maxHeight,
+      placement,
+    });
+    setUnitSearch("");
+    setUnitDropdownIndex(index);
+  };
+
+  const saveNewUnit = async (event) => {
+    event.preventDefault();
+    const name = unitModal?.name.trim();
+    const shortName = unitModal?.shortName.trim();
+    if (!name) {
+      setUnitModalError("Enter a unit name.");
+      return;
+    }
+
+    setUnitSaving(true);
+    setUnitModalError("");
+    try {
+      const savedUnit = await createUnit({ name, shortName });
+      setUnits((current) => [...current, savedUnit]);
+      setRows((current) => current.map((row, index) => (
+        index === unitModal.rowIndex ? { ...row, unit: unitValue(savedUnit) } : row
+      )));
+      setUnitModal(null);
+      setUnitSearch("");
+    } catch (saveError) {
+      setUnitModalError(saveError.message || "The unit could not be saved.");
+    } finally {
+      setUnitSaving(false);
+    }
+  };
+
+  const saveNewParty = async (newParty, keepOpen) => {
+    try {
+      const payload = {
+        ...newParty,
+        additionalFields: newParty.additionalFields
+          .filter((field) => field.enabled && field.name.trim())
+          .map(({ name }) => ({ name: name.trim(), value: "" })),
+      };
+      const savedParty = await createParty(payload);
+      setPartyState((previous) => ({
+        parties: [...previous.parties, { ...savedParty, amount: Number(savedParty.balance || 0).toFixed(2) }],
+        storageError: "",
+      }));
+      setParty(savedParty.name);
+      setPartyId(savedParty.id);
+      setPartyModalError("");
+      if (!keepOpen) setIsAddPartyOpen(false);
+      return true;
+    } catch (saveError) {
+      setPartyModalError(saveError.message || "The party could not be saved.");
+      return false;
+    }
+  };
 
   const updateRow = (rowIndex, field, value) => {
     setRows((current) => current.map((row, index) =>
@@ -231,6 +451,7 @@ export function DeliveryChallanForm() {
       id: `delivery-challan-${challanNumber}`,
       number: challanNumber,
       party: party.trim(),
+      partyId,
       invoiceDate,
       dueDate,
       stateOfSupply,
@@ -267,11 +488,71 @@ export function DeliveryChallanForm() {
 
       <div className="sale-entry-details delivery-challan-details">
         <div className="sale-entry-customer">
-          <label className="sale-customer-name">
-            <span className="visually-hidden">Search by name or phone</span>
-            <input value={party} onChange={(event) => setParty(event.target.value)} placeholder="Search by Name/Phone *" aria-label="Customer name or phone" />
-            <ChevronDown size={17} />
-          </label>
+          <div className="delivery-challan-party">
+            <div className="sale-party-picker" ref={partyPickerRef}>
+              <label className="sale-customer-name">
+                <span className="visually-hidden">Party</span>
+                <input
+                  value={party}
+                  onFocus={() => setPartyMenuOpen(true)}
+                  onChange={(event) => {
+                    setParty(event.target.value);
+                    setPartyId("");
+                    setPartyMenuOpen(true);
+                  }}
+                  placeholder="Party *"
+                  aria-label="Party"
+                  aria-expanded={partyMenuOpen}
+                />
+                <ChevronDown size={17} />
+              </label>
+              {partyMenuOpen && (
+                <div className="sale-party-dropdown">
+                  <div className="sale-party-dropdown-heading">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPartyModalError("");
+                        setIsAddPartyOpen(true);
+                        setPartyMenuOpen(false);
+                      }}
+                    >
+                      <Plus size={15} /> Add Party
+                    </button>
+                    <span>Party Balance</span>
+                  </div>
+                  {partyStorageError && <p className="sale-party-storage-error" role="alert">{partyStorageError}</p>}
+                  {visiblePartyOptions.map((entry) => (
+                    <button
+                      className="sale-party-option"
+                      key={entry.id}
+                      type="button"
+                      role="option"
+                      aria-selected={partyId === entry.id || party === entry.name}
+                      onClick={() => {
+                        setParty(entry.name);
+                        setPartyId(entry.id);
+                        setPartyMenuOpen(false);
+                      }}
+                    >
+                      <span>{entry.name}</span>
+                      <span>{entry.amount || "0.00"}</span>
+                    </button>
+                  ))}
+                  {visiblePartyOptions.length === 0 && <p className="sale-party-empty">No parties found.</p>}
+                </div>
+              )}
+            </div>
+            {selectedParty && (
+              <>
+                <span className="delivery-challan-party-balance">BAL: {selectedParty.amount || "0.00"}</span>
+                <div className="delivery-challan-billing-address">
+                  <strong>Billing Address</strong>
+                  {selectedPartyAddress && <span>{selectedPartyAddress}</span>}
+                </div>
+              </>
+            )}
+          </div>
         </div>
         <div className="sale-entry-bill-fields">
           <label>
@@ -299,7 +580,7 @@ export function DeliveryChallanForm() {
         </div>
       </div>
 
-      <div className="sale-entry-table-scroll">
+      <div className="sale-entry-table-scroll delivery-challan-table-scroll">
         <table className="sale-entry-table">
           <thead>
             <tr>
@@ -395,9 +676,23 @@ export function DeliveryChallanForm() {
                 ))}
                 <td><input type="number" min="0" value={row.qty} onChange={(event) => updateRow(index, "qty", event.target.value)} aria-label={`Quantity for row ${index + 1}`} /></td>
                 <td>
-                  <select value={row.unit} onChange={(event) => updateRow(index, "unit", event.target.value)} aria-label={`Unit for row ${index + 1}`}>
-                    <option>NONE</option><option>PCS</option><option>KG</option><option>LTR</option>
-                  </select>
+                  <div
+                    className="sale-unit-picker"
+                    ref={(element) => {
+                      if (element) unitPickerRefs.current.set(index, element);
+                      else unitPickerRefs.current.delete(index);
+                    }}
+                  >
+                    <button
+                      type="button"
+                      className="sale-unit-trigger"
+                      aria-label={`Unit for row ${index + 1}`}
+                      aria-expanded={unitDropdownIndex === index}
+                      onClick={(event) => toggleUnitDropdown(index, event)}
+                    >
+                      <span>{row.unit || "NONE"}</span><ChevronDown size={14} />
+                    </button>
+                  </div>
                 </td>
                 <td><input type="number" min="0" value={row.price} onChange={(event) => updateRow(index, "price", event.target.value)} aria-label={`Price per unit for row ${index + 1}`} /></td>
                 <td>
@@ -474,6 +769,120 @@ export function DeliveryChallanForm() {
           <button type="button" className="sale-save-button" onClick={saveChallan}>Save</button>
         </div>
       </footer>
+      {isAddPartyOpen && (
+        <PartyModal
+          onClose={() => setIsAddPartyOpen(false)}
+          onSave={saveNewParty}
+          error={partyModalError}
+        />
+      )}
+      {unitModal && createPortal(
+        <div
+          className="sale-unit-modal-backdrop"
+          role="presentation"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget && !unitSaving) setUnitModal(null);
+          }}
+        >
+          <form className="sale-unit-modal" onSubmit={saveNewUnit} role="dialog" aria-modal="true" aria-labelledby="delivery-unit-modal-title">
+            <header>
+              <h2 id="delivery-unit-modal-title">Add New Unit</h2>
+              <button type="button" aria-label="Close dialog" disabled={unitSaving} onClick={() => setUnitModal(null)}><X size={20} /></button>
+            </header>
+            <label className="sale-unit-modal-name">
+              <span>Unit Name</span>
+              <input
+                autoFocus
+                required
+                maxLength={80}
+                value={unitModal.name}
+                onChange={(event) => setUnitModal((current) => ({ ...current, name: event.target.value }))}
+                placeholder="e.g., BUNDLES"
+              />
+            </label>
+            <input
+              maxLength={20}
+              value={unitModal.shortName}
+              onChange={(event) => setUnitModal((current) => ({ ...current, shortName: event.target.value }))}
+              placeholder="Shortname"
+              aria-label="Shortname"
+            />
+            {unitModalError && <p role="alert">{unitModalError}</p>}
+            <footer>
+              <button type="button" disabled={unitSaving} onClick={() => setUnitModal(null)}>Cancel</button>
+              <button type="submit" disabled={unitSaving}>{unitSaving ? "Saving..." : "Save"}</button>
+            </footer>
+          </form>
+        </div>,
+        document.body,
+      )}
+      {unitDropdownIndex !== null && unitDropdownPosition && createPortal(
+        <div
+          className={`sale-unit-menu ${unitDropdownPosition.placement}`}
+          ref={unitMenuRef}
+          style={{
+            top: unitDropdownPosition.top,
+            left: unitDropdownPosition.left,
+            width: unitDropdownPosition.width,
+            maxHeight: unitDropdownPosition.maxHeight,
+          }}
+        >
+          <label className="sale-unit-search">
+            <Search size={15} />
+            <input
+              autoFocus
+              value={unitSearch}
+              onChange={(event) => setUnitSearch(event.target.value)}
+              placeholder="Search"
+              aria-label="Search units"
+            />
+          </label>
+          <button
+            type="button"
+            className="sale-unit-add"
+            onClick={() => {
+              setUnitModal({ rowIndex: unitDropdownIndex, name: "", shortName: "" });
+              setUnitModalError("");
+              setUnitDropdownIndex(null);
+            }}
+          >
+            <Plus size={15} /> Add New Unit
+          </button>
+          <div className="sale-unit-options" role="listbox" aria-label="Units">
+            <button
+              type="button"
+              role="option"
+              aria-selected={rows[unitDropdownIndex]?.unit === "NONE"}
+              onClick={() => {
+                updateRow(unitDropdownIndex, "unit", "NONE");
+                setUnitDropdownIndex(null);
+              }}
+            >
+              NONE
+            </button>
+            {visibleUnitChoices.map((unit) => {
+              const value = unitValue(unit);
+              return (
+                <button
+                  type="button"
+                  role="option"
+                  aria-selected={rows[unitDropdownIndex]?.unit === value}
+                  key={`${value}-${unit.name}`}
+                  onClick={() => {
+                    updateRow(unitDropdownIndex, "unit", value);
+                    setUnitDropdownIndex(null);
+                  }}
+                >
+                  {unit.name}{unit.shortName ? ` (${unit.shortName})` : ""}
+                </button>
+              );
+            })}
+            {visibleUnitChoices.length === 0 && <p>No units found.</p>}
+          </div>
+          {unitLoadError && <p className="sale-unit-error" role="alert">{unitLoadError}</p>}
+        </div>,
+        document.body,
+      )}
       {itemSettingsOpen && (
         <div className="sale-item-settings-overlay">
           <SettingsPage initialCategory="Item" onClose={() => setItemSettingsOpen(false)} />

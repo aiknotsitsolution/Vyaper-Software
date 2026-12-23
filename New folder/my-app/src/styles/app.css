@@ -10114,6 +10114,15 @@ button {
   box-shadow: 0 2px 8px rgb(38 56 77 / 5%);
 }
 
+.delivery-challan-table-scroll {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.delivery-challan-table-scroll::-webkit-scrollbar {
+  display: none;
+}
+
 .sale-entry-table {
   width: 100%;
   min-width: 980px;
@@ -15245,6 +15254,47 @@ button {
 .delivery-challan-details {
   min-height: 228px;
   flex-basis: 228px;
+}
+
+.delivery-challan-party {
+  display: flex;
+  width: 228px;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.delivery-challan-party .sale-party-picker {
+  width: 100%;
+  flex: 0 0 auto;
+}
+
+.delivery-challan-party .sale-customer-name {
+  width: 100%;
+}
+
+.delivery-challan-party-balance {
+  padding-left: 12px;
+  color: #e55b5b;
+  font-size: 11px;
+}
+
+.delivery-challan-billing-address {
+  display: flex;
+  min-height: 90px;
+  flex-direction: column;
+  gap: 5px;
+  border: 1px solid #d1d4d8;
+  border-radius: 4px;
+  background: #fff;
+  padding: 10px 12px;
+  color: #68778b;
+  font-size: 12px;
+}
+
+.delivery-challan-billing-address strong {
+  color: #8994a4;
+  font-size: 11px;
+  font-weight: 500;
 }
 
 .delivery-challan-details .sale-entry-bill-fields {
