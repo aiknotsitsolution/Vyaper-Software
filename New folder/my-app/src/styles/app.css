@@ -1975,15 +1975,16 @@ button {
   min-height: 0;
   flex: 1;
   overflow: auto;
-  padding: 26px 16px 18px;
+  padding: 24px 20px;
 }
 
 .item-form-fields {
   display: grid;
-  grid-template-columns: minmax(170px, 234px) minmax(170px, 235px) minmax(125px, 130px) minmax(130px, 1fr);
+  max-width: 1120px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   align-items: center;
-  gap: 26px 24px;
-  padding-bottom: 36px;
+  gap: 22px 18px;
+  padding-bottom: 24px;
 }
 
 .item-form-fields input,
@@ -2148,21 +2149,21 @@ button {
 
 .item-pricing-panels {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 16px;
-  padding-top: 46px;
+  padding-top: 24px;
 }
 
 .pricing-panel {
-  min-height: 140px;
+  min-height: 150px;
   border: 1px solid #edf0f3;
   border-radius: 6px;
   background: #fafbfc;
-  padding: 22px 24px;
+  padding: 20px;
 }
 
 .pricing-panel h3 {
-  margin: 0 0 28px;
+  margin: 0 0 18px;
   color: #29364d;
   font-size: 14px;
   font-weight: 600;
@@ -2170,8 +2171,7 @@ button {
 
 .sale-pricing-panel {
   display: flex;
-  min-height: 180px;
-  grid-column: 1 / -1;
+  min-height: 150px;
   flex-direction: column;
   align-items: flex-start;
 }
@@ -2628,6 +2628,19 @@ button {
     inset: 56px 0 0;
   }
 
+  .item-form-fields {
+    max-width: none;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .item-pricing-panels {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .sale-pricing-panel {
+    grid-column: auto;
+  }
+
   .item-workspace {
     grid-template-columns: minmax(220px, 32%) minmax(0, 1fr);
   }
@@ -2689,7 +2702,7 @@ button {
   .item-form-fields {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 16px 10px;
-    padding-bottom: 24px;
+    padding-bottom: 20px;
   }
 
   .item-pricing-panels {
@@ -26568,7 +26581,7 @@ button {
 }
 
 .item-pricing-panels.service-pricing-panels {
-  grid-template-columns: minmax(0, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
 @media (max-width: 700px) {
@@ -26589,6 +26602,10 @@ button {
 
   .item-modal-barcode {
     width: 100%;
+  }
+
+  .item-pricing-panels.service-pricing-panels {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
