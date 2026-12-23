@@ -8,6 +8,7 @@ import { createParty, listParties } from "@/features/parties/partiesApi";
 import { getActiveBusinessId } from "@/features/businesses/businessStorage";
 import SettingsPage from "@/features/settings/SettingsPage";
 import { createUnit, listUnits } from "@/features/items/itemsApi";
+import { useItemCategories } from "@/features/items/useItemCategories";
 import { InvoicePreviewModal } from "@/features/sales/SalesPage";
 import { shareViaEmail, shareViaWhatsApp } from "@/shared/utils/sharing";
 import {
@@ -619,6 +620,7 @@ export function DeliveryChallanForm() {
   const [description, setDescription] = useState(sourceDocument?.description || "");
   const [shareOpen, setShareOpen] = useState(false);
   const [error, setError] = useState("");
+  const itemCategoryNames = useItemCategories(rows, setError);
   const stored = readChallans();
   const nextChallanNumber = stored.challans.reduce(
     (largest, challan) => Math.max(largest, Number(challan.number) || 0),
@@ -1045,7 +1047,8 @@ export function DeliveryChallanForm() {
                 <td>{index + 1}</td>
                 {showCategory && <td>
                   <select value={row.category} onChange={(event) => updateRow(index, "category", event.target.value)} aria-label={`Category for row ${index + 1}`}>
-                    <option>ALL</option><option>Goods</option><option>Services</option>
+                    <option value="ALL">ALL</option>
+                    {itemCategoryNames.map((category) => <option key={category} value={category}>{category}</option>)}
                   </select>
                 </td>}
                 {columnSettings.code && <td><input value={row.code || ""} onChange={(event) => updateRow(index, "code", event.target.value)} aria-label={`Item code for row ${index + 1}`} /></td>}

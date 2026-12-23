@@ -17,6 +17,7 @@ import SystemCalculatorButton from "@/shared/components/SystemCalculatorButton";
 import { PartyModal } from "@/features/parties/PartiesPage";
 import { initialParties, loadParties, saveParty as savePartyRecord } from "@/features/parties/partyStorage";
 import { notify } from "@/shared/notifications/toastQueue";
+import { useItemCategories } from "@/features/items/useItemCategories";
 
 const STORAGE_KEY = "vyapar-purchase-orders";
 const taxRates = ["0", "0.25", "3", "5", "12", "18", "28", "40"];
@@ -155,6 +156,7 @@ export function PurchaseOrderForm() {
   const [roundOffEnabled, setRoundOffEnabled] = useState(true);
   const [roundOffValue, setRoundOffValue] = useState("");
   const [error, setError] = useState("");
+  const itemCategoryNames = useItemCategories(rows, setError);
   const orderNumber = getNextOrderNumber(stored.orders);
   const bankAccounts = partyState.parties.filter((savedParty) => savedParty.accountType === "Bank A/C");
   const filteredParties = partyState.parties.filter((savedParty) =>
@@ -405,7 +407,8 @@ export function PurchaseOrderForm() {
                 <td>{index + 1}</td>
                 <td>
                   <select value={row.category} onChange={(event) => updateRow(index, "category", event.target.value)} aria-label={`Category for row ${index + 1}`}>
-                    <option>ALL</option><option>Goods</option><option>Services</option>
+                    <option value="ALL">ALL</option>
+                    {itemCategoryNames.map((category) => <option key={category} value={category}>{category}</option>)}
                   </select>
                 </td>
                 <td><input value={row.item} onChange={(event) => updateRow(index, "item", event.target.value)} aria-label={`Item for row ${index + 1}`} /></td>

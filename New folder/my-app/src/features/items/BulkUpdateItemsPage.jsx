@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { FileSpreadsheet, Search, SlidersHorizontal } from "lucide-react";
+import { useItemCategories } from "./useItemCategories";
 
 const initialItems = [
   {
@@ -64,7 +65,6 @@ const updateGroups = {
   "Item Information": ["category", "hsn", "itemCode"],
 };
 
-const categories = ["---", "General", "Beverages", "Other"];
 const taxRates = ["None", "IGST@5%", "IGST@12%", "IGST@18%", "CGST@9% + SGST@9%"];
 
 function getUpdatedItemCount(items, savedItems, fields) {
@@ -107,6 +107,9 @@ export default function BulkUpdateItemsPage() {
   const [query, setQuery] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
   const [notice, setNotice] = useState("");
+  const [categoryError, setCategoryError] = useState("");
+  const categoryNames = useItemCategories(items, setCategoryError);
+  const categories = ["---", ...categoryNames.filter((category) => category !== "---")];
 
   const visibleItems = useMemo(
     () => items.filter((item) => item.name.toLowerCase().includes(query.trim().toLowerCase())),
@@ -166,6 +169,7 @@ export default function BulkUpdateItemsPage() {
           Update Items via Excel
         </button>
       </header>
+      {categoryError && <p className="bulk-category-error" role="alert">{categoryError}</p>}
 
       <section className="bulk-update-workspace" aria-label="Bulk item updates">
         <div className="bulk-update-tabs">

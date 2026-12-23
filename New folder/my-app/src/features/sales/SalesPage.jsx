@@ -6,6 +6,7 @@ import SystemCalculatorButton from "@/shared/components/SystemCalculatorButton";
 import { PartyModal } from "@/features/parties/PartiesPage";
 import { createParty, listParties } from "@/features/parties/partiesApi";
 import { createUnit, listItems, listUnits } from "@/features/items/itemsApi";
+import { useItemCategories } from "@/features/items/useItemCategories";
 import { createFinanceRecord, listFinanceRecords } from "@/features/finance/financeApi";
 import { getBusinesses } from "@/features/businesses/businessApi";
 import { getActiveBusinessId } from "@/features/businesses/businessStorage";
@@ -1926,6 +1927,8 @@ function SaleEntryForm({
   const [theme, setTheme] = useState(readInvoiceTheme);
   const [showPreviewAfterSave, setShowPreviewAfterSave] = useState(() => !readPreviewPreference());
   const [error, setError] = useState("");
+  const categorySourceItems = useMemo(() => [...availableItems, ...rows], [availableItems, rows]);
+  const itemCategoryNames = useItemCategories(categorySourceItems, setError);
 
   useEffect(() => {
     if (isActive) return;
@@ -2902,7 +2905,8 @@ function SaleEntryForm({
                 <td>{index + 1}</td>
                 {columnSettings.category && <td>
                   <select value={row.category} onChange={(event) => updateRow(index, "category", event.target.value)} aria-label={`Category for row ${index + 1}`}>
-                    <option>ALL</option><option>Goods</option><option>Services</option>
+                    <option value="ALL">ALL</option>
+                    {itemCategoryNames.map((category) => <option key={category} value={category}>{category}</option>)}
                   </select>
                 </td>}
                 {columnSettings.code && <td><input value={row.code} onChange={(event) => updateRow(index, "code", event.target.value)} aria-label={`Item code for row ${index + 1}`} /></td>}

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import SystemCalculatorButton from "@/shared/components/SystemCalculatorButton";
 import { createFinanceRecord, listFinanceRecords } from "@/features/finance/financeApi";
+import { useItemCategories } from "@/features/items/useItemCategories";
 import {
   CalendarDays,
   ChevronDown,
@@ -168,6 +169,7 @@ export function SaleOrderForm() {
   const [terms, setTerms] = useState("");
   const [termsOpen, setTermsOpen] = useState(false);
   const [error, setError] = useState("");
+  const itemCategoryNames = useItemCategories(rows, setError);
   const stored = readOrders();
   const orderNumber = stored.orders.reduce(
     (largest, order) => Math.max(largest, Number(order.number) || 0),
@@ -380,7 +382,8 @@ export function SaleOrderForm() {
                 <td>{index + 1}</td>
                 <td>
                   <select value={row.category} onChange={(event) => updateRow(index, "category", event.target.value)} aria-label={`Category for row ${index + 1}`}>
-                    <option>ALL</option><option>Goods</option><option>Services</option>
+                    <option value="ALL">ALL</option>
+                    {itemCategoryNames.map((category) => <option key={category} value={category}>{category}</option>)}
                   </select>
                 </td>
                 <td><input value={row.item} onChange={(event) => updateRow(index, "item", event.target.value)} aria-label={`Item for row ${index + 1}`} /></td>

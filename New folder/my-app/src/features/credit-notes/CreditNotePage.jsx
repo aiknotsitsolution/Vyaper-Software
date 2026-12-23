@@ -16,6 +16,7 @@ import {
 import SystemCalculatorButton from "@/shared/components/SystemCalculatorButton";
 import { PartyModal } from "@/features/parties/PartiesPage";
 import { loadParties, saveParty } from "@/features/parties/partyStorage";
+import { useItemCategories } from "@/features/items/useItemCategories";
 import { shareViaEmail, shareViaWhatsApp } from "@/shared/utils/sharing";
 
 const STORAGE_KEY = "vyapar-credit-notes";
@@ -328,6 +329,7 @@ export function CreditNoteForm({ kind = "credit" }) {
   const [termsOpen, setTermsOpen] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
   const [error, setError] = useState("");
+  const itemCategoryNames = useItemCategories(rows, setError);
   const stored = readCreditNotes(storageKey, noteType);
   const returnNumber = stored.notes.reduce(
     (largest, note) => Math.max(largest, Number(note.number) || 0),
@@ -570,7 +572,8 @@ export function CreditNoteForm({ kind = "credit" }) {
                 <td>{index + 1}</td>
                 <td>
                   <select value={row.category} onChange={(event) => updateRow(index, "category", event.target.value)} aria-label={`Category for row ${index + 1}`}>
-                    <option>ALL</option><option>Goods</option><option>Services</option>
+                    <option value="ALL">ALL</option>
+                    {itemCategoryNames.map((category) => <option key={category} value={category}>{category}</option>)}
                   </select>
                 </td>
                 <td><input value={row.item} onChange={(event) => updateRow(index, "item", event.target.value)} aria-label={`Item for row ${index + 1}`} /></td>

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useSelector } from "react-redux";
 import { useLocation, useNavigate } from "react-router-dom";
 import {
@@ -11,6 +11,7 @@ import {
 import { notify } from "@/shared/notifications/toastQueue";
 import { listParties } from "@/features/parties/partiesApi";
 import { listItems } from "@/features/items/itemsApi";
+import { useItemCategories } from "@/features/items/useItemCategories";
 import { createFinanceRecord } from "@/features/finance/financeApi";
 import { createPurchaseDocument, listPurchaseDocuments, updatePurchaseDocument } from "./purchasesApi";
 import { getActiveBusinessId } from "@/features/businesses/businessStorage";
@@ -120,6 +121,8 @@ export default function PurchasePage() {
   });
   const [roundOff, setRoundOff] = useState(true);
   const [error, setError] = useState("");
+  const categorySourceItems = useMemo(() => [...availableItems, ...items], [availableItems, items]);
+  const itemCategoryNames = useItemCategories(categorySourceItems, setError);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -389,7 +392,12 @@ export default function PurchasePage() {
               <tr key={index}>
                 <td>{index + 1}</td>
                 {itemSettings.category !== false && (
-                  <td><select aria-label={`Category for row ${index + 1}`} value={item.category || "ALL"} onChange={(event) => updateItem(index, "category", event.target.value)}><option>ALL</option></select></td>
+                  <td>
+                    <select aria-label={`Category for row ${index + 1}`} value={item.category || "ALL"} onChange={(event) => updateItem(index, "category", event.target.value)}>
+                      <option value="ALL">ALL</option>
+                      {itemCategoryNames.map((category) => <option key={category} value={category}>{category}</option>)}
+                    </select>
+                  </td>
                 )}
                 {columns.code && <td><input aria-label={`Item code for row ${index + 1}`} value={item.code || ""} onChange={(event) => updateItem(index, "code", event.target.value)} /></td>}
                 <td>
