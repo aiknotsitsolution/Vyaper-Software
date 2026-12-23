@@ -1,12 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useSelector } from "react-redux";
+import { createPortal } from "react-dom";
+import { useNavigate } from "react-router-dom";
 import {
   ArrowDown,
-  ChevronDown,
   Download,
   Filter,
   ImagePlus,
   MoreVertical,
+  PackageOpen,
   Plus,
   Search,
   Settings,
@@ -16,8 +18,8 @@ import {
   X,
 } from "lucide-react";
 import {
-  createItem, createItemCategory, createUnit, deleteUnit, listItemCategories, listItems,
-  listUnits, updateItem, updateUnit,
+  bulkUpdateItems, createItem, createItemCategory, createUnit, deleteItemCategory, deleteUnit,
+  listItemCategories, listItems, listUnits, updateItem, updateItemCategory, updateUnit,
 } from "./itemsApi";
 import { resizeImageForUpload } from "@/shared/utils/imageUpload";
 import { getActiveBusinessId } from "@/features/businesses/businessStorage";
@@ -57,9 +59,10 @@ const blankItem = {
 };
 const uncategorizedKey = "__uncategorized__";
 const uncategorizedLabel = "Items not in any Category";
+const createBlankItem = (type) => ({ ...blankItem, type });
 
-export function ItemModal({ onClose, onSave, categories = [], units = [], customFields = [], itemSettings = {}, variant = "default" }) {
-  const [form, setForm] = useState(blankItem);
+export function ItemModal({ onClose, onSave, categories = [], units = [], customFields = [], itemSettings = {}, variant = "default", initialType = "Product" }) {
+  const [form, setForm] = useState(() => createBlankItem(initialType));
   const [activeTab, setActiveTab] = useState("Pricing");
   const [imageError, setImageError] = useState("");
   const [wholesaleOpen, setWholesaleOpen] = useState(false);
@@ -91,7 +94,7 @@ export function ItemModal({ onClose, onSave, categories = [], units = [], custom
     const saved = await onSave(form, keepOpen);
     if (saved === false) return;
     if (keepOpen && saved !== false) {
-      setForm(blankItem);
+      setForm(createBlankItem(form.type));
       setActiveTab("Pricing");
       setImageError("");
     }
@@ -99,7 +102,7 @@ export function ItemModal({ onClose, onSave, categories = [], units = [], custom
 
   const changeType = (type) => {
     update("type", type);
-    if (type === "Service" && activeTab === "Stock") setActiveTab("Pricing");
+    if (type === "Service" && activeTab !== "Pricing") setActiveTab("Pricing");
   };
   const updateCustomField = (key, value) => {
     setForm((previous) => ({
@@ -171,6 +174,7 @@ export function ItemModal({ onClose, onSave, categories = [], units = [], custom
               <span className="visually-hidden">Select Unit</span>
               <select value={form.unit} onChange={(event) => update("unit", event.target.value)}>
                 <option value="">Select Unit</option>
+                <option value="NONE">NONE</option>
                 {[
                   { name: "Pieces", shortName: "PCS" },
                   { name: "Kilogram", shortName: "KG" },
@@ -272,10 +276,7 @@ export function ItemModal({ onClose, onSave, categories = [], units = [], custom
           </div>
 
           <div className="item-form-tabs" role="tablist" aria-label="Item information">
-            {(form.type === "Product"
-              ? ["Pricing", "Stock", "Online Store"]
-              : ["Pricing", "Online Store"]
-            ).map((tab) => (
+            {(form.type === "Product" ? ["Pricing", "Stock", "Online Store"] : ["Pricing"]).map((tab) => (
               <button
                 className={activeTab === tab ? "active" : ""}
                 key={tab}
@@ -438,6 +439,7 @@ export function ItemModal({ onClose, onSave, categories = [], units = [], custom
 }
 
 function ItemsPage() {
+  const navigate = useNavigate();
   const settingsBusiness = useSelector((state) => {
     const activeId = getActiveBusinessId();
     return (state.businesses || []).find((entry) => entry.id === activeId)
@@ -458,6 +460,9 @@ function ItemsPage() {
   const [moveItemSearch, setMoveItemSearch] = useState("");
   const [unitSearch, setUnitSearch] = useState("");
   const [unitMenuId, setUnitMenuId] = useState(null);
+  const [categoryMenu, setCategoryMenu] = useState(null);
+  const [itemMenuPosition, setItemMenuPosition] = useState(null);
+  const [itemMenuOpen, setItemMenuOpen] = useState(false);
   const [unitEditor, setUnitEditor] = useState(null);
   const [unitEditorError, setUnitEditorError] = useState("");
   const [unitSaving, setUnitSaving] = useState(false);
@@ -468,6 +473,7 @@ function ItemsPage() {
   const [conversionSaving, setConversionSaving] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
   const [categoryModalOpen, setCategoryModalOpen] = useState(false);
+  const [editingCategoryId, setEditingCategoryId] = useState(null);
   const [moveItemsModalOpen, setMoveItemsModalOpen] = useState(false);
   const [categoryName, setCategoryName] = useState("");
   const [selectedMoveItemIds, setSelectedMoveItemIds] = useState([]);
@@ -556,6 +562,7 @@ function ItemsPage() {
   const openCategoryDialog = () => {
     setCategoryName("");
     setCategoryError("");
+    setEditingCategoryId(null);
     setCategoryModalOpen(true);
   };
 
@@ -570,16 +577,89 @@ function ItemsPage() {
     setCategorySaving(true);
     setCategoryError("");
     try {
-      const savedCategory = await createItemCategory(name);
-      setCategories((previous) => [...previous, savedCategory]);
-      setSelectedCategory(savedCategory.name);
+      const editingCategory = categories.find((category) => category.id === editingCategoryId);
+      if (editingCategory && categories.some((category) =>
+        category.id !== editingCategory.id && category.name.toLowerCase() === name.toLowerCase(),
+      )) {
+        setCategoryError("A category with this name already exists.");
+        return;
+      }
+
+      const savedCategory = editingCategory
+        ? await updateItemCategory(editingCategory.id, name)
+        : await createItemCategory(name);
+      if (editingCategory) {
+        const affectedItems = items.filter((item) =>
+          item.category?.trim().toLowerCase() === editingCategory.name.toLowerCase(),
+        );
+        if (affectedItems.length) {
+          await bulkUpdateItems(affectedItems.map((item) => ({
+            id: item.id,
+            data: { category: name },
+          })));
+          setItems((previous) => previous.map((item) => (
+            item.category?.trim().toLowerCase() === editingCategory.name.toLowerCase()
+              ? { ...item, category: name }
+              : item
+          )));
+        }
+        setCategories((previous) => previous.map((category) => (
+          category.id === savedCategory.id ? savedCategory : category
+        )));
+        if (selectedCategory === editingCategory.name) setSelectedCategory(name);
+      } else {
+        setCategories((previous) => [...previous, savedCategory]);
+        setSelectedCategory(savedCategory.name);
+      }
       setCategorySearch("");
       setCategoryModalOpen(false);
+      setEditingCategoryId(null);
     } catch (error) {
       setCategoryError(error.message || "The category could not be created.");
     } finally {
       setCategorySaving(false);
     }
+  };
+
+  const removeCategory = async (name) => {
+    const category = categories.find((entry) => entry.name === name);
+    if (!category || !window.confirm(`Delete category "${name}"? Items in it will become uncategorized.`)) return;
+    setCategoryMenu(null);
+    try {
+      const affectedItems = items.filter((item) =>
+        item.category?.trim().toLowerCase() === name.toLowerCase(),
+      );
+      if (affectedItems.length) {
+        await bulkUpdateItems(affectedItems.map((item) => ({ id: item.id, data: { category: "" } })));
+      }
+      await deleteItemCategory(category.id);
+      setItems((previous) => previous.map((item) => (
+        item.category?.trim().toLowerCase() === name.toLowerCase() ? { ...item, category: "" } : item
+      )));
+      setCategories((previous) => previous.filter((entry) => entry.id !== category.id));
+      if (selectedCategory === name) setSelectedCategory(uncategorizedKey);
+    } catch (error) {
+      setLoadingError(error.message || "The category could not be deleted.");
+    }
+  };
+
+  const toggleItemMenu = (event) => {
+    const rect = event.currentTarget.getBoundingClientRect();
+    setItemMenuPosition({
+      top: Math.min(rect.bottom + 4, window.innerHeight - 190),
+      left: Math.min(rect.right - 8, window.innerWidth - 205),
+    });
+    setItemMenuOpen((open) => !open);
+  };
+
+  const toggleCategoryMenu = (event, name) => {
+    event.stopPropagation();
+    const rect = event.currentTarget.getBoundingClientRect();
+    setCategoryMenu((current) => current?.name === name ? null : {
+      name,
+      top: Math.min(rect.bottom + 2, window.innerHeight - 80),
+      left: Math.min(rect.right - 10, window.innerWidth - 165),
+    });
   };
 
   const moveSelectedItems = async () => {
@@ -609,7 +689,7 @@ function ItemsPage() {
     }
   };
 
-  const saveUnit = async (event) => {
+  const saveUnit = async (event, keepOpen = false) => {
     event.preventDefault();
     const name = unitEditor?.name?.trim();
     const shortName = unitEditor?.shortName?.trim();
@@ -628,7 +708,9 @@ function ItemsPage() {
         ? [...current, savedUnit]
         : current.map((unit) => unit.id === savedUnit.id ? savedUnit : unit));
       setSelectedUnitId(savedUnit.id);
-      setUnitEditor(null);
+      setUnitEditor(keepOpen && unitEditor.mode === "create"
+        ? { mode: "create", name: "", shortName: "" }
+        : null);
     } catch (error) {
       setUnitEditorError(error.message || "The unit could not be saved.");
     } finally {
@@ -737,26 +819,42 @@ function ItemsPage() {
               <span>ITEM</span>
             </div>
             <div className="item-category-list">
-              <button
-                type="button"
+              <div
                 className={`item-category-row${selectedCategory === uncategorizedKey ? " selected" : ""}`}
-                onClick={() => setSelectedCategory(uncategorizedKey)}
               >
-                <span>{uncategorizedLabel}</span>
-                <strong>{categoryCounts.get(uncategorizedKey) || 0}</strong>
-                <MoreVertical size={16} />
-              </button>
-              {visibleCategories.map((name) => (
+                <button type="button" className="item-category-select" onClick={() => setSelectedCategory(uncategorizedKey)}>
+                  <span>{uncategorizedLabel}</span>
+                  <strong>{categoryCounts.get(uncategorizedKey) || 0}</strong>
+                </button>
                 <button
                   type="button"
-                  className={`item-category-row${selectedCategory === name ? " selected" : ""}`}
-                  key={name}
-                  onClick={() => setSelectedCategory(name)}
+                  className="item-category-menu-trigger"
+                  aria-label={`Actions for ${uncategorizedLabel}`}
+                  aria-expanded={categoryMenu?.name === uncategorizedKey}
+                  onClick={(event) => toggleCategoryMenu(event, uncategorizedKey)}
                 >
-                  <span>{name}</span>
-                  <strong>{categoryCounts.get(name.toLowerCase()) || 0}</strong>
                   <MoreVertical size={16} />
                 </button>
+              </div>
+              {visibleCategories.map((name) => (
+                <div
+                  className={`item-category-row${selectedCategory === name ? " selected" : ""}`}
+                  key={name}
+                >
+                  <button type="button" className="item-category-select" onClick={() => setSelectedCategory(name)}>
+                    <span>{name}</span>
+                    <strong>{categoryCounts.get(name.toLowerCase()) || 0}</strong>
+                  </button>
+                  <button
+                    type="button"
+                    className="item-category-menu-trigger"
+                    aria-label={`Actions for ${name}`}
+                    aria-expanded={categoryMenu?.name === name}
+                    onClick={(event) => toggleCategoryMenu(event, name)}
+                  >
+                    <MoreVertical size={16} />
+                  </button>
+                </div>
               ))}
               {visibleCategories.length === 0 && categorySearch && (
                 <p className="item-category-empty">No categories match your search.</p>
@@ -934,6 +1032,20 @@ function ItemsPage() {
             </div>
           </section>
         </section>
+      ) : visibleItems.length === 0 && !query.trim() ? (
+        <section className="items-first-item-empty">
+          <div className="items-first-item-illustration" aria-hidden="true">
+            <ShoppingBagIcon />
+          </div>
+          <p>
+            {activeTab === "Services"
+              ? "Add services you provide to manage them in your business."
+              : "Add Products/Items you sell or purchase to manage your full Stock Inventory."}
+          </p>
+          <button type="button" onClick={() => setModalOpen(true)}>
+            Add Your First {activeTab === "Services" ? "Service" : "Product"}
+          </button>
+        </section>
       ) : (
         <div className="item-workspace">
           <aside className="item-list-panel">
@@ -949,10 +1061,14 @@ function ItemsPage() {
               </label>
               <button className="add-item-button" onClick={() => setModalOpen(true)}>
                 <Plus size={17} />
-                <span>Add Item</span>
-                <ChevronDown size={16} />
+                <span>{activeTab === "Services" ? "Add Service" : "Add Product"}</span>
               </button>
-              <button className="item-list-more" aria-label="More item actions">
+              <button
+                className="item-list-more"
+                aria-label="More item actions"
+                aria-expanded={itemMenuOpen}
+                onClick={toggleItemMenu}
+              >
                 <MoreVertical size={18} />
               </button>
             </div>
@@ -1067,6 +1183,7 @@ function ItemsPage() {
 
       {modalOpen && (
         <ItemModal
+          initialType={activeTab === "Services" ? "Service" : "Product"}
           categories={categoryNames}
           units={units}
           customFields={itemCustomFields}
@@ -1075,13 +1192,67 @@ function ItemsPage() {
           onSave={saveItem}
         />
       )}
+      {itemMenuOpen && itemMenuPosition && createPortal(
+        <div
+          className="item-list-actions-menu"
+          role="menu"
+          style={{ top: itemMenuPosition.top, left: itemMenuPosition.left }}
+        >
+          {["Bulk Inactive", "Bulk Active", "Bulk Assign Code", "Assign Units"].map((action) => (
+            <button type="button" role="menuitem" key={action} onClick={() => setItemMenuOpen(false)}>
+              {action}
+            </button>
+          ))}
+          <button type="button" role="menuitem" onClick={() => {
+            setItemMenuOpen(false);
+            navigate("/update-items-in-bulk");
+          }}>
+            Bulk Update Items
+          </button>
+        </div>,
+        document.body,
+      )}
+      {categoryMenu && createPortal(
+        <div
+          className="item-category-action-menu"
+          role="menu"
+          style={{ top: categoryMenu.top, left: categoryMenu.left }}
+        >
+          {categoryMenu.name !== uncategorizedKey && (
+            <button type="button" role="menuitem" onClick={() => {
+              const category = categories.find((entry) => entry.name === categoryMenu.name);
+              if (!category) return;
+              setEditingCategoryId(category.id);
+              setCategoryName(category.name);
+              setCategoryError("");
+              setCategoryModalOpen(true);
+              setCategoryMenu(null);
+            }}>
+              View/Edit
+            </button>
+          )}
+          {categoryMenu.name !== uncategorizedKey && (
+            <button type="button" role="menuitem" onClick={() => removeCategory(categoryMenu.name)}>
+              Delete
+            </button>
+          )}
+          {categoryMenu.name === uncategorizedKey && (
+            <span className="item-category-menu-note">Uncategorized items have no category actions.</span>
+          )}
+        </div>,
+        document.body,
+      )}
       {categoryModalOpen && (
         <AddCategoryModal
+          title={editingCategoryId ? "Edit Category" : "Add Category"}
           name={categoryName}
           error={categoryError}
           saving={categorySaving}
           onNameChange={setCategoryName}
-          onClose={() => setCategoryModalOpen(false)}
+          onClose={() => {
+            setCategoryModalOpen(false);
+            setEditingCategoryId(null);
+          }}
           onSubmit={saveCategory}
         />
       )}
@@ -1137,14 +1308,14 @@ function ItemsPage() {
   );
 }
 
-function AddCategoryModal({ name, error, saving, onNameChange, onClose, onSubmit }) {
+function AddCategoryModal({ title, name, error, saving, onNameChange, onClose, onSubmit }) {
   return (
     <div className="item-category-modal-backdrop" role="presentation" onMouseDown={(event) => {
       if (event.target === event.currentTarget && !saving) onClose();
     }}>
       <form className="item-category-dialog" role="dialog" aria-modal="true" aria-labelledby="item-category-dialog-title" onSubmit={onSubmit}>
         <header>
-          <h2 id="item-category-dialog-title">Add Category</h2>
+          <h2 id="item-category-dialog-title">{title}</h2>
           <button type="button" aria-label="Close dialog" disabled={saving} onClick={onClose}><X size={20} /></button>
         </header>
         <label>
@@ -1153,7 +1324,7 @@ function AddCategoryModal({ name, error, saving, onNameChange, onClose, onSubmit
         </label>
         {error && <p role="alert">{error}</p>}
         <button className="item-category-dialog-create" type="submit" disabled={saving}>
-          {saving ? "Creating..." : "Create"}
+          {saving ? "Saving..." : title === "Edit Category" ? "Save" : "Create"}
         </button>
       </form>
     </div>
@@ -1207,8 +1378,10 @@ function UnitEditorOverlay({
       <button type="button" className="item-unit-editor-close" aria-label="Close unit editor" disabled={saving} onClick={onClose}>
         <X size={20} />
       </button>
-      <form className="item-unit-editor" onSubmit={onSubmit}>
-        <h1>{mode === "create" ? "Add Unit" : "View Unit"}</h1>
+      <form className="item-unit-editor" onSubmit={(event) => (
+        onSubmit(event, event.nativeEvent.submitter?.value === "save-new")
+      )}>
+        <h1>{mode === "create" ? "NEW UNIT" : "EDIT UNIT"}</h1>
         <div className="item-unit-editor-fields">
           <label>
             <span>UNIT NAME</span>
@@ -1220,7 +1393,12 @@ function UnitEditorOverlay({
           </label>
         </div>
         {error && <p role="alert">{error}</p>}
-        <button type="submit" disabled={saving}>{saving ? "Saving..." : "SAVE"}</button>
+        <div className="item-unit-editor-actions">
+          <button type="submit" value="save" disabled={saving}>{saving ? "SAVING..." : "SAVE"}</button>
+          {mode === "create" && (
+            <button type="submit" value="save-new" disabled={saving}>{saving ? "SAVING..." : "SAVE NEW"}</button>
+          )}
+        </div>
       </form>
     </div>
   );
@@ -1257,7 +1435,7 @@ function UnitConversionModal({
 }
 
 function ShoppingBagIcon() {
-  return <ImagePlus size={32} />;
+  return <PackageOpen size={64} strokeWidth={1.4} />;
 }
 
 export default ItemsPage;

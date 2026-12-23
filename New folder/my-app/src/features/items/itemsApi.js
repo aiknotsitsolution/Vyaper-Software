@@ -21,6 +21,14 @@ export function createItemCategory(name, signal) {
   return apiRequest("items/categories", { method: "POST", body: { name }, signal });
 }
 
+export function updateItemCategory(id, name, signal) {
+  return apiRequest(`items/categories/${encodeURIComponent(id)}`, { method: "PATCH", body: { name }, signal });
+}
+
+export function deleteItemCategory(id, signal) {
+  return apiRequest(`items/categories/${encodeURIComponent(id)}`, { method: "DELETE", signal });
+}
+
 export function listUnits(signal) {
   return apiRequest("items/units", { signal });
 }
