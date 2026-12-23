@@ -742,7 +742,7 @@ function ItemsPage() {
       setConversionError("Choose two different units and enter a conversion rate greater than zero.");
       return;
     }
-    if (selectedUnit.conversions?.some((conversion) =>
+    if (baseUnit.conversions?.some((conversion) =>
       conversion.baseUnitId === baseUnit.id && conversion.secondaryUnitId === secondaryUnit.id,
     )) {
       setConversionError("This unit conversion already exists.");
@@ -761,12 +761,13 @@ function ItemsPage() {
         secondaryUnitName: secondaryUnit.name,
         secondaryUnitShortName: secondaryUnit.shortName || "",
       };
-      const updatedUnit = await updateUnit(selectedUnit.id, {
-        conversions: [...(selectedUnit.conversions || []), conversion],
+      const updatedUnit = await updateUnit(baseUnit.id, {
+        conversions: [...(baseUnit.conversions || []), conversion],
       });
       setUnits((current) => current.map((unit) => unit.id === updatedUnit.id ? updatedUnit : unit));
+      setSelectedUnitId(baseUnit.id);
       if (keepOpen) {
-        setConversionBaseUnitId(selectedUnit.id);
+        setConversionBaseUnitId(baseUnit.id);
         setConversionSecondaryUnitId("");
         setConversionRate("0");
       } else {
@@ -996,7 +997,15 @@ function ItemsPage() {
                       >
                         View/Edit
                       </button>
-                      <button type="button" role="menuitem" onClick={() => removeUnit(unit)}>Delete</button>
+                      <button
+                        type="button"
+                        role="menuitem"
+                        disabled={unit.isDefault}
+                        title={unit.isDefault ? "Default units cannot be deleted." : undefined}
+                        onClick={() => removeUnit(unit)}
+                      >
+                        Delete
+                      </button>
                     </div>
                   )}
                 </div>
@@ -1469,7 +1478,7 @@ function UnitConversionModal({
         <div className="unit-conversion-fields">
           <label>
             <span>BASE UNIT</span>
-            <select required value={baseUnitId} onChange={(event) => onBaseUnitChange(event.target.value)}>
+            <select value={baseUnitId} onChange={(event) => onBaseUnitChange(event.target.value)}>
               <option value="">Select unit</option>
               {units.map((unit) => (
                 <option key={unit.id} value={unit.id}>
@@ -1481,11 +1490,11 @@ function UnitConversionModal({
           <span className="unit-conversion-equals" aria-hidden="true">=</span>
           <label className="unit-conversion-rate">
             <span>RATE</span>
-            <input required type="number" min="0.000001" step="any" value={rate} onChange={(event) => onRateChange(event.target.value)} />
+            <input type="number" min="0" step="any" value={rate} onChange={(event) => onRateChange(event.target.value)} />
           </label>
           <label>
             <span>SECONDARY UNIT</span>
-            <select required value={secondaryUnitId} onChange={(event) => onSecondaryUnitChange(event.target.value)}>
+            <select value={secondaryUnitId} onChange={(event) => onSecondaryUnitChange(event.target.value)}>
               <option value="">None</option>
               {units.map((unit) => (
                 <option key={unit.id} value={unit.id}>

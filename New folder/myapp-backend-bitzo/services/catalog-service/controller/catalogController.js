@@ -6,6 +6,38 @@ import {
 import { Category, Item, StockMovement, Unit } from "../models/index.js";
 import { applyStockChange } from "../services/stockService.js";
 
+const defaultUnits = [
+  { name: "BAGS", shortName: "Bag" },
+  { name: "BOTTLES", shortName: "Btl" },
+  { name: "BOX", shortName: "Box" },
+  { name: "BUNDLES", shortName: "Bdl" },
+  { name: "CANS", shortName: "Can" },
+  { name: "CARTONS", shortName: "Ctn" },
+  { name: "CUBIC METER", shortName: "Mtq" },
+  { name: "DAY", shortName: "Day" },
+  { name: "DOZENS", shortName: "Dzn" },
+  { name: "GRAMMES", shortName: "Gm" },
+  { name: "HOUR", shortName: "Hur" },
+  { name: "KILOGRAMS", shortName: "Kg" },
+  { name: "KILOMETER", shortName: "Kmt" },
+  { name: "LITRE", shortName: "Ltr" },
+  { name: "METERS", shortName: "Mtr" },
+  { name: "MILILITRE", shortName: "Ml" },
+  { name: "NUMBERS", shortName: "Nos" },
+  { name: "PACKS", shortName: "Pac" },
+  { name: "PAIRS", shortName: "Prs" },
+  { name: "PIECES", shortName: "Pcs" },
+  { name: "QUINTAL", shortName: "Qtl" },
+  { name: "ROLLS", shortName: "Rol" },
+  { name: "SERVICE", shortName: "Ser" },
+  { name: "SET", shortName: "Set" },
+  { name: "SQUARE FEET", shortName: "Sqf" },
+  { name: "SQUARE METERS", shortName: "Sqm" },
+  { name: "TABLETS", shortName: "Tbs" },
+  { name: "TON / METRIC TON", shortName: "Ton" },
+  { name: "UNIT", shortName: "Unit" },
+];
+
 const itemSchema = z.object({
   name: reqText("Item name"),
   sku: text(60), code: text(60), unit: text(30), category: text(100),
@@ -79,6 +111,27 @@ function listResponse(data, req) {
 }
 
 export const listUnits = asyncHandler(async (req, res) => {
+  const existingUnits = await Unit.find({ workspaceId: req.workspaceId }).select("_id name defaultKey");
+  const byName = new Map(existingUnits.map((unit) => [unit.name.trim().toLowerCase(), unit]));
+  const byDefaultKey = new Map(existingUnits.filter((unit) => unit.defaultKey).map((unit) => [unit.defaultKey, unit]));
+  await Unit.bulkWrite(defaultUnits.map((unit) => {
+    const defaultKey = unit.shortName.toLowerCase();
+    const existing = byName.get(unit.name.toLowerCase()) || byDefaultKey.get(defaultKey);
+    return existing
+      ? {
+        updateOne: {
+          filter: { _id: existing._id },
+          update: { $set: { defaultKey, isDefault: true } },
+        },
+      }
+      : {
+        updateOne: {
+          filter: { workspaceId: req.workspaceId, defaultKey },
+          update: { $setOnInsert: { ...unit, defaultKey, isDefault: true, workspaceId: req.workspaceId } },
+          upsert: true,
+        },
+      };
+  }), { ordered: true });
   const units = await Unit.find({ workspaceId: req.workspaceId }).sort("name");
   res.json(listResponse(units.map((unit) => unit.toJSON()), req));
 });
@@ -95,14 +148,30 @@ export const updateUnit = asyncHandler(async (req, res) => {
     shortName: text(20),
     conversions: z.array(unitConversionSchema).max(1000).optional(),
   }).parse(req.body);
+  const linkedUnits = (data.conversions || []).filter((conversion) => conversion.baseUnitId);
+  const linkedUnitIds = linkedUnits.flatMap((conversion) => [conversion.baseUnitId, conversion.secondaryUnitId]);
+  if (linkedUnits.some((conversion) => conversion.baseUnitId !== req.params.id)
+    || linkedUnitIds.some((id) => !mongoose.isValidObjectId(id))) {
+    throw badRequest("Each conversion must reference valid units and be saved on its base unit.");
+  }
+  const uniqueLinkedUnitIds = [...new Set(linkedUnitIds)];
+  if (uniqueLinkedUnitIds.length) {
+    const foundUnits = await Unit.countDocuments({
+      workspaceId: req.workspaceId,
+      _id: { $in: uniqueLinkedUnitIds },
+    });
+    if (foundUnits !== uniqueLinkedUnitIds.length) throw badRequest("Choose units from this business.");
+  }
   const unit = await Unit.findOneAndUpdate({ _id: req.params.id, workspaceId: req.workspaceId }, data, { new: true, runValidators: true });
   if (!unit) throw notFound();
   res.json(unit.toJSON());
 });
 
 export const deleteUnit = asyncHandler(async (req, res) => {
-  const unit = await Unit.findOneAndDelete({ _id: req.params.id, workspaceId: req.workspaceId });
+  const unit = await Unit.findOne({ _id: req.params.id, workspaceId: req.workspaceId });
   if (!unit) throw notFound();
+  if (unit.isDefault) throw badRequest("Default units cannot be deleted.");
+  await unit.deleteOne();
   res.status(204).end();
 });
 
