@@ -8439,8 +8439,27 @@ button {
   min-height: 0;
   flex: 1;
   flex-direction: column;
-  overflow: auto;
+  overflow-x: hidden;
+  overflow-y: auto;
   background: #fff;
+  overscroll-behavior: contain;
+  scrollbar-color: #aab8c8 #f0f3f6;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+}
+
+.purchase-page::-webkit-scrollbar {
+  width: 9px;
+}
+
+.purchase-page::-webkit-scrollbar-track {
+  background: #f0f3f6;
+}
+
+.purchase-page::-webkit-scrollbar-thumb {
+  border: 2px solid #f0f3f6;
+  border-radius: 8px;
+  background: #aab8c8;
 }
 
 .purchase-heading {
@@ -8532,11 +8551,32 @@ button {
 }
 
 .purchase-table-scroll {
+  width: 100%;
+  min-width: 0;
   overflow-x: auto;
+  overflow-y: hidden;
   background: #fff;
   border: 1px solid #dfe5ec;
   border-radius: 8px;
   box-shadow: 0 2px 8px rgb(38 56 77 / 5%);
+  scrollbar-color: #aab8c8 #f0f3f6;
+  scrollbar-width: thin;
+}
+
+.purchase-table-scroll::-webkit-scrollbar {
+  width: 9px;
+  height: 9px;
+}
+
+.purchase-table-scroll::-webkit-scrollbar-track {
+  border-radius: 8px;
+  background: #f0f3f6;
+}
+
+.purchase-table-scroll::-webkit-scrollbar-thumb {
+  border: 2px solid #f0f3f6;
+  border-radius: 8px;
+  background: #aab8c8;
 }
 
 .purchase-table {
@@ -8747,9 +8787,20 @@ button {
 
 .purchase-payment-fields {
   display: flex;
-  width: 390px;
+  width: min(390px, 100%);
   flex-direction: column;
   gap: 10px;
+}
+
+.purchase-extra-actions {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.purchase-extra-actions .purchase-add-description {
+  width: 100%;
+  padding: 0 8px;
 }
 
 .purchase-payment-fields label {
@@ -8782,9 +8833,23 @@ button {
 }
 
 .purchase-add-description {
+  display: inline-flex;
   min-width: 0;
   width: 150px;
   height: 38px;
+  align-items: center;
+  gap: 8px;
+  padding: 0 10px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.purchase-add-description > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .purchase-terms-area {

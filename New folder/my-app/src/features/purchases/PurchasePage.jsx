@@ -742,18 +742,35 @@ export default function PurchasePage() {
             </button>
             <strong className="purchase-payment-total">Total payment: {displayAmount(paymentTotal)}</strong>
           </div>
-          <button type="button" className="purchase-add-description" onClick={() => setDescriptionOpen((open) => !open)}>
-            <FileUp size={15} /> ADD DESCRIPTION
-          </button>
+          <div className="purchase-extra-actions">
+            <button
+              type="button"
+              className="purchase-add-description"
+              aria-expanded={descriptionOpen}
+              onClick={() => setDescriptionOpen((open) => !open)}
+            >
+              <FileUp size={15} /> <span>ADD DESCRIPTION</span>
+            </button>
+            <input ref={imageFileInput} type="file" accept="image/*" hidden onChange={(event) => selectExtraFile(event, "image")} />
+            <button
+              type="button"
+              className="purchase-add-description"
+              title={imageFileName || "Add image"}
+              onClick={() => imageFileInput.current?.click()}
+            >
+              <Plus size={15} /> <span>{imageFileName || "ADD IMAGE"}</span>
+            </button>
+            <input ref={documentFileInput} type="file" accept=".pdf,.doc,.docx" hidden onChange={(event) => selectExtraFile(event, "document")} />
+            <button
+              type="button"
+              className="purchase-add-description"
+              title={documentFileName || "Add document"}
+              onClick={() => documentFileInput.current?.click()}
+            >
+              <FileUp size={15} /> <span>{documentFileName || "ADD DOCUMENT"}</span>
+            </button>
+          </div>
           {descriptionOpen && <textarea value={description} onChange={(event) => setDescription(event.target.value)} aria-label="Purchase description" />}
-          <input ref={imageFileInput} type="file" accept="image/*" hidden onChange={(event) => selectExtraFile(event, "image")} />
-          <button type="button" className="purchase-add-description" onClick={() => imageFileInput.current?.click()}>
-            <Plus size={15} /> {imageFileName || "ADD IMAGE"}
-          </button>
-          <input ref={documentFileInput} type="file" accept=".pdf,.doc,.docx" hidden onChange={(event) => selectExtraFile(event, "document")} />
-          <button type="button" className="purchase-add-description" onClick={() => documentFileInput.current?.click()}>
-            <FileUp size={15} /> {documentFileName || "ADD DOCUMENT"}
-          </button>
         </div>
         <div className="purchase-grand-total">
           <label><input type="checkbox" checked={roundOff} onChange={(event) => setRoundOff(event.target.checked)} /> Round Off</label>
