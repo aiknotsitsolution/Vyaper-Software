@@ -435,6 +435,7 @@ function useBusinessProfile() {
 
 export function InvoicePreviewModal({
   invoice, business, theme, onThemeChange, onSaveClose, saved = true, documentType = "sale-invoice",
+  columnSettings = {}, itemSettingColumns = [], enabledCustomFields = [],
 }) {
   const [doNotShowAgain, setDoNotShowAgain] = useState(false);
   const [thermalPrint, setThermalPrint] = useState(false);
@@ -447,6 +448,23 @@ export function InvoicePreviewModal({
   const detailsHeading = isEstimate ? "Estimate Details" : isProforma ? "Proforma Details" : isDeliveryChallan ? "Challan Details" : "Invoice Details";
   const numberHeading = isEstimate ? "Estimate No." : isProforma ? "Proforma No." : isDeliveryChallan ? "Challan No." : "Invoice No.";
   const items = invoice.items || [];
+  const previewItemSettingColumns = itemSettingColumns.filter(([key, , enabled]) =>
+    key !== "size" && enabled,
+  );
+  const previewOptionalColumnCount = [
+    columnSettings.category,
+    columnSettings.code,
+    columnSettings.hsn,
+    columnSettings.description,
+    columnSettings.discount,
+  ].filter(Boolean).length;
+  const columnsBeforeQuantity = 2
+    + previewOptionalColumnCount
+    + previewItemSettingColumns.length
+    + enabledCustomFields.length
+    + 2;
+  const formatPreviewCell = (value) =>
+    value === "" || value === null || value === undefined ? "—" : value;
   const calculatedSubtotal = items.reduce(
     (sum, item) => sum + (Number(item.qty) || 0) * (Number(item.price) || 0),
     0,
@@ -542,22 +560,57 @@ export function InvoicePreviewModal({
               </section>
             </div>
             <table className="invoice-preview-items">
-              <thead><tr><th>#</th><th>Item name</th><th>Size</th><th>Calculated Size</th><th>HSN/SAC</th><th>Quantity</th><th>Price/Unit</th><th>GST</th><th>Amount</th></tr></thead>
+              <thead>
+                <tr>
+                  <th>#</th>
+                  {columnSettings.category && <th>Category</th>}
+                  {columnSettings.code && <th>Item Code</th>}
+                  <th>Item name</th>
+                  <th>Size</th>
+                  <th>Calculated Size</th>
+                  {columnSettings.hsn && <th>HSN/SAC</th>}
+                  {columnSettings.description && <th>Description</th>}
+                  {columnSettings.discount && <th>Discount</th>}
+                  {previewItemSettingColumns.map(([key, label]) => <th key={key}>{label}</th>)}
+                  {enabledCustomFields.map((field) => <th key={field.key}>{field.name}</th>)}
+                  <th>Quantity</th>
+                  <th>Unit</th>
+                  <th>Price/Unit</th>
+                  <th>GST</th>
+                  <th>Amount</th>
+                </tr>
+              </thead>
               <tbody>
                 {items.map((item, index) => {
                   const amount = Number(item.amount) || (Number(item.qty) || 0) * (Number(item.price) || 0) * (1 + (Number(item.taxPct) || 0) / 100);
                   return (
                     <tr key={`${item.name}-${index}`}>
-                      <td>{index + 1}</td><td>{item.name}{item.code && <small className="invoice-item-code">Code: {item.code}</small>}{item.description && <small className="invoice-item-description">{item.description}</small>}</td><td>{item.size || "—"}</td><td>{calculateSizeExpression(item.size) || "—"}</td><td>{item.hsn || "—"}</td>
-                      <td>{item.qty} {item.unit || ""}</td><td>{formatCurrency(item.price, true)}</td>
-                      <td>{Number(item.taxPct) || 0}%</td><td>{formatCurrency(amount, true)}</td>
+                      <td>{index + 1}</td>
+                      {columnSettings.category && <td className="invoice-preview-left">{item.category || "—"}</td>}
+                      {columnSettings.code && <td className="invoice-preview-left">{item.code || "—"}</td>}
+                      <td className="invoice-preview-left">{item.name}</td>
+                      <td>{item.size || "—"}</td>
+                      <td>{calculateSizeExpression(item.size) || "—"}</td>
+                      {columnSettings.hsn && <td>{item.hsn || "—"}</td>}
+                      {columnSettings.description && <td>{item.description || "—"}</td>}
+                      {columnSettings.discount && <td>{item.discount || "—"}</td>}
+                      {previewItemSettingColumns.map(([key]) => <td key={key}>{formatPreviewCell(item[key])}</td>)}
+                      {enabledCustomFields.map((field) => <td key={field.key}>{formatPreviewCell(item.customFields?.[field.key])}</td>)}
+                      <td>{item.qty}</td>
+                      <td>{item.unit || "NONE"}</td>
+                      <td>{formatCurrency(item.price, true)}</td>
+                      <td>{Number(item.taxPct) || 0}%</td>
+                      <td>{formatCurrency(amount, true)}</td>
                     </tr>
                   );
                 })}
                 <tr className="invoice-preview-total-row">
-                  <td colSpan="5"><strong>Total</strong></td>
+                  <td colSpan={columnsBeforeQuantity}><strong>Total</strong></td>
                   <td>{items.reduce((sum, item) => sum + (Number(item.qty) || 0), 0)}</td>
-                  <td /><td>{formatCurrency(taxTotal, true)}</td><td>{formatCurrency(invoiceTotal, true)}</td>
+                  <td />
+                  <td />
+                  <td>{formatCurrency(taxTotal, true)}</td>
+                  <td>{formatCurrency(invoiceTotal, true)}</td>
                 </tr>
               </tbody>
             </table>
@@ -677,6 +730,7 @@ export default function SalesPage({ kind = "sale" }) {
   const [firm, setFirm] = useState("All Firms");
   const [tableSearch, setTableSearch] = useState("");
   const [tableSearchOpen, setTableSearchOpen] = useState(false);
+  const [currentPage, setCurrentPage] = useState(1);
   const [openEstimateFilter, setOpenEstimateFilter] = useState(null);
   const [estimateFilters, setEstimateFilters] = useState({
     amount: { min: 0, max: null },
@@ -923,7 +977,7 @@ export default function SalesPage({ kind = "sale" }) {
       ({ start, end } = getRange(period));
     }
 
-    return invoices.filter((invoice) => {
+    const matchingInvoices = invoices.filter((invoice) => {
       const date = toLocalDate(invoice.date);
       const searchableText = `${invoice.number} ${invoice.customer} ${invoice.paymentMode || ""}`.toLowerCase();
       const matchesSearch = searchTerms.every((term) => searchableText.includes(term));
@@ -945,7 +999,30 @@ export default function SalesPage({ kind = "sale" }) {
         (!end || (date && date <= end))
       );
     });
+    return matchingInvoices.sort((first, second) => {
+      const firstCreatedAt = Date.parse(first.createdAt || "") || 0;
+      const secondCreatedAt = Date.parse(second.createdAt || "") || 0;
+      if (firstCreatedAt !== secondCreatedAt) return secondCreatedAt - firstCreatedAt;
+
+      const firstDate = Date.parse(first.date || "") || 0;
+      const secondDate = Date.parse(second.date || "") || 0;
+      if (firstDate !== secondDate) return secondDate - firstDate;
+
+      return (Number(second.number) || 0) - (Number(first.number) || 0);
+    });
   }, [allInvoicesLabel, customEnd, customStart, estimateFilters, firm, globalSearch, invoices, isEstimate, period, tableSearch]);
+  const pageSize = 10;
+  const totalPages = Math.ceil(filteredInvoices.length / pageSize);
+  const paginatedInvoices = filteredInvoices.slice(
+    (currentPage - 1) * pageSize,
+    currentPage * pageSize,
+  );
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [customEnd, customStart, estimateFilters, firm, globalSearch, period, tableSearch]);
+  useEffect(() => {
+    setCurrentPage((page) => Math.min(page, Math.max(totalPages, 1)));
+  }, [totalPages]);
   const totals = filteredInvoices.reduce(
     (result, invoice) => invoice.status === "cancelled" ? result : ({
       amount: result.amount + (Number(invoice.total) || 0),
@@ -1392,171 +1469,193 @@ export default function SalesPage({ kind = "sale" }) {
             </button>
           </div>
         ) : (
-          <div className="sales-invoice-table-wrap">
-            <table className={`sales-invoice-table${isEstimate ? " sales-invoice-table-estimate" : ""}`}>
-              <thead>
-                <tr>
-                  <th>Date</th>
-                  <th>{isEstimate ? "Estimate No." : isProforma ? "Proforma No." : "Invoice No."}</th>
-                  <th>Party Name</th>
-                  {isEstimate ? (
-                    <>
-                      <th className={openEstimateFilter === "amount" ? "sales-estimate-filter-column is-open" : "sales-estimate-filter-column"}>
-                        <div ref={openEstimateFilter === "amount" ? estimateFilterPopoverRef : null} className="sales-estimate-filter-header">
-                          <span>Amount</span>
-                          <button
-                            type="button"
-                            className={`sales-estimate-filter-button${isEstimateRangeFilterActive("amount") ? " is-active" : ""}`}
-                            aria-label="Filter by amount"
-                            aria-haspopup="dialog"
-                            aria-expanded={openEstimateFilter === "amount"}
-                            onClick={() => toggleEstimateFilter("amount")}
-                          >
-                            <Filter size={13} aria-hidden="true" />
-                          </button>
-                          {openEstimateFilter === "amount" && (
-                            <EstimateRangeFilter
-                              label="Price"
-                              value={draftEstimateFilters.amount}
-                              rangeMax={estimateFilterRangeMax}
-                              onChange={(value) => setDraftEstimateFilters((current) => ({ ...current, amount: value }))}
-                              onApply={(value) => applyEstimateFilter("amount", {
-                                ...value,
-                                max: value.max === null || value.max >= estimateFilterRangeMax ? null : value.max,
-                              })}
-                              onClear={() => clearEstimateFilter("amount")}
-                              clearDisabled={draftEstimateFilters.amount.min === 0 && draftEstimateFilters.amount.max === null}
-                            />
-                          )}
-                        </div>
-                      </th>
-                      <th className={openEstimateFilter === "balance" ? "sales-estimate-filter-column is-open" : "sales-estimate-filter-column"}>
-                        <div ref={openEstimateFilter === "balance" ? estimateFilterPopoverRef : null} className="sales-estimate-filter-header">
-                          <span>Balance</span>
-                          <button
-                            type="button"
-                            className={`sales-estimate-filter-button${isEstimateRangeFilterActive("balance") ? " is-active" : ""}`}
-                            aria-label="Filter by balance"
-                            aria-haspopup="dialog"
-                            aria-expanded={openEstimateFilter === "balance"}
-                            onClick={() => toggleEstimateFilter("balance")}
-                          >
-                            <Filter size={13} aria-hidden="true" />
-                          </button>
-                          {openEstimateFilter === "balance" && (
-                            <EstimateRangeFilter
-                              label="Price"
-                              value={draftEstimateFilters.balance}
-                              rangeMax={estimateFilterRangeMax}
-                              onChange={(value) => setDraftEstimateFilters((current) => ({ ...current, balance: value }))}
-                              onApply={(value) => applyEstimateFilter("balance", {
-                                ...value,
-                                max: value.max === null || value.max >= estimateFilterRangeMax ? null : value.max,
-                              })}
-                              onClear={() => clearEstimateFilter("balance")}
-                              clearDisabled={draftEstimateFilters.balance.min === 0 && draftEstimateFilters.balance.max === null}
-                            />
-                          )}
-                        </div>
-                      </th>
-                      <th className={openEstimateFilter === "status" ? "sales-estimate-filter-column is-open" : "sales-estimate-filter-column"}>
-                        <div ref={openEstimateFilter === "status" ? estimateFilterPopoverRef : null} className="sales-estimate-filter-header sales-estimate-filter-header-status">
-                          <span>Status</span>
-                          <button
-                            type="button"
-                            className={`sales-estimate-filter-button${estimateFilters.status.length ? " is-active" : ""}`}
-                            aria-label="Filter by status"
-                            aria-haspopup="dialog"
-                            aria-expanded={openEstimateFilter === "status"}
-                            onClick={() => toggleEstimateFilter("status")}
-                          >
-                            <Filter size={13} aria-hidden="true" />
-                          </button>
-                          {openEstimateFilter === "status" && (
-                            <EstimateStatusFilter
-                              value={draftEstimateFilters.status}
-                              onChange={(value) => setDraftEstimateFilters((current) => ({ ...current, status: value }))}
-                              onApply={() => applyEstimateFilter("status", [...draftEstimateFilters.status])}
-                              onClear={() => clearEstimateFilter("status")}
-                              clearDisabled={!draftEstimateFilters.status.length}
-                            />
-                          )}
-                        </div>
-                      </th>
-                    </>
-                  ) : isQuotation ? (
-                    <>
-                      <th>Status</th>
-                      <th>Amount</th>
-                    </>
-                  ) : (
-                    <>
-                      <th>Transaction</th>
-                      <th>Payment Type</th>
-                      <th>Amount</th>
-                      <th>Balance</th>
-                    </>
-                  )}
-                  <th>Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {filteredInvoices.map((invoice) => (
-                  <tr key={invoice.id}>
-                    <td title={formatInvoiceDate(invoice.date)}>{formatInvoiceDate(invoice.date)}</td>
-                    <td title={String(invoice.number)}>{invoice.number}</td>
-                    <td title={invoice.customer || "—"}>{invoice.customer || "—"}</td>
+          <>
+            <div className="sales-invoice-table-wrap">
+              <table className={`sales-invoice-table${isEstimate ? " sales-invoice-table-estimate" : ""}`}>
+                <thead>
+                  <tr>
+                    <th>Date</th>
+                    <th>{isEstimate ? "Estimate No." : isProforma ? "Proforma No." : "Invoice No."}</th>
+                    <th>Party Name</th>
                     {isEstimate ? (
                       <>
-                        <td className="sales-estimate-amount-cell" title={formatCurrency(invoice.total, true)}>
-                          {formatCurrency(invoice.total, true)}
-                        </td>
-                        <td
-                          className="sales-estimate-amount-cell"
-                          title={formatCurrency(calculateBalance(invoice.total, invoice.received), true)}
-                        >
-                          {formatCurrency(calculateBalance(invoice.total, invoice.received), true)}
-                        </td>
-                        <td className="sales-estimate-status-cell">
-                          <span className={`sales-estimate-status${invoice.status === "cancelled" ? " is-cancelled" : invoice.status === "converted" ? " is-converted" : ""}`}>
-                            {formatEstimateStatus(invoice.status)}
-                          </span>
-                        </td>
+                        <th className={openEstimateFilter === "amount" ? "sales-estimate-filter-column is-open" : "sales-estimate-filter-column"}>
+                          <div ref={openEstimateFilter === "amount" ? estimateFilterPopoverRef : null} className="sales-estimate-filter-header">
+                            <span>Amount</span>
+                            <button
+                              type="button"
+                              className={`sales-estimate-filter-button${isEstimateRangeFilterActive("amount") ? " is-active" : ""}`}
+                              aria-label="Filter by amount"
+                              aria-haspopup="dialog"
+                              aria-expanded={openEstimateFilter === "amount"}
+                              onClick={() => toggleEstimateFilter("amount")}
+                            >
+                              <Filter size={13} aria-hidden="true" />
+                            </button>
+                            {openEstimateFilter === "amount" && (
+                              <EstimateRangeFilter
+                                label="Price"
+                                value={draftEstimateFilters.amount}
+                                rangeMax={estimateFilterRangeMax}
+                                onChange={(value) => setDraftEstimateFilters((current) => ({ ...current, amount: value }))}
+                                onApply={(value) => applyEstimateFilter("amount", {
+                                  ...value,
+                                  max: value.max === null || value.max >= estimateFilterRangeMax ? null : value.max,
+                                })}
+                                onClear={() => clearEstimateFilter("amount")}
+                                clearDisabled={draftEstimateFilters.amount.min === 0 && draftEstimateFilters.amount.max === null} />
+                            )}
+                          </div>
+                        </th>
+                        <th className={openEstimateFilter === "balance" ? "sales-estimate-filter-column is-open" : "sales-estimate-filter-column"}>
+                          <div ref={openEstimateFilter === "balance" ? estimateFilterPopoverRef : null} className="sales-estimate-filter-header">
+                            <span>Balance</span>
+                            <button
+                              type="button"
+                              className={`sales-estimate-filter-button${isEstimateRangeFilterActive("balance") ? " is-active" : ""}`}
+                              aria-label="Filter by balance"
+                              aria-haspopup="dialog"
+                              aria-expanded={openEstimateFilter === "balance"}
+                              onClick={() => toggleEstimateFilter("balance")}
+                            >
+                              <Filter size={13} aria-hidden="true" />
+                            </button>
+                            {openEstimateFilter === "balance" && (
+                              <EstimateRangeFilter
+                                label="Price"
+                                value={draftEstimateFilters.balance}
+                                rangeMax={estimateFilterRangeMax}
+                                onChange={(value) => setDraftEstimateFilters((current) => ({ ...current, balance: value }))}
+                                onApply={(value) => applyEstimateFilter("balance", {
+                                  ...value,
+                                  max: value.max === null || value.max >= estimateFilterRangeMax ? null : value.max,
+                                })}
+                                onClear={() => clearEstimateFilter("balance")}
+                                clearDisabled={draftEstimateFilters.balance.min === 0 && draftEstimateFilters.balance.max === null} />
+                            )}
+                          </div>
+                        </th>
+                        <th className={openEstimateFilter === "status" ? "sales-estimate-filter-column is-open" : "sales-estimate-filter-column"}>
+                          <div ref={openEstimateFilter === "status" ? estimateFilterPopoverRef : null} className="sales-estimate-filter-header sales-estimate-filter-header-status">
+                            <span>Status</span>
+                            <button
+                              type="button"
+                              className={`sales-estimate-filter-button${estimateFilters.status.length ? " is-active" : ""}`}
+                              aria-label="Filter by status"
+                              aria-haspopup="dialog"
+                              aria-expanded={openEstimateFilter === "status"}
+                              onClick={() => toggleEstimateFilter("status")}
+                            >
+                              <Filter size={13} aria-hidden="true" />
+                            </button>
+                            {openEstimateFilter === "status" && (
+                              <EstimateStatusFilter
+                                value={draftEstimateFilters.status}
+                                onChange={(value) => setDraftEstimateFilters((current) => ({ ...current, status: value }))}
+                                onApply={() => applyEstimateFilter("status", [...draftEstimateFilters.status])}
+                                onClear={() => clearEstimateFilter("status")}
+                                clearDisabled={!draftEstimateFilters.status.length} />
+                            )}
+                          </div>
+                        </th>
                       </>
                     ) : isQuotation ? (
                       <>
-                        <td>{invoice.status === "cancelled" ? "Cancelled" : invoice.status || "Open"}</td>
-                        <td>{formatCurrency(invoice.total)}</td>
+                        <th>Status</th>
+                        <th>Amount</th>
                       </>
                     ) : (
                       <>
-                        <td>{invoice.status === "cancelled" ? "Cancelled" : "Sale"}</td>
-                        <td>{invoice.paymentMode || "Credit"}</td>
-                        <td>{formatCurrency(invoice.total)}</td>
-                        <td>{formatCurrency(calculateBalance(invoice.total, invoice.received))}</td>
+                        <th>Transaction</th>
+                        <th>Payment Type</th>
+                        <th>Amount</th>
+                        <th>Balance</th>
                       </>
                     )}
-                    <td className={`sales-row-menu-cell${isEstimate ? " sales-row-menu-cell-estimate" : ""}`}>
-                      {isEstimate && (
-                        <button
-                          type="button"
-                          className="sales-convert-button"
-                          aria-label={`Convert estimate ${invoice.number}`}
-                          aria-expanded={activeInvoiceMenu === invoice.id && invoiceMenuType === "convert"}
-                          onClick={(event) => toggleInvoiceMenu(event, invoice.id, "convert")}
-                        >
-                          Convert <ChevronDown size={14} />
-                        </button>
-                      )}
-                      <button type="button" className="sales-row-menu-button" aria-label={`Actions for ${isEstimate ? "estimate" : isProforma ? "proforma invoice" : "invoice"} ${invoice.number}`} aria-expanded={activeInvoiceMenu === invoice.id && invoiceMenuType === "actions"} onClick={(event) => toggleInvoiceMenu(event, invoice.id)}>
-                        <MoreVertical size={18} />
-                      </button>
-                    </td>
+                    <th>Actions</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody>
+                  {paginatedInvoices.map((invoice) => (
+                    <tr key={invoice.id}>
+                      <td title={formatInvoiceDate(invoice.date)}>{formatInvoiceDate(invoice.date)}</td>
+                      <td title={String(invoice.number)}>{invoice.number}</td>
+                      <td title={invoice.customer || "—"}>{invoice.customer || "—"}</td>
+                      {isEstimate ? (
+                        <>
+                          <td className="sales-estimate-amount-cell" title={formatCurrency(invoice.total, true)}>
+                            {formatCurrency(invoice.total, true)}
+                          </td>
+                          <td
+                            className="sales-estimate-amount-cell"
+                            title={formatCurrency(calculateBalance(invoice.total, invoice.received), true)}
+                          >
+                            {formatCurrency(calculateBalance(invoice.total, invoice.received), true)}
+                          </td>
+                          <td className="sales-estimate-status-cell">
+                            <span className={`sales-estimate-status${invoice.status === "cancelled" ? " is-cancelled" : invoice.status === "converted" ? " is-converted" : ""}`}>
+                              {formatEstimateStatus(invoice.status)}
+                            </span>
+                          </td>
+                        </>
+                      ) : isQuotation ? (
+                        <>
+                          <td>{invoice.status === "cancelled" ? "Cancelled" : invoice.status || "Open"}</td>
+                          <td>{formatCurrency(invoice.total)}</td>
+                        </>
+                      ) : (
+                        <>
+                          <td>{invoice.status === "cancelled" ? "Cancelled" : "Sale"}</td>
+                          <td>{invoice.paymentMode || "Credit"}</td>
+                          <td>{formatCurrency(invoice.total)}</td>
+                          <td>{formatCurrency(calculateBalance(invoice.total, invoice.received))}</td>
+                        </>
+                      )}
+                      <td className={`sales-row-menu-cell${isEstimate ? " sales-row-menu-cell-estimate" : ""}`}>
+                        {isEstimate && (
+                          <button
+                            type="button"
+                            className="sales-convert-button"
+                            aria-label={`Convert estimate ${invoice.number}`}
+                            aria-expanded={activeInvoiceMenu === invoice.id && invoiceMenuType === "convert"}
+                            onClick={(event) => toggleInvoiceMenu(event, invoice.id, "convert")}
+                          >
+                            Convert <ChevronDown size={14} />
+                          </button>
+                        )}
+                        <button type="button" className="sales-row-menu-button" aria-label={`Actions for ${isEstimate ? "estimate" : isProforma ? "proforma invoice" : "invoice"} ${invoice.number}`} aria-expanded={activeInvoiceMenu === invoice.id && invoiceMenuType === "actions"} onClick={(event) => toggleInvoiceMenu(event, invoice.id)}>
+                          <MoreVertical size={18} />
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div><footer className="sales-pagination" aria-label="Invoice pagination">
+                <span>
+                  Showing {filteredInvoices.length ? (currentPage - 1) * pageSize + 1 : 0}-{Math.min(currentPage * pageSize, filteredInvoices.length)} of {filteredInvoices.length}
+                </span>
+                <div>
+                  <button type="button" disabled={currentPage === 1} onClick={() => setCurrentPage((page) => page - 1)}>
+                    Previous
+                  </button>
+                  {Array.from({ length: totalPages }, (_, index) => index + 1).map((page) => (
+                    <button
+                      type="button"
+                      className={page === currentPage ? "active" : ""}
+                      aria-current={page === currentPage ? "page" : undefined}
+                      key={page}
+                      onClick={() => setCurrentPage(page)}
+                    >
+                      {page}
+                    </button>
+                  ))}
+                  <button type="button" disabled={currentPage === totalPages || totalPages === 0} onClick={() => setCurrentPage((page) => page + 1)}>
+                    Next
+                  </button>
+                </div>
+            </footer>
+          </>
         )}
       </section>
       {activeInvoiceMenu && invoiceMenuPosition && createPortal(
@@ -3452,6 +3551,9 @@ function SaleEntryForm({
           onSaveClose={closePreview}
           saved={previewSaved}
           documentType={documentType}
+          columnSettings={{ ...columnSettings, discount: showDiscountColumn }}
+          itemSettingColumns={itemSettingColumns}
+          enabledCustomFields={enabledCustomFields}
         />
       )}
       {isAddPartyOpen && (

@@ -9479,6 +9479,47 @@ button {
   scrollbar-width: thin;
 }
 
+.sales-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 16px;
+  border-top: 1px solid #dfe6ef;
+  color: #65758b;
+  font-size: 12px;
+}
+
+.sales-pagination > div {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.sales-pagination button {
+  min-width: 32px;
+  height: 30px;
+  padding: 0 9px;
+  border: 1px solid #d8e0eb;
+  border-radius: 5px;
+  background: #fff;
+  color: #526278;
+  font: inherit;
+  cursor: pointer;
+}
+
+.sales-pagination button:hover:not(:disabled),
+.sales-pagination button.active {
+  border-color: #2f7ee8;
+  background: #edf5ff;
+  color: #1f66c6;
+}
+
+.sales-pagination button:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
 .sales-invoice-table-wrap::-webkit-scrollbar,
 .sale-entry-table-scroll::-webkit-scrollbar,
 .sales-row-menu::-webkit-scrollbar,
@@ -12183,10 +12224,7 @@ button {
   text-align: right;
 }
 
-.invoice-preview-items th:nth-child(2),
-.invoice-preview-items td:nth-child(2),
-.invoice-preview-items th:nth-child(3),
-.invoice-preview-items td:nth-child(3) {
+.invoice-preview-items .invoice-preview-left {
   text-align: left;
 }
 
@@ -13993,7 +14031,8 @@ button {
   }
 
   .sales-list-page.printing-invoices .sales-list-heading > button,
-  .sales-list-page.printing-invoices .sales-row-menu-cell {
+  .sales-list-page.printing-invoices .sales-row-menu-cell,
+  .sales-list-page.printing-invoices .sales-pagination {
     display: none !important;
   }
 
