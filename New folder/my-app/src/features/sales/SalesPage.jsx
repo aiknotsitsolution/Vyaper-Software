@@ -319,12 +319,19 @@ function EstimateStatusFilter({
   );
 }
 
-function calculateSizeExpression(value) {
+function calculateSizeValue(value) {
   const factors = String(value || "").split("*").map((factor) => factor.trim());
-  if (factors.length < 2 || factors.some((factor) => !/^(?:\d+(?:\.\d+)?|\.\d+)$/.test(factor))) return "";
+  if (factors.length < 2 || factors.some((factor) => !/^(?:\d+(?:\.\d+)?|\.\d+)$/.test(factor))) return null;
 
   const result = factors.reduce((product, factor) => product * Number(factor), 1);
-  if (!Number.isFinite(result)) return "";
+  if (!Number.isFinite(result)) return null;
+
+  return Number(result.toFixed(4));
+}
+
+function calculateSizeExpression(value) {
+  const result = calculateSizeValue(value);
+  if (result === null) return "";
 
   return new Intl.NumberFormat("en-IN", { maximumFractionDigits: 4 }).format(result);
 }
@@ -2236,8 +2243,15 @@ function SaleEntryForm({
   };
 
   const updateRow = (index, key, value) => {
+    const calculatedSize = key === "size" ? calculateSizeValue(value) : null;
     setRows((current) => current.map((row, rowIndex) =>
-      rowIndex === index ? { ...row, [key]: value } : row,
+      rowIndex === index
+        ? {
+          ...row,
+          [key]: value,
+          ...(calculatedSize !== null ? { qty: String(calculatedSize) } : {}),
+        }
+        : row,
     ));
   };
 
@@ -2461,8 +2475,12 @@ function SaleEntryForm({
 
   const updateSaleItem = (index, value) => {
     const selectedItem = availableItems.find((item) => item.name.toLowerCase() === value.trim().toLowerCase());
-    setRows((current) => current.map((row, rowIndex) => rowIndex === index
-      ? {
+    setRows((current) => current.map((row, rowIndex) => {
+      if (rowIndex !== index) return row;
+
+      const nextSize = selectedItem?.size == null ? row.size : String(selectedItem.size);
+      const calculatedSize = calculateSizeValue(nextSize);
+      return {
         ...row,
         item: value,
         itemId: selectedItem?.id || "",
@@ -2478,15 +2496,16 @@ function SaleEntryForm({
         expiry: selectedItem?.expiry || row.expiry,
         manufacturingDate: selectedItem?.manufacturingDate || row.manufacturingDate,
         model: selectedItem?.model || row.model,
-        size: selectedItem?.size == null ? row.size : String(selectedItem.size),
+        size: nextSize,
+        ...(calculatedSize !== null ? { qty: String(calculatedSize) } : {}),
         wholesalePrice: selectedItem?.wholesalePrice || row.wholesalePrice,
         discount: selectedItem?.discount || row.discount,
         unit: selectedItem?.unit || row.unit,
         price: selectedItem ? String(selectedItem.salePrice || 0) : row.price,
         tax: selectedItem ? String(selectedItem.taxPct || 0) : row.tax,
         description: selectedItem?.description || row.description,
-      }
-      : row));
+      };
+    }));
   };
 
   const saveInvoice = async ({ skipPreview = false } = {}) => {
