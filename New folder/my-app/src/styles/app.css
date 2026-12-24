@@ -8462,6 +8462,15 @@ button {
   background: #aab8c8;
 }
 
+.purchase-page > .purchase-heading,
+.purchase-page > .purchase-details,
+.purchase-page > .purchase-table-scroll,
+.purchase-page > .purchase-summary,
+.purchase-page > .purchase-form-error,
+.purchase-page > .purchase-footer {
+  flex-shrink: 0;
+}
+
 .purchase-heading {
   display: flex;
   min-height: 48px;
@@ -11309,6 +11318,20 @@ button {
   background: #fff;
   padding: 20px;
   box-shadow: 0 16px 48px rgb(0 0 0 / 24%);
+}
+
+.purchase-terms-modal {
+  width: min(100%, 760px);
+  max-height: calc(100dvh - 40px);
+  gap: 12px;
+}
+
+.purchase-terms-modal .sale-terms-applications {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.purchase-terms-modal textarea {
+  min-height: 76px;
 }
 
 .sale-terms-modal > header {
@@ -17573,6 +17596,10 @@ button {
 
   .purchase-summary {
     flex-direction: column;
+  }
+
+  .purchase-terms-modal .sale-terms-applications {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .purchase-grand-total {

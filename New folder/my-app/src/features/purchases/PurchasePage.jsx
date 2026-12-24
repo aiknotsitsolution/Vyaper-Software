@@ -809,7 +809,7 @@ export default function PurchasePage() {
         <div className="sale-terms-modal-backdrop" onMouseDown={(event) => {
           if (event.target === event.currentTarget) setTermsModalOpen(false);
         }}>
-          <form className="sale-terms-modal" onSubmit={saveTermsModal} role="dialog" aria-modal="true" aria-labelledby="purchase-terms-modal-title">
+          <form className="sale-terms-modal purchase-terms-modal" onSubmit={saveTermsModal} role="dialog" aria-modal="true" aria-labelledby="purchase-terms-modal-title">
             <header>
               <h2 id="purchase-terms-modal-title">Add Terms &amp; Conditions</h2>
               <button type="button" aria-label="Close dialog" onClick={() => setTermsModalOpen(false)}><X size={20} /></button>
