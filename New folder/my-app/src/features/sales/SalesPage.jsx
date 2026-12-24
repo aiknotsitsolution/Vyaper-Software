@@ -563,9 +563,9 @@ export function InvoicePreviewModal({
               <thead>
                 <tr>
                   <th>#</th>
-                  {columnSettings.category && <th>Category</th>}
-                  {columnSettings.code && <th>Item Code</th>}
-                  <th>Item name</th>
+                  {columnSettings.category && <th className="invoice-preview-left">Category</th>}
+                  {columnSettings.code && <th className="invoice-preview-left">Item Code</th>}
+                  <th className="invoice-preview-left">Item name</th>
                   <th>Size</th>
                   <th>Calculated Size</th>
                   {columnSettings.hsn && <th>HSN/SAC</th>}
@@ -2270,6 +2270,18 @@ function SaleEntryForm({
   const balance = calculateBalance(roundedTotal, received);
   const shareTitle = isProforma ? "Proforma Invoice" : isEstimate ? "Estimate" : "Sale Invoice";
   const shareMessage = `${shareTitle} #${invoiceNumber}\nParty: ${customer.trim() || "Not selected"}\nTotal: ${formatCurrency(roundedTotal)}`;
+  const shareInvoice = async () => {
+    setShareOpen(false);
+    if (!navigator.share) {
+      notify("Sharing is not supported", "Use WhatsApp or email to share this invoice.");
+      return;
+    }
+    try {
+      await navigator.share({ title: `${shareTitle} #${invoiceNumber}`, text: shareMessage });
+    } catch (error) {
+      if (error.name !== "AbortError") notify("Could not share invoice", error.message);
+    }
+  };
   const showDiscountColumn = columnSettings.discount || itemSettings.discount === true;
   const visibleColumns = invoiceColumnOptions.filter(([key]) => (
     key === "discount" ? showDiscountColumn : columnSettings[key]
@@ -3532,6 +3544,7 @@ function SaleEntryForm({
             </button>
             {shareOpen && (
               <div className="sale-share-menu">
+                <button type="button" onClick={shareInvoice}>Share via device</button>
                 <button type="button" onClick={() => { shareViaWhatsApp(shareMessage); setShareOpen(false); }}>Share by WhatsApp</button>
                 <button type="button" onClick={() => { shareViaEmail(`${shareTitle} #${nextNumber}`, shareMessage); setShareOpen(false); }}>Share by email</button>
               </div>
