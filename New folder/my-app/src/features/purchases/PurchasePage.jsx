@@ -25,6 +25,7 @@ const columnOptions = [
   { key: "hsn", label: "HSN/SAC Code", checked: true },
   { key: "description", label: "Description", checked: false },
   { key: "discount", label: "Discount", checked: false },
+  { key: "size", label: "Size", checked: true },
 ];
 
 const termsApplicationOptions = [
@@ -222,7 +223,7 @@ export default function PurchasePage() {
     + Number(itemSettings.description === true)
     + enabledItemColumns.length
     + enabledCustomFields.length
-    + 2;
+    + Number(columns.size) * 2;
 
   const toggleColumn = (key) => {
     setColumns((previous) => ({ ...previous, [key]: !previous[key] }));
@@ -578,8 +579,8 @@ export default function PurchasePage() {
               {itemSettings.description === true && <th>{itemLabels.description}</th>}
               {enabledItemColumns.map(([key, label]) => <th key={key}>{label}</th>)}
               {enabledCustomFields.map((field) => <th key={field.key}>{field.name}</th>)}
-              <th className="purchase-size-heading">Size</th>
-              <th className="purchase-size-result-heading">Calculated Size</th>
+              {columns.size && <th className="purchase-size-heading">Size</th>}
+              {columns.size && <th className="purchase-size-result-heading">Calculated Size</th>}
               <th>Qty</th>
               <th>Unit</th>
               <th className="purchase-price-heading">Price/Unit <small>Without Tax</small></th>
@@ -665,8 +666,8 @@ export default function PurchasePage() {
                     />
                   </td>
                 ))}
-                <td className="purchase-size-cell"><input aria-label={`Size for row ${index + 1}`} type="text" value={item.size || ""} placeholder="e.g. 16*16" onChange={(event) => updateItem(index, "size", event.target.value)} /></td>
-                <td className="purchase-size-result-cell"><output>{calculateSizeExpression(item.size) || "—"}</output></td>
+                {columns.size && <td className="purchase-size-cell"><input aria-label={`Size for row ${index + 1}`} type="text" value={item.size || ""} placeholder="e.g. 16*16" onChange={(event) => updateItem(index, "size", event.target.value)} /></td>}
+                {columns.size && <td className="purchase-size-result-cell"><output>{calculateSizeExpression(item.size) || "—"}</output></td>}
                 <td><input aria-label={`Quantity for row ${index + 1}`} type="number" value={item.qty} onChange={(event) => updateItem(index, "qty", event.target.value)} /></td>
                 <td><select aria-label={`Unit for row ${index + 1}`} value={item.unit || "NONE"} onChange={(event) => updateItem(index, "unit", event.target.value)}><option>NONE</option><option>Sqf</option><option>Kmt</option><option>Nos</option><option>Kg</option></select></td>
                 <td><input aria-label={`Price per unit for row ${index + 1}`} type="number" value={item.price} onChange={(event) => updateItem(index, "price", event.target.value)} /></td>

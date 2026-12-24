@@ -104,6 +104,16 @@ function dateInputValue(date) {
   return localDate.toISOString().slice(0, 10);
 }
 
+function calculateSizeExpression(value) {
+  const factors = String(value || "").split("*").map((factor) => factor.trim());
+  if (factors.length < 2 || factors.some((factor) => !/^(?:\d+(?:\.\d+)?|\.\d+)$/.test(factor))) return "";
+
+  const result = factors.reduce((product, factor) => product * Number(factor), 1);
+  if (!Number.isFinite(result)) return "";
+
+  return new Intl.NumberFormat("en-IN", { maximumFractionDigits: 4 }).format(result);
+}
+
 function formatAmount(amount) {
   return new Intl.NumberFormat("en-IN", {
     style: "currency",
@@ -578,7 +588,7 @@ export function DeliveryChallanForm() {
     ["manufacturingDate", itemLabels.manufacturingDate, itemSettings.manufacturingDate === true],
     ["model", itemLabels.model, itemSettings.model === true],
     ["size", itemLabels.size, itemSettings.size === true],
-  ].filter(([, , enabled]) => enabled);
+  ].filter(([key, , enabled]) => key !== "size" && enabled);
   const enabledCustomFields = Array.isArray(itemSettings.customFields)
     ? itemSettings.customFields
       .map((field, index) => ({ ...field, key: `customField_${index}` }))
@@ -624,6 +634,7 @@ export function DeliveryChallanForm() {
     hsn: false,
     description: true,
     discount: false,
+    size: itemSettings.size === true,
   });
   const [tableSettingsOpen, setTableSettingsOpen] = useState(false);
   const [tableSettingsPosition, setTableSettingsPosition] = useState(null);
@@ -674,14 +685,17 @@ export function DeliveryChallanForm() {
   const showCategory = columnSettings.category && itemSettings.category !== false;
   const showDescription = columnSettings.description && itemSettings.description === true;
   const showDiscount = columnSettings.discount || itemSettings.discount === true;
+  const showSize = columnSettings.size;
   const leadingColumnCount = 1 + Number(showCategory) + Number(columnSettings.code) + 1
-    + Number(columnSettings.hsn) + Number(showDescription) + itemSettingColumns.length + enabledCustomFields.length;
+    + Number(columnSettings.hsn) + Number(showDescription) + itemSettingColumns.length
+    + enabledCustomFields.length + Number(showSize);
   const customColumnOptions = [
     ["category", "Item Category"],
     ["code", "Item Code"],
     ["hsn", "HSN/SAC Code"],
     ["description", itemLabels.description],
     ["discount", "Discount"],
+    ["size", "Size"],
   ];
   const unitChoices = useMemo(() => {
     const choicesByValue = new Map();
@@ -1066,6 +1080,8 @@ export function DeliveryChallanForm() {
               {showDescription && <th>{itemLabels.description}</th>}
               {itemSettingColumns.map(([key, label]) => <th key={key}>{label}</th>)}
               {enabledCustomFields.map((field) => <th key={field.key}>{field.name}</th>)}
+              {showSize && <th className="sale-size-heading">Size</th>}
+              {showSize && <th className="sale-size-result-heading">Calculated Size</th>}
               <th>Qty</th>
               <th>Unit</th>
               <th>Price/Unit<small>Without Tax</small></th>
@@ -1125,6 +1141,18 @@ export function DeliveryChallanForm() {
                     />
                   </td>
                 ))}
+                {showSize && <td className="sale-size-cell">
+                  <input
+                    type="text"
+                    value={row.size || ""}
+                    placeholder="e.g. 16*16"
+                    onChange={(event) => updateRow(index, "size", event.target.value)}
+                    aria-label={`Size for row ${index + 1}`}
+                  />
+                </td>}
+                {showSize && <td className="sale-size-result-cell">
+                  <output>{calculateSizeExpression(row.size) || "—"}</output>
+                </td>}
                 <td><input type="number" min="0" value={row.qty} onChange={(event) => updateRow(index, "qty", event.target.value)} aria-label={`Quantity for row ${index + 1}`} /></td>
                 <td>
                   <div

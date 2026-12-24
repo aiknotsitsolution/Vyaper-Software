@@ -112,6 +112,7 @@ const invoiceColumnOptions = [
   ["hsn", "HSN/SAC Code"],
   ["description", "Description"],
   ["discount", "Discount"],
+  ["size", "Size"],
 ];
 
 const termsApplicationOptions = [
@@ -462,7 +463,7 @@ export function InvoicePreviewModal({
     + previewOptionalColumnCount
     + previewItemSettingColumns.length
     + enabledCustomFields.length
-    + 2;
+    + (columnSettings.size ? 2 : 0);
   const formatPreviewCell = (value) =>
     value === "" || value === null || value === undefined ? "—" : value;
   const calculatedSubtotal = items.reduce(
@@ -566,8 +567,8 @@ export function InvoicePreviewModal({
                   {columnSettings.category && <th className="invoice-preview-left">Category</th>}
                   {columnSettings.code && <th className="invoice-preview-left">Item Code</th>}
                   <th className="invoice-preview-left">Item name</th>
-                  <th>Size</th>
-                  <th>Calculated Size</th>
+                  {columnSettings.size && <th>Size</th>}
+                  {columnSettings.size && <th>Calculated Size</th>}
                   {columnSettings.hsn && <th>HSN/SAC</th>}
                   {columnSettings.description && <th>Description</th>}
                   {columnSettings.discount && <th>Discount</th>}
@@ -589,8 +590,8 @@ export function InvoicePreviewModal({
                       {columnSettings.category && <td className="invoice-preview-left">{item.category || "—"}</td>}
                       {columnSettings.code && <td className="invoice-preview-left">{item.code || "—"}</td>}
                       <td className="invoice-preview-left">{item.name}</td>
-                      <td>{item.size || "—"}</td>
-                      <td>{calculateSizeExpression(item.size) || "—"}</td>
+                      {columnSettings.size && <td>{item.size || "—"}</td>}
+                      {columnSettings.size && <td>{calculateSizeExpression(item.size) || "—"}</td>}
                       {columnSettings.hsn && <td>{item.hsn || "—"}</td>}
                       {columnSettings.description && <td>{item.description || "—"}</td>}
                       {columnSettings.discount && <td>{item.discount || "—"}</td>}
@@ -2083,6 +2084,7 @@ function SaleEntryForm({
     hsn: false,
     description: false,
     discount: false,
+    size: itemSettings.size === true,
   });
   const [tableSettingsOpen, setTableSettingsOpen] = useState(false);
   const [tableSettingsPosition, setTableSettingsPosition] = useState(null);
@@ -2292,10 +2294,10 @@ function SaleEntryForm({
     + 170
     + enabledCustomFields.length * 100;
   const columnsBeforeQuantity = 2
-    + visibleColumns.length
+    + visibleColumns.filter(([key]) => key !== "size").length
     + itemSettingColumns.filter(([key]) => key !== "size").length
     + enabledCustomFields.length
-    + 2;
+    + (columnSettings.size ? 2 : 0);
   const visiblePartyOptions = parties.filter((party) =>
     party.name.toLowerCase().includes(customer.trim().toLowerCase()) ||
     (party.phone || "").includes(customer.trim()),
@@ -3100,8 +3102,8 @@ function SaleEntryForm({
                   {columnSettings.category && <th rowSpan="2">Category</th>}
                   {columnSettings.code && <th rowSpan="2">Item Code</th>}
                   <th className="sale-item-heading" rowSpan="2">Item</th>
-                  <th className="sale-size-heading" rowSpan="2">{itemLabels.size}</th>
-                  <th className="sale-size-result-heading" rowSpan="2">Calculated Size</th>
+                  {columnSettings.size && <th className="sale-size-heading" rowSpan="2">{itemLabels.size}</th>}
+                  {columnSettings.size && <th className="sale-size-result-heading" rowSpan="2">Calculated Size</th>}
                   {columnSettings.hsn && <th rowSpan="2">HSN/SAC Code</th>}
                   {columnSettings.description && <th rowSpan="2">Description</th>}
                   {showDiscountColumn && <th rowSpan="2">Discount</th>}
@@ -3127,8 +3129,8 @@ function SaleEntryForm({
                 {columnSettings.category && <th>Category</th>}
                 {columnSettings.code && <th>Item Code</th>}
                 <th className="sale-item-heading">Item</th>
-                <th className="sale-size-heading">{itemLabels.size}</th>
-                <th className="sale-size-result-heading">Calculated Size</th>
+                {columnSettings.size && <th className="sale-size-heading">{itemLabels.size}</th>}
+                {columnSettings.size && <th className="sale-size-result-heading">Calculated Size</th>}
                 {columnSettings.hsn && <th>HSN/SAC Code</th>}
                 {columnSettings.description && <th>Description</th>}
                 {showDiscountColumn && <th>Discount</th>}
@@ -3167,7 +3169,7 @@ function SaleEntryForm({
                     {availableItems.map((item) => <option key={item.id} value={item.name} />)}
                   </datalist>
                 </td>
-                <td className="sale-size-cell">
+                {columnSettings.size && <td className="sale-size-cell">
                   <input
                     type="text"
                     value={row.size}
@@ -3175,10 +3177,10 @@ function SaleEntryForm({
                     placeholder="e.g. 16*16"
                     aria-label={`${itemLabels.size} for row ${index + 1}`}
                   />
-                </td>
-                <td className="sale-size-result-cell">
+                </td>}
+                {columnSettings.size && <td className="sale-size-result-cell">
                   <output>{sizeResults[index] || "—"}</output>
-                </td>
+                </td>}
                 {columnSettings.hsn && <td><input value={row.hsn} onChange={(event) => updateRow(index, "hsn", event.target.value)} aria-label={`HSN code for row ${index + 1}`} /></td>}
                 {columnSettings.description && <td>
                   <input value={row.description} onChange={(event) => updateRow(index, "description", event.target.value)} aria-label={`Description for row ${index + 1}`} />
