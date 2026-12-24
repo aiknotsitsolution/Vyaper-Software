@@ -6306,7 +6306,7 @@ button {
   position: relative;
   display: grid;
   min-height: 39px;
-  grid-template-columns: minmax(0, 1fr) 24px 80px;
+  grid-template-columns: minmax(0, 1fr) 24px 80px 105px;
   align-items: center;
   border-top: 1px solid #edf0f3;
   border-bottom: 1px solid #e2e6eb;
@@ -6364,11 +6364,11 @@ button {
 }
 
 .party-list-row {
-  display: flex;
+  display: grid;
   width: 100%;
   min-height: 42px;
+  grid-template-columns: minmax(0, 1fr) 80px 105px;
   align-items: center;
-  justify-content: space-between;
   border: 0;
   background: #fff;
   padding: 0 11px;
@@ -6381,8 +6381,17 @@ button {
   background: #d6edf9;
 }
 
+.party-list-row span:nth-child(2) {
+  color: #00b77a;
+}
+
 .party-list-row span:last-child {
   color: #00b77a;
+  text-align: right;
+}
+
+.party-list-row span:last-child.to-pay {
+  color: #ef4444;
 }
 
 .party-empty-list {

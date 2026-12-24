@@ -99,6 +99,47 @@ function partyPayloadFromForm(party) {
   };
 }
 
+function getOpeningBalance(party) {
+  const openingBalance = Math.abs(Number(party.openingBalance ?? party.balance ?? 0) || 0);
+  return party.balanceType === "toPay" ? -openingBalance : openingBalance;
+}
+
+function summarizePartyDocuments(party, salesDocuments, purchaseDocuments) {
+  const partyId = String(party.id);
+  const sales = salesDocuments.filter((document) => String(document.partyId || "") === partyId);
+  const purchases = purchaseDocuments.filter((document) => String(document.partyId || "") === partyId);
+  const documentTotal = (document) => Number(document.total || 0) || 0;
+  const documentBalance = (document) => {
+    const balance = Number(document.balance);
+    if (Number.isFinite(balance)) return Math.max(0, balance);
+    return Math.max(0, documentTotal(document) - (Number(document.paid || document.received) || 0));
+  };
+  const amount = [...sales, ...purchases].reduce((sum, document) => sum + documentTotal(document), 0);
+  const salePending = sales.reduce((sum, document) => sum + documentBalance(document), 0);
+  const purchasePending = purchases.reduce((sum, document) => sum + documentBalance(document), 0);
+
+  return {
+    amount: amount.toFixed(2),
+    pendingBalance: (getOpeningBalance(party) + salePending - purchasePending).toFixed(2),
+  };
+}
+
+async function listAllDocuments(listDocuments, type, signal) {
+  const pageSize = 200;
+  const allDocuments = [];
+  let page = 1;
+  let pages;
+
+  do {
+    const result = await listDocuments(type, { page, limit: pageSize }, signal);
+    allDocuments.push(...(result.data || []));
+    pages = Number(result.pagination?.pages) || 1;
+    page += 1;
+  } while (page <= pages);
+
+  return allDocuments;
+}
+
 const transactionColumns = [
   { key: "type", label: "Type", inputType: "search" },
   { key: "number", label: "Number", inputType: "search" },
@@ -588,13 +629,16 @@ function PartiesPage() {
 
   useEffect(() => {
     const controller = new AbortController();
-    listParties({}, controller.signal)
-      .then((result) => {
-        const loadedParties = result.data.map((party) => ({
-          ...party,
-          amount: Number(party.balance || 0).toFixed(2),
-          transactions: [],
-        }));
+    Promise.all([
+      listParties({}, controller.signal),
+      listAllDocuments(listSalesDocuments, "sale-invoice", controller.signal),
+      listAllDocuments(listPurchaseDocuments, "purchase-bill", controller.signal),
+    ])
+      .then(([partyResult, salesDocuments, purchaseDocuments]) => {
+        const loadedParties = partyResult.data.map((party) => {
+          const summary = summarizePartyDocuments(party, salesDocuments, purchaseDocuments);
+          return { ...party, ...summary, transactions: [] };
+        });
         setPartyState({
           parties: loadedParties,
           selectedId: loadedParties[0]?.id ?? null,
@@ -612,7 +656,7 @@ function PartiesPage() {
   const visibleParties = useMemo(
     () => parties.filter((party) => {
       const matchesName = party.name.toLowerCase().includes(search.toLowerCase());
-      const balance = Number(party.balance || 0);
+      const balance = Number(party.pendingBalance || 0);
       const matchesBalance = partyBalanceFilter === "all"
         || (partyBalanceFilter === "toCollect" && balance > 0)
         || (partyBalanceFilter === "toPay" && balance < 0)
@@ -629,13 +673,21 @@ function PartiesPage() {
 
     const controller = new AbortController();
     Promise.all([
-      listSalesDocuments("sale-invoice", { partyId: selectedPartyId, limit: 100 }, controller.signal),
-      listPurchaseDocuments("purchase-bill", { partyId: selectedPartyId, limit: 100 }, controller.signal),
+      listAllDocuments(
+        (type, params, signal) => listSalesDocuments(type, { ...params, partyId: selectedPartyId }, signal),
+        "sale-invoice",
+        controller.signal,
+      ),
+      listAllDocuments(
+        (type, params, signal) => listPurchaseDocuments(type, { ...params, partyId: selectedPartyId }, signal),
+        "purchase-bill",
+        controller.signal,
+      ),
     ])
-      .then(async ([sales, purchases]) => {
+      .then(async ([salesDocuments, purchaseDocuments]) => {
         const rows = [
-          ...sales.data.map((document) => ({ ...document, type: "Sale Invoice" })),
-          ...purchases.data.map((document) => ({ ...document, type: "Purchase Bill" })),
+          ...salesDocuments.map((document) => ({ ...document, type: "Sale Invoice" })),
+          ...purchaseDocuments.map((document) => ({ ...document, type: "Purchase Bill" })),
         ].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
         const itemIds = [...new Set(rows.flatMap((transaction) => (
           transaction.items || []
@@ -652,6 +704,14 @@ function PartiesPage() {
           })),
         }));
         setTransactionState({ partyId: selectedPartyId, rows: rowsWithImages, loading: false, error: "" });
+        setPartyState((previous) => ({
+          ...previous,
+          parties: previous.parties.map((party) => {
+            if (String(party.id) !== String(selectedPartyId)) return party;
+            const summary = summarizePartyDocuments(party, salesDocuments, purchaseDocuments);
+            return { ...party, ...summary };
+          }),
+        }));
       })
       .catch((error) => {
         if (error.name !== "AbortError") {
@@ -694,7 +754,8 @@ function PartiesPage() {
       const savedParty = await createParty(payload);
       const newParty = {
         ...savedParty,
-        amount: Number(savedParty.balance || 0).toFixed(2),
+        amount: "0.00",
+        pendingBalance: getOpeningBalance(savedParty).toFixed(2),
         transactions: [],
       };
       setPartyState((previous) => ({
@@ -727,7 +788,12 @@ function PartiesPage() {
             ? {
               ...current,
               ...updatedParty,
-              amount: Number(updatedParty.balance ?? current.balance ?? 0).toFixed(2),
+              amount: current.amount,
+              pendingBalance: (
+                Number(current.pendingBalance || 0)
+                - getOpeningBalance(current)
+                + getOpeningBalance(updatedParty)
+              ).toFixed(2),
               transactions: current.transactions || [],
             }
             : current
@@ -808,6 +874,7 @@ function PartiesPage() {
               </label>
             )}
             <span>Amount</span>
+            <span>Pending Balance</span>
           </div>
           <div className="party-list-rows">
             {visibleParties.map((party) => (
@@ -818,6 +885,7 @@ function PartiesPage() {
               >
                 <span>{party.name}</span>
                 <span>{party.amount}</span>
+                <span className={Number(party.pendingBalance) < 0 ? "to-pay" : ""}>{party.pendingBalance}</span>
               </button>
             ))}
             {visibleParties.length === 0 && <p className="party-empty-list">No parties found.</p>}
