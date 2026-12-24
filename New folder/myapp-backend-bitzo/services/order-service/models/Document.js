@@ -24,6 +24,13 @@ const documentSchema = new Schema({
   description: String,
   termsTitle: String,
   terms: String,
+  termsApplicable: { type: [String], default: [] },
+  attachment: {
+    name: String,
+    type: String,
+    size: Number,
+    data: String,
+  },
   convertedFrom: Schema.Types.ObjectId,
 }, { timestamps: true });
 

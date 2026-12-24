@@ -10,4 +10,5 @@ startService({
   port: serviceConfig.port,
   dbName: serviceConfig.dbName,
   routes: (app) => app.use(serviceConfig.mount, orderRoutes()),
+  jsonLimit: "20mb",
 }).catch((error) => { console.error(error); process.exit(1); });

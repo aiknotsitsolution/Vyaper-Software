@@ -7,6 +7,7 @@ import {
   FileUp,
   Plus,
   Settings,
+  X,
 } from "lucide-react";
 import { notify } from "@/shared/notifications/toastQueue";
 import { PartyModal } from "@/features/parties/PartiesPage";
@@ -24,6 +25,16 @@ const columnOptions = [
   { key: "hsn", label: "HSN/SAC Code", checked: true },
   { key: "description", label: "Description", checked: false },
   { key: "discount", label: "Discount", checked: false },
+];
+
+const termsApplicationOptions = [
+  ["sale-invoice", "Sale Invoice"],
+  ["sales-order", "Sale Order"],
+  ["delivery-challan", "Delivery Challan"],
+  ["estimate-quotation", "Estimation/Quotation"],
+  ["purchase-bill", "Purchase Bill"],
+  ["purchase-order", "Purchase Order"],
+  ["proforma-invoice", "Proforma Invoice"],
 ];
 
 function localDateValue() {
@@ -51,6 +62,15 @@ function itemTax(item) {
 
 function displayAmount(value) {
   return String(Number((Number(value) || 0).toFixed(2)));
+}
+
+function readFileAsDataUrl(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result || ""));
+    reader.onerror = () => reject(new Error("The bill file could not be read."));
+    reader.readAsDataURL(file);
+  });
 }
 
 function calculateSizeExpression(value) {
@@ -107,16 +127,42 @@ export default function PurchasePage() {
   const [partyModalOpen, setPartyModalOpen] = useState(false);
   const [partyModalError, setPartyModalError] = useState("");
   const billFileInput = useRef(null);
-  const [billFileName, setBillFileName] = useState("");
+  const [billAttachment, setBillAttachment] = useState(() => bill?.attachment || null);
+  const imageFileInput = useRef(null);
+  const documentFileInput = useRef(null);
+  const [imageFileName, setImageFileName] = useState("");
+  const [documentFileName, setDocumentFileName] = useState("");
   const [availableItems, setAvailableItems] = useState([]);
   const [phone, setPhone] = useState(bill?.phone || "");
   const [number, setNumber] = useState(bill?.number || "");
   const [date, setDate] = useState(bill?.date || localDateValue());
   const [stateOfSupply, setStateOfSupply] = useState(bill?.stateOfSupply || "");
   const [paymentType, setPaymentType] = useState(bill?.paymentType || "Cash");
+  const [paymentRows, setPaymentRows] = useState(() => [{
+    id: 1,
+    type: bill?.paymentType || "Cash",
+    amount: bill?.paid ? String(bill.paid) : "",
+    reference: "",
+  }]);
+  const [paymentTypes] = useState(["Cash", "Credit", "Bank Transfer", "UPI"]);
   const [bankAccounts, setBankAccounts] = useState([]);
   const [bankAccountId, setBankAccountId] = useState("");
-  const [paidAmount, setPaidAmount] = useState(bill?.paid ? String(bill.paid) : "");
+  const [termsOpen, setTermsOpen] = useState(false);
+  const [termsTitle, setTermsTitle] = useState(bill?.termsTitle || "Purchase Bill");
+  const [terms, setTerms] = useState(bill?.terms || "");
+  const [termsApplicable, setTermsApplicable] = useState(
+    () => bill?.termsApplicable || ["purchase-bill"],
+  );
+  const [termsModalOpen, setTermsModalOpen] = useState(false);
+  const [termsDraft, setTermsDraft] = useState({
+    title: bill?.termsTitle || "Purchase Bill",
+    content: bill?.terms || "",
+  });
+  const [termsApplyTo, setTermsApplyTo] = useState(
+    () => bill?.termsApplicable || ["purchase-bill"],
+  );
+  const [descriptionOpen, setDescriptionOpen] = useState(false);
+  const [description, setDescription] = useState(bill?.description || "");
   const [items, setItems] = useState(() => {
     const savedItems = bill?.items || [];
     return [...savedItems.map((item) => ({
@@ -167,6 +213,7 @@ export default function PurchasePage() {
   const total = items.reduce((sum, item) => sum + itemTotal(item), 0);
   const taxTotal = items.reduce((sum, item) => sum + itemTax(item), 0);
   const quantityTotal = items.reduce((sum, item) => sum + (Number(item.qty) || 0), 0);
+  const paymentTotal = paymentRows.reduce((sum, row) => sum + (Number(row.amount) || 0), 0);
   const leadingColumnCount = 1
     + Number(itemSettings.category !== false)
     + Number(columns.code)
@@ -206,7 +253,52 @@ export default function PurchasePage() {
     }
   };
 
-  const selectBillFile = (event) => {
+  const updatePaymentRow = (id, key, value) => {
+    if (key === "type" && id === paymentRows[0]?.id) setPaymentType(value);
+    setPaymentRows((current) => current.map((row) => {
+      if (row.id !== id) return row;
+      return { ...row, [key]: value };
+    }));
+  };
+
+  const addPaymentRow = () => {
+    setPaymentRows((current) => [...current, {
+      id: Date.now(),
+      type: "",
+      amount: "",
+      reference: "",
+    }]);
+  };
+
+  const selectExtraFile = (event, kind) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    if (file.size > 10 * 1024 * 1024) {
+      setError("The selected file must be 10 MB or smaller.");
+      event.target.value = "";
+      return;
+    }
+    if (kind === "image") setImageFileName(file.name);
+    if (kind === "document") setDocumentFileName(file.name);
+    setError("");
+    notify(`${kind === "image" ? "Image" : "Document"} selected`, file.name);
+  };
+
+  const openTermsModal = () => {
+    setTermsDraft({ title: termsTitle, content: terms });
+    setTermsApplyTo(termsApplicable);
+    setTermsModalOpen(true);
+  };
+
+  const saveTermsModal = (event) => {
+    event.preventDefault();
+    setTermsTitle(termsDraft.title.trim() || "Purchase Bill");
+    setTerms(termsDraft.content);
+    setTermsApplicable(termsApplyTo);
+    setTermsModalOpen(false);
+  };
+
+  const selectBillFile = async (event) => {
     const file = event.target.files?.[0];
     if (!file) return;
     if (file.size > 10 * 1024 * 1024) {
@@ -214,9 +306,25 @@ export default function PurchasePage() {
       event.target.value = "";
       return;
     }
-    setBillFileName(file.name);
-    setError("");
-    notify("Bill attached", `${file.name} is ready to upload with this purchase.`);
+    if (!file.type.startsWith("image/") && file.type !== "application/pdf") {
+      setError("Upload a PDF or image file.");
+      event.target.value = "";
+      return;
+    }
+    try {
+      const data = await readFileAsDataUrl(file);
+      setBillAttachment({
+        name: file.name,
+        type: file.type,
+        size: file.size,
+        data,
+      });
+      setError("");
+      notify("Bill attached", `${file.name} will be saved with this purchase.`);
+    } catch (fileError) {
+      setError(fileError.message);
+      event.target.value = "";
+    }
   };
 
   const updateItem = (index, key, value) => {
@@ -265,6 +373,10 @@ export default function PurchasePage() {
       setError("Select a bank account for this payment type.");
       return;
     }
+    if (paymentRows.some((row) => (Number(row.amount) || 0) > 0 && !row.type)) {
+      setError("Select a payment type for every amount entered.");
+      return;
+    }
 
     setSaving(true);
     try {
@@ -277,6 +389,11 @@ export default function PurchasePage() {
         paymentMode: paymentType,
         stateOfSupply,
         roundOff,
+        description: description.trim(),
+        termsTitle,
+        terms: terms.trim(),
+        termsApplicable,
+        attachment: billAttachment || undefined,
         items: savedItems.map((item) => ({
           itemId: item.itemId || undefined,
           name: item.item.trim(),
@@ -302,16 +419,20 @@ export default function PurchasePage() {
       const savedBill = bill
         ? await updatePurchaseDocument("purchase-bill", bill.id, billBody)
         : await createPurchaseDocument("purchase-bill", billBody);
-      const additionalPayment = Math.max(0, (Number(paidAmount) || 0) - (Number(bill?.paid) || 0));
-      if (additionalPayment > 0 && paymentType !== "Credit") {
+      let alreadyPaid = Number(bill?.paid) || 0;
+      for (const row of paymentRows) {
+        const rowAmount = Number(row.amount) || 0;
+        const additionalPayment = Math.max(0, rowAmount - alreadyPaid);
+        alreadyPaid = Math.max(0, alreadyPaid - rowAmount);
+        if (additionalPayment <= 0 || row.type === "Credit") continue;
         try {
           await createFinanceRecord("payment-out", {
             partyId,
             partyName: party.trim(),
             amount: additionalPayment,
             date,
-            paymentType,
-            bankAccountId: paymentType === "Cash" ? undefined : bankAccountId,
+            paymentType: row.type,
+            bankAccountId: row.type === "Cash" ? undefined : bankAccountId,
             allocations: [{ slug: "purchase-bill", docId: savedBill.id, amount: additionalPayment }],
           });
         } catch (paymentError) {
@@ -577,22 +698,68 @@ export default function PurchasePage() {
       </div>
 
       <div className="purchase-summary">
-        <button type="button" className="purchase-terms-button">☷ &nbsp; ADD TERMS &amp; CONDITIONS</button>
+        <div className="purchase-terms-area">
+          <button type="button" className="purchase-terms-button" onClick={() => setTermsOpen((open) => !open)}>
+            ☷ &nbsp; ADD TERMS &amp; CONDITIONS
+          </button>
+          {termsOpen && (
+            <div className="purchase-terms-panel">
+              <label>
+                <span>Title</span>
+                <select value={termsTitle} onChange={(event) => setTermsTitle(event.target.value)}>
+                  <option>Purchase Bill</option>
+                  <option>None</option>
+                </select>
+              </label>
+              <button type="button" onClick={openTermsModal}>ⓘ &nbsp; Add Terms &amp; Condition</button>
+              <textarea value={terms} onChange={(event) => setTerms(event.target.value)} aria-label="Terms and conditions" />
+            </div>
+          )}
+        </div>
         <div className="purchase-payment-fields">
-          <label>
-            Payment Type
-            <select value={paymentType} onChange={(event) => setPaymentType(event.target.value)}><option>Cash</option><option>Credit</option><option>Bank Transfer</option><option>UPI</option></select>
-          </label>
-          <button type="button" className="purchase-add-payment"><Plus size={15} /> Add Payment type</button>
-          <button type="button" className="purchase-add-description"><FileUp size={15} /> ADD DESCRIPTION</button>
+          <div className="purchase-payment-panel">
+            {paymentRows.map((row, index) => (
+              <div className="purchase-payment-row" key={row.id}>
+                <label>
+                  Payment Type
+                  <select value={row.type} onChange={(event) => updatePaymentRow(row.id, "type", event.target.value)}>
+                    <option value="">Select Type</option>
+                    {paymentTypes.map((type) => <option key={type}>{type}</option>)}
+                  </select>
+                </label>
+                <label>
+                  Amount
+                  <input type="number" min="0" value={row.amount} onChange={(event) => updatePaymentRow(row.id, "amount", event.target.value)} aria-label={`Payment amount ${index + 1}`} />
+                </label>
+                <input value={row.reference} onChange={(event) => updatePaymentRow(row.id, "reference", event.target.value)} placeholder="Reference No." aria-label={`Payment reference ${index + 1}`} />
+                {paymentRows.length > 1 && (
+                  <button type="button" aria-label={`Remove payment ${index + 1}`} onClick={() => setPaymentRows((current) => current.filter((entry) => entry.id !== row.id))}>×</button>
+                )}
+              </div>
+            ))}
+            <button type="button" className="purchase-add-payment" onClick={addPaymentRow}>
+              <Plus size={15} /> Add Payment type
+            </button>
+            <strong className="purchase-payment-total">Total payment: {displayAmount(paymentTotal)}</strong>
+          </div>
+          <button type="button" className="purchase-add-description" onClick={() => setDescriptionOpen((open) => !open)}>
+            <FileUp size={15} /> ADD DESCRIPTION
+          </button>
+          {descriptionOpen && <textarea value={description} onChange={(event) => setDescription(event.target.value)} aria-label="Purchase description" />}
+          <input ref={imageFileInput} type="file" accept="image/*" hidden onChange={(event) => selectExtraFile(event, "image")} />
+          <button type="button" className="purchase-add-description" onClick={() => imageFileInput.current?.click()}>
+            <Plus size={15} /> {imageFileName || "ADD IMAGE"}
+          </button>
+          <input ref={documentFileInput} type="file" accept=".pdf,.doc,.docx" hidden onChange={(event) => selectExtraFile(event, "document")} />
+          <button type="button" className="purchase-add-description" onClick={() => documentFileInput.current?.click()}>
+            <FileUp size={15} /> {documentFileName || "ADD DOCUMENT"}
+          </button>
         </div>
         <div className="purchase-grand-total">
           <label><input type="checkbox" checked={roundOff} onChange={(event) => setRoundOff(event.target.checked)} /> Round Off</label>
           <input aria-label="Round off" />
           <strong>Total</strong>
           <input aria-label="Purchase total" value={displayAmount(total)} readOnly />
-          <strong>Paid</strong>
-          <input aria-label="Paid amount" type="number" min="0" value={paidAmount} onChange={(event) => setPaidAmount(event.target.value)} />
         </div>
       </div>
 
@@ -609,10 +776,10 @@ export default function PurchasePage() {
         <button
           type="button"
           className="purchase-upload"
-          title={billFileName || "Upload Bill"}
+          title={billAttachment?.name || "Upload Bill"}
           onClick={() => billFileInput.current?.click()}
         >
-          <FileUp size={16} /> {billFileName || "Upload Bill"}
+          <FileUp size={16} /> {billAttachment?.name || "Upload Bill"}
         </button>
         <div>
           <button type="button" className="purchase-share">Share <ChevronDown size={15} /></button>
@@ -621,6 +788,60 @@ export default function PurchasePage() {
           </button>
         </div>
       </footer>
+      {termsModalOpen && (
+        <div className="sale-terms-modal-backdrop" onMouseDown={(event) => {
+          if (event.target === event.currentTarget) setTermsModalOpen(false);
+        }}>
+          <form className="sale-terms-modal" onSubmit={saveTermsModal} role="dialog" aria-modal="true" aria-labelledby="purchase-terms-modal-title">
+            <header>
+              <h2 id="purchase-terms-modal-title">Add Terms &amp; Conditions</h2>
+              <button type="button" aria-label="Close dialog" onClick={() => setTermsModalOpen(false)}><X size={20} /></button>
+            </header>
+            <label>
+              <span>Title</span>
+              <input
+                autoFocus
+                maxLength={80}
+                value={termsDraft.title}
+                onChange={(event) => setTermsDraft((current) => ({ ...current, title: event.target.value }))}
+                placeholder="Enter title"
+              />
+            </label>
+            <label>
+              <span>Terms &amp; Conditions</span>
+              <textarea
+                rows={4}
+                value={termsDraft.content}
+                onChange={(event) => setTermsDraft((current) => ({ ...current, content: event.target.value }))}
+                placeholder="Enter terms and conditions"
+              />
+            </label>
+            <fieldset>
+              <legend>Applicable for</legend>
+              <div className="sale-terms-applications">
+                {termsApplicationOptions.map(([value, label]) => (
+                  <label key={value}>
+                    <input
+                      type="checkbox"
+                      checked={termsApplyTo.includes(value)}
+                      onChange={(event) => setTermsApplyTo((current) => (
+                        event.target.checked
+                          ? [...current, value]
+                          : current.filter((entry) => entry !== value)
+                      ))}
+                    />
+                    <span>{label}</span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+            <footer>
+              <button type="button" onClick={() => setTermsModalOpen(false)}>Cancel</button>
+              <button type="submit">Save Changes</button>
+            </footer>
+          </form>
+        </div>
+      )}
       {partyModalOpen && (
         <PartyModal
           onClose={() => setPartyModalOpen(false)}

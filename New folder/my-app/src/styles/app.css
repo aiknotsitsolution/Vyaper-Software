@@ -8747,7 +8747,7 @@ button {
 
 .purchase-payment-fields {
   display: flex;
-  width: 200px;
+  width: 390px;
   flex-direction: column;
   gap: 10px;
 }
@@ -8785,6 +8785,145 @@ button {
   min-width: 0;
   width: 150px;
   height: 38px;
+}
+
+.purchase-terms-area {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.purchase-terms-panel {
+  display: flex;
+  width: 360px;
+  flex-direction: column;
+  gap: 10px;
+  border: 1px solid #dde4eb;
+  border-radius: 5px;
+  background: #fff;
+  padding: 15px;
+}
+
+.purchase-terms-panel label {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  color: #65758b;
+  font-size: 11px;
+}
+
+.purchase-terms-panel select,
+.purchase-terms-panel textarea,
+.purchase-payment-fields textarea {
+  border: 1px solid #d2d7dd;
+  border-radius: 4px;
+  background: #fff;
+  padding: 8px 10px;
+  color: #3d4a5e;
+  font: inherit;
+  font-size: 12px;
+}
+
+.purchase-terms-panel textarea,
+.purchase-payment-fields textarea {
+  min-height: 74px;
+  resize: vertical;
+}
+
+.purchase-terms-panel button {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  color: #0876e8;
+  font: inherit;
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.purchase-payment-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  border: 1px solid #dde4eb;
+  border-radius: 5px;
+  background: #fff;
+  padding: 14px;
+}
+
+.purchase-payment-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  align-items: end;
+}
+
+.purchase-payment-row > input {
+  grid-column: 1 / 2;
+  height: 34px;
+  border: 1px solid #d2d7dd;
+  border-radius: 4px;
+  padding: 0 9px;
+  color: #3d4a5e;
+  font: inherit;
+  font-size: 12px;
+}
+
+.purchase-payment-row > button {
+  grid-column: 2 / 3;
+  grid-row: 2;
+  width: 26px;
+  height: 26px;
+  justify-self: end;
+  border: 0;
+  background: transparent;
+  color: #b3474c;
+  font-size: 18px;
+  cursor: pointer;
+}
+
+.purchase-payment-row label {
+  min-width: 0;
+}
+
+.purchase-payment-row input[type="number"] {
+  width: 100%;
+  height: 38px;
+  border: 1px solid #d2d7dd;
+  border-radius: 4px;
+  padding: 0 9px;
+  color: #3d4a5e;
+  font: inherit;
+  font-size: 12px;
+}
+
+.purchase-new-payment-type {
+  display: flex;
+  gap: 6px;
+}
+
+.purchase-new-payment-type input {
+  min-width: 0;
+  flex: 1;
+  height: 34px;
+  border: 1px solid #d2d7dd;
+  border-radius: 4px;
+  padding: 0 9px;
+}
+
+.purchase-new-payment-type button {
+  border: 0;
+  border-radius: 4px;
+  background: #0876e8;
+  padding: 0 12px;
+  color: #fff;
+  cursor: pointer;
+}
+
+.purchase-payment-total {
+  color: #56647a;
+  font-size: 12px;
+  text-align: right;
 }
 
 .purchase-grand-total {

@@ -37,6 +37,13 @@ const documentSchema = z.object({
   stateOfSupply: text(100), paymentMode: text(60), description: text(1000),
   termsTitle: text(100), terms: text(2000), roundOff: z.union([z.boolean(), z.coerce.number()]).optional(),
   roundOffAmount: z.coerce.number().finite().optional(),
+  termsApplicable: z.array(z.string().trim().min(1).max(60)).optional(),
+  attachment: z.object({
+    name: z.string().trim().min(1).max(255),
+    type: z.string().trim().min(1).max(100),
+    size: z.coerce.number().finite().min(0),
+    data: z.string().min(1).max(20_000_000),
+  }).optional(),
   items: z.array(lineSchema).min(1).max(200),
 });
 
