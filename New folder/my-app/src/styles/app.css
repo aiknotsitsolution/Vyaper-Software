@@ -11371,6 +11371,14 @@ button {
   box-shadow: 0 16px 48px rgb(0 0 0 / 24%);
 }
 
+.sale-estimate-terms-modal {
+  width: min(100%, 620px);
+}
+
+.sale-estimate-terms-modal .sale-terms-applications {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
 .purchase-terms-modal {
   width: min(100%, 760px);
   max-height: calc(100dvh - 40px);

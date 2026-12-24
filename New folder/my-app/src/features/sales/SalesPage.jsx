@@ -2014,7 +2014,7 @@ function SaleEntryForm({
   const isProforma = kind === "proforma";
   const isEstimate = kind === "estimate";
   const isQuotation = isProforma || isEstimate;
-  const isTermsLibraryEnabled = isProforma || kind === "sale";
+  const isTermsLibraryEnabled = isProforma || isEstimate || kind === "sale";
   const isTabbedEntry = tabId !== null;
   const currentEntryState = entryState || location.state || {};
   const editDocument = currentEntryState.editDocument || null;
@@ -2443,7 +2443,7 @@ function SaleEntryForm({
       const savedTerm = customTerms.find((entry) => entry.title === title);
       if (savedTerm) {
         setTerms(savedTerm.content || "");
-      } else if (title === (isProforma ? "Proforma Invoice" : "Sale Invoice")) {
+      } else if (title === (isProforma ? "Proforma Invoice" : isEstimate ? "Estimate Quotation" : "Sale Invoice")) {
         setTerms("Thanks for doing business with us!");
       }
     }
@@ -3291,8 +3291,8 @@ function SaleEntryForm({
                         <button type="button" role="option" onClick={openTermsModal}>
                           <Plus size={15} /> Add Terms &amp; Condition
                         </button>
-                        <button type="button" role="option" aria-selected={termsTitle === (isProforma ? "Proforma Invoice" : "Sale Invoice")} onClick={() => chooseTerms(isProforma ? "Proforma Invoice" : "Sale Invoice")}>
-                          {isProforma ? "Proforma Invoice" : "Sale Invoice"}
+                        <button type="button" role="option" aria-selected={termsTitle === (isProforma ? "Proforma Invoice" : isEstimate ? "Estimate Quotation" : "Sale Invoice")} onClick={() => chooseTerms(isProforma ? "Proforma Invoice" : isEstimate ? "Estimate Quotation" : "Sale Invoice")}>
+                          {isProforma ? "Proforma Invoice" : isEstimate ? "Estimate Quotation" : "Sale Invoice"}
                         </button>
                         {customTerms
                           .filter((entry) => Array.isArray(entry.appliesTo) && entry.appliesTo.includes(documentType))
@@ -3770,7 +3770,7 @@ function SaleEntryForm({
         <div className="sale-terms-modal-backdrop" onMouseDown={(event) => {
           if (event.target === event.currentTarget) closeTermsModal();
         }}>
-          <form className="sale-terms-modal" onSubmit={saveCustomTerms} role="dialog" aria-modal="true" aria-labelledby="sale-terms-modal-title">
+          <form className={`sale-terms-modal${isEstimate ? " sale-estimate-terms-modal" : ""}`} onSubmit={saveCustomTerms} role="dialog" aria-modal="true" aria-labelledby="sale-terms-modal-title">
             <header>
               <h2 id="sale-terms-modal-title">Add Terms &amp; Conditions</h2>
               <button type="button" aria-label="Close dialog" disabled={termsSaving} onClick={closeTermsModal}><X size={20} /></button>
