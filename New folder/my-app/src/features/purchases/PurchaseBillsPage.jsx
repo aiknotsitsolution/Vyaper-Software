@@ -8,9 +8,11 @@ import {
   MoreVertical,
   Plus,
   Printer,
+  ReceiptText,
   Search,
   Settings,
   Share2,
+  ShoppingCart,
   X,
 } from "lucide-react";
 import SystemCalculatorButton from "@/shared/components/SystemCalculatorButton";
@@ -371,6 +373,7 @@ export default function PurchaseBillsPage() {
   const { confirm, dialog } = useConfirmDialog();
   const navigate = useNavigate();
   const [billState, setBillState] = useState({ bills: [], error: "" });
+  const [loadingBills, setLoadingBills] = useState(true);
   const [period, setPeriod] = useState("This Month");
   const [customStart, setCustomStart] = useState(localDateValue(new Date(new Date().getFullYear(), new Date().getMonth(), 1)));
   const [customEnd, setCustomEnd] = useState(localDateValue(new Date(new Date().getFullYear(), new Date().getMonth() + 1, 0)));
@@ -383,6 +386,7 @@ export default function PurchaseBillsPage() {
 
   useEffect(() => {
     const controller = new AbortController();
+    setLoadingBills(true);
     listPurchaseDocuments("purchase-bill", { limit: 200 }, controller.signal)
       .then((result) => setBillState({
         bills: result.data.map((bill) => ({
@@ -395,6 +399,9 @@ export default function PurchaseBillsPage() {
       }))
       .catch((error) => {
         if (error.name !== "AbortError") setBillState((previous) => ({ ...previous, error: error.message }));
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoadingBills(false);
       });
     return () => controller.abort();
   }, []);
@@ -533,6 +540,7 @@ export default function PurchaseBillsPage() {
   return (
     <section className="purchase-bills-page">
       {dialog}
+      {loadingBills && <LoadingIndicator label="Loading purchase bills..." overlay />}
       <header className="purchase-bills-heading">
         <h1>Purchase Bills</h1>
         <div>
@@ -545,6 +553,19 @@ export default function PurchaseBillsPage() {
         </div>
       </header>
 
+      {billState.bills.length === 0 && !billState.error && !loadingBills ? (
+        <div className="purchase-bills-empty-state">
+          <span className="purchase-bills-empty-art" aria-hidden="true">
+            <ShoppingCart size={112} strokeWidth={2.2} />
+            <ReceiptText size={53} strokeWidth={1.5} />
+          </span>
+          <p>Make purchase bills &amp; print or share them with your parties directly via WhatsApp or Email.</p>
+          <button type="button" onClick={() => navigate("/purchase")}>
+            Add Your First Purchase Bill
+          </button>
+        </div>
+      ) : (
+        <>
       <div className="purchase-bills-filter-panel">
         <div className="purchase-bills-filter-row">
           <label>
@@ -636,6 +657,8 @@ export default function PurchaseBillsPage() {
           {visibleBills.length === 0 && <p className="purchase-bills-empty">No purchase bills found.</p>}
         </div>
       </section>
+        </>
+      )}
 
       {paymentBill && <PaymentOutModal bill={paymentBill} onClose={() => setPaymentBill(null)} onSave={savePayment} />}
       {previewBill && <PurchasePreview bill={previewBill} onClose={() => setPreviewBill(null)} />}

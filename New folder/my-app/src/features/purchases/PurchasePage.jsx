@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useSelector } from "react-redux";
 import { useLocation, useNavigate } from "react-router-dom";
 import {
@@ -106,6 +106,8 @@ export default function PurchasePage() {
   const [partyMenuOpen, setPartyMenuOpen] = useState(false);
   const [partyModalOpen, setPartyModalOpen] = useState(false);
   const [partyModalError, setPartyModalError] = useState("");
+  const billFileInput = useRef(null);
+  const [billFileName, setBillFileName] = useState("");
   const [availableItems, setAvailableItems] = useState([]);
   const [phone, setPhone] = useState(bill?.phone || "");
   const [number, setNumber] = useState(bill?.number || "");
@@ -202,6 +204,19 @@ export default function PurchasePage() {
       setPartyModalError(saveError.message);
       return false;
     }
+  };
+
+  const selectBillFile = (event) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    if (file.size > 10 * 1024 * 1024) {
+      setError("The bill file must be 10 MB or smaller.");
+      event.target.value = "";
+      return;
+    }
+    setBillFileName(file.name);
+    setError("");
+    notify("Bill attached", `${file.name} is ready to upload with this purchase.`);
   };
 
   const updateItem = (index, key, value) => {
@@ -583,7 +598,22 @@ export default function PurchasePage() {
 
       {error && <p className="purchase-form-error" role="alert">{error}</p>}
       <footer className="purchase-footer">
-        <button type="button" className="purchase-upload"><FileUp size={16} /> Upload Bill</button>
+        <input
+          ref={billFileInput}
+          type="file"
+          accept=".pdf,.png,.jpg,.jpeg,.webp"
+          aria-label="Upload purchase bill"
+          hidden
+          onChange={selectBillFile}
+        />
+        <button
+          type="button"
+          className="purchase-upload"
+          title={billFileName || "Upload Bill"}
+          onClick={() => billFileInput.current?.click()}
+        >
+          <FileUp size={16} /> {billFileName || "Upload Bill"}
+        </button>
         <div>
           <button type="button" className="purchase-share">Share <ChevronDown size={15} /></button>
           <button type="button" className="purchase-save" onClick={save} disabled={saving}>
