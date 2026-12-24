@@ -19259,10 +19259,62 @@ button {
   align-items: center;
 }
 
+.purchase-party-picker {
+  position: relative;
+}
+
 .purchase-party-block {
   display: flex;
   flex-direction: column;
   gap: 3px;
+}
+
+.purchase-party-menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  z-index: 30;
+  width: 230px;
+  max-height: 220px;
+  overflow-y: auto;
+  padding: 6px;
+  border: 1px solid #d9e1eb;
+  border-radius: 6px;
+  background: #fff;
+  box-shadow: 0 8px 24px rgb(35 55 85 / 18%);
+}
+
+.purchase-party-menu button {
+  display: flex;
+  width: 100%;
+  min-height: 34px;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 9px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: #334155;
+  text-align: left;
+}
+
+.purchase-party-menu button:hover,
+.purchase-party-menu button[aria-selected="true"] {
+  background: #edf6ff;
+}
+
+.purchase-party-menu button > span {
+  flex: 1;
+}
+
+.purchase-party-menu button > small {
+  color: #7a8799;
+  font-size: 11px;
+}
+
+.purchase-party-menu .purchase-add-party {
+  color: #0879d8;
+  font-weight: 600;
 }
 
 .purchase-current-balance {

@@ -9,7 +9,8 @@ import {
   Settings,
 } from "lucide-react";
 import { notify } from "@/shared/notifications/toastQueue";
-import { listParties } from "@/features/parties/partiesApi";
+import { PartyModal } from "@/features/parties/PartiesPage";
+import { createParty, listParties } from "@/features/parties/partiesApi";
 import { listItems } from "@/features/items/itemsApi";
 import { useItemCategories } from "@/features/items/useItemCategories";
 import { LoadingIndicator } from "@/shared/components/LoadingIndicator";
@@ -102,6 +103,9 @@ export default function PurchasePage() {
   const [party, setParty] = useState(bill?.partyName || bill?.party || "");
   const [partyId, setPartyId] = useState(bill?.partyId || "");
   const [parties, setParties] = useState([]);
+  const [partyMenuOpen, setPartyMenuOpen] = useState(false);
+  const [partyModalOpen, setPartyModalOpen] = useState(false);
+  const [partyModalError, setPartyModalError] = useState("");
   const [availableItems, setAvailableItems] = useState([]);
   const [phone, setPhone] = useState(bill?.phone || "");
   const [number, setNumber] = useState(bill?.number || "");
@@ -177,6 +181,27 @@ export default function PurchasePage() {
 
   const openItemSettings = () => {
     navigate("/settings", { state: { from: "/purchase", category: "Item" } });
+  };
+
+  const saveParty = async (newParty, keepOpen) => {
+    try {
+      const savedParty = await createParty({
+        ...newParty,
+        additionalFields: newParty.additionalFields
+          .filter((field) => field.enabled && field.name.trim())
+          .map(({ name }) => ({ name: name.trim(), value: "" })),
+      });
+      setParties((current) => [...current, savedParty]);
+      setParty(savedParty.name);
+      setPartyId(savedParty.id);
+      setPhone(savedParty.phone || "");
+      setPartyModalError("");
+      if (!keepOpen) setPartyModalOpen(false);
+      return true;
+    } catch (saveError) {
+      setPartyModalError(saveError.message);
+      return false;
+    }
   };
 
   const updateItem = (index, key, value) => {
@@ -300,28 +325,70 @@ export default function PurchasePage() {
       <div className="purchase-details">
         <div className="purchase-party-fields">
           <div className="purchase-party-block">
-            <label className="purchase-party-entry">
-              <span className="visually-hidden">Party name</span>
-              <input
-                className="purchase-party-select"
-                value={party}
-                onChange={(event) => {
-                  const value = event.target.value;
-                  const selectedParty = parties.find((entry) => entry.name === value);
-                  setParty(value);
-                  setPartyId(selectedParty?.id || "");
-                  setPhone(selectedParty?.phone || "");
-                }}
-                placeholder="Search by Name/Phone"
-                aria-label="Party name"
-                list="purchase-parties"
-              />
-              <datalist id="purchase-parties">
-                {parties.map((entry) => <option key={entry.id} value={entry.name} />)}
-              </datalist>
-              <span className="required-mark">*</span>
-              <ChevronDown size={16} aria-hidden="true" />
-            </label>
+            <div className="purchase-party-picker">
+              <label className="purchase-party-entry">
+                <span className="visually-hidden">Party name</span>
+                <input
+                  className="purchase-party-select"
+                  value={party}
+                  onChange={(event) => {
+                    const value = event.target.value;
+                    const selectedParty = parties.find((entry) => entry.name === value);
+                    setParty(value);
+                    setPartyId(selectedParty?.id || "");
+                    setPhone(selectedParty?.phone || "");
+                    setPartyMenuOpen(true);
+                  }}
+                  onFocus={() => setPartyMenuOpen(true)}
+                  onKeyDown={(event) => {
+                    if (event.key === "Escape") setPartyMenuOpen(false);
+                    if (event.key === "ArrowDown") setPartyMenuOpen(true);
+                  }}
+                  placeholder="Search by Name/Phone"
+                  aria-label="Party name"
+                  aria-expanded={partyMenuOpen}
+                  aria-haspopup="listbox"
+                />
+                <span className="required-mark">*</span>
+                <ChevronDown size={16} aria-hidden="true" />
+              </label>
+              {partyMenuOpen && (
+                <div className="purchase-party-menu" role="listbox" aria-label="Select party">
+                  <button
+                    type="button"
+                    className="purchase-add-party"
+                    onClick={() => {
+                      setPartyMenuOpen(false);
+                      setPartyModalError("");
+                      setPartyModalOpen(true);
+                    }}
+                  >
+                    <Plus size={15} /> Add Party
+                  </button>
+                  {parties
+                    .filter((entry) =>
+                      `${entry.name} ${entry.phone || ""}`.toLowerCase().includes(party.trim().toLowerCase()),
+                    )
+                    .map((entry) => (
+                      <button
+                        type="button"
+                        role="option"
+                        aria-selected={partyId === entry.id}
+                        key={entry.id}
+                        onClick={() => {
+                          setParty(entry.name);
+                          setPartyId(entry.id);
+                          setPhone(entry.phone || "");
+                          setPartyMenuOpen(false);
+                        }}
+                      >
+                        <span>{entry.name}</span>
+                        {entry.phone && <small>{entry.phone}</small>}
+                      </button>
+                    ))}
+                </div>
+              )}
+            </div>
             {paymentType !== "Cash" && paymentType !== "Credit" && (
               <label>
                 Bank account
@@ -524,6 +591,13 @@ export default function PurchasePage() {
           </button>
         </div>
       </footer>
+      {partyModalOpen && (
+        <PartyModal
+          onClose={() => setPartyModalOpen(false)}
+          onSave={saveParty}
+          error={partyModalError}
+        />
+      )}
     </section>
   );
 }

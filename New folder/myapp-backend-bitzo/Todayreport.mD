@@ -1,166 +1,150 @@
 # Daily Engineering Report
 
-**Date:** 22 December 2026
+**Date:** 23 December 2026
 
-**Project:** VyaparApp — Frontend and Backend
+**Project:** VyaparApp - Google Profile Manager Integration
 
 ---
 
 ## Delivery Snapshot
 
-| Workstreams | Backend tests | Frontend builds | Report and dashboard modules |
-|:--|:--|:--|:--|
-| 8 completed | 24 passed · 0 failed | Multiple production builds passed | Reports and Home updated |
+| Area | Outcome |
+| Frontend setup flow | 10-step Google Business Profile workflow completed |
+| Backend setup API | Dedicated workspace endpoints added |
+| Google OAuth | Secure authorization URL and callback flow implemented |
+| Data persistence | Setup and connection details saved to the active business |
+| Validation | Frontend build/lint passed; backend full suite passed |
 
 ## Executive Summary
 
-Today’s delivery completed the remaining item, transaction, purchase, report, Redux, dashboard, and tooltip workflows. Item Settings now controls visible fields across sales and purchase entry screens; custom fields are persisted through items and documents; size expressions show calculated values; and purchase entries support the same configured fields.
+Today’s work completed the Google Profile Manager integration from the sign-in button through the full business setup flow.
 
-The Reports module received functional account views for All Transactions, Profit and Loss, Trial Balance, and Balance Sheet, backed by report APIs. Redux now manages report and home-dashboard state. The Home dashboard received a redesigned graph, animations, loading states, and tooltips, with a dedicated WhatsApp brand icon.
+The frontend now loads the active business, restores saved setup data, and lets the user complete the business name, category, business type, address, existing-profile match, map pin, contact details, consent, and verification method steps.
 
-Frontend production builds passed throughout the work. The backend suite finished with 24 passing tests and no failures.
+The backend now exposes dedicated Google Profile setup and OAuth endpoints inside the workspace service. Setup data is validated and stored in the active business settings. OAuth state is signed with an expiry, and the callback exchanges the authorization code for Google account details.
 
-## Key Outcomes
-
-| Area | Outcome |
-|:--|:--|
-| Item Settings | Enabled item fields appear and disabled fields disappear across transaction tables |
-| Custom fields | Custom field names, values, item storage, and document storage are connected |
-| Size calculation | `16*16` is displayed as `256` in sale and purchase tables |
-| Purchase workflow | Purchase entry follows item settings and saves configured field values |
-| Reports | All Transactions, Profit and Loss, Trial Balance, and Balance Sheet now render structured results |
-| Redux | Report filters, report data, loading state, and Home dashboard data use Redux Toolkit |
-| Home dashboard | Better graph design, area fill, animation, loading shimmer, and hover tooltips |
-| Tooltips | A global tooltip provider is available across the application |
-| WhatsApp | Home integration card uses a proper green WhatsApp-style SVG icon |
+The Google access-blocked screen shown by the user is a Google OAuth consent-screen configuration issue. The OAuth app is currently in Testing mode and the signed-in account is not an approved test user. This is not a frontend or backend API failure.
 
 ## Work Completed
 
-### 1. Item Settings and transaction fields
+### 1. Google Profile Manager frontend
 
-- Connected item settings to the sales and purchase entry tables.
-- Category, Description, MRP, Serial No., Batch No., Expiry, Mfg. Date, Model No., and configured custom fields now follow enabled settings.
-- Disabled settings remove their corresponding table columns.
-- Added fixed Size and Calculated Size columns to item entry tables.
-- Size expressions such as `16*16` calculate and display `256`.
-- Standard fields and custom fields are included in document save payloads.
+- Sign-in button now starts the backend OAuth flow.
+- Added loading and error states for OAuth connection.
+- Added a 10-step setup flow matching the supplied screens.
+- Active business details load from the backend.
+- Saved setup values restore after refresh.
+- OAuth callback code and state are processed automatically.
+- Successful connection transitions to the setup flow.
 
-**Key files:** [`SalesPage.jsx`](../my-app/src/features/sales/SalesPage.jsx), [`PurchasePage.jsx`](../my-app/src/features/purchases/PurchasePage.jsx), [`SettingsPage.jsx`](../my-app/src/features/settings/SettingsPage.jsx), [`ItemsPage.jsx`](../my-app/src/features/items/ItemsPage.jsx)
+**Key file:** [`GoogleProfileManagerPage.jsx`](../my-app/src/features/integrations/GoogleProfileManagerPage.jsx)
 
-### 2. Custom item fields
+### 2. Dedicated frontend API
 
-- Added up to six configurable item fields in Item Settings.
-- Each field supports an enabled checkbox, custom name, and “Show in print” option.
-- Enabled fields appear in the Item form and sale/purchase transaction rows.
-- Added `customFields` storage to catalog items and order documents.
-- Added backend Zod validation and MongoDB Mixed-field persistence.
+- Added setup load/save API calls.
+- Added OAuth start API call.
+- Added OAuth callback API call.
+- Uses the existing authenticated API client and active business header.
 
-**Key files:** [`SettingsPage.jsx`](../my-app/src/features/settings/SettingsPage.jsx), [`ItemsPage.jsx`](../my-app/src/features/items/ItemsPage.jsx), [`Item.js`](services/catalog-service/models/Item.js), [`catalogController.js`](services/catalog-service/controller/catalogController.js), [`documentController.js`](services/order-service/controller/documentController.js)
+**Key file:** [`googleProfileApi.js`](../my-app/src/features/integrations/googleProfileApi.js)
 
-### 3. Purchase table completion
+### 3. Workspace backend endpoints
 
-- Updated the purchase table to use active Item Settings.
-- Added Category, code, HSN, description, enabled additional fields, custom fields, and discount columns.
-- Added Size and Calculated Size to purchase rows.
-- Selected item values now populate purchase item fields automatically.
-- Purchase document payload now includes category, code, description, custom fields, additional item fields, size, and discount.
-- Improved table width, sticky row numbers, row hover states, inputs, and total-row styling.
+Added authenticated workspace endpoints:
 
-**Key files:** [`PurchasePage.jsx`](../my-app/src/features/purchases/PurchasePage.jsx), [`app.css`](../my-app/src/styles/app.css)
+- `GET /businesses/:id/google-profile`
+- `PATCH /businesses/:id/google-profile`
+- `POST /businesses/:id/google-profile/oauth/start`
+- `POST /businesses/:id/google-profile/oauth/callback`
 
-### 4. Report views and report API
+The setup endpoint validates all fields, updates the active workspace profile fields, and stores the complete setup object in business settings.
 
-- Added a report details API backed by order, payment, and catalog summaries.
-- Added All Transactions detailed document rows.
-- Implemented structured Profit and Loss hierarchy:
-  - Incomes
-  - Sale Accounts
-  - Other Income groups
-  - Expenses
-  - Cost of Goods Sold
-  - Purchase Accounts
-  - Opening and Closing Stock
-  - Direct and Indirect Expenses
-- Added Trial Balance debit/credit account presentation.
-- Added a two-column Balance Sheet for Equities & Liabilities and Assets.
-- Added Excel export support for All Transactions.
-- Improved report date range, search, period, and account rendering.
+**Key file:** [`workspaceController.js`](services/workspace-service/controller/workspaceController.js)
 
-**Key files:** [`ReportsPage.jsx`](../my-app/src/features/reports/ReportsPage.jsx), [`reportsApi.js`](../my-app/src/features/reports/reportsApi.js), [`reportService.js`](services/report-service/services/reportService.js), [`reportController.js`](services/report-service/controller/reportController.js), [`documentController.js`](services/order-service/controller/documentController.js)
+### 4. OAuth security
 
-### 5. Redux Toolkit integration
+- OAuth state contains business ID and expiry.
+- State is HMAC-signed using a backend secret.
+- State signature is verified with constant-time comparison.
+- Callback verifies business ID and expiry.
+- Authorization code is exchanged on the backend.
+- Google profile details are loaded using the access token.
+- Access tokens and refresh tokens are not exposed to the frontend.
 
-- Added a `reports` Redux slice for report UI and API state.
-- Added async report loading for dashboard, GST, report details, and Home dashboard data.
-- Moved report period, date range, firm, search, selected report, view, and expansion state into Redux.
-- Registered the reports reducer in the application store.
-- Updated the Home dashboard to load chart and summary data through Redux.
+### 5. Environment configuration
 
-**Key files:** [`reportsSlice.js`](../my-app/src/features/reports/reportsSlice.js), [`ReportsPage.jsx`](../my-app/src/features/reports/ReportsPage.jsx), [`HomePage.jsx`](../my-app/src/features/dashboard/HomePage.jsx), [`store.js`](../my-app/src/app/store.js)
+The backend supports:
 
-### 6. Home dashboard design
+- `GOOGLE_CLIENT_ID`
+- `GOOGLE_CLIENT_SECRET`
+- `GOOGLE_OAUTH_REDIRECT_URI`
+- `GOOGLE_OAUTH_STATE_SECRET`
 
-- Redesigned summary cards with softer borders, shadows, card motion, and hover lift.
-- Added a gradient area fill behind the sales line chart.
-- Added animated chart line reveal and pulsing data points.
-- Added custom chart value tooltip bubbles.
-- Added loading shimmer and card entrance animations.
-- Improved report-link cards and Home connection widgets.
-- Polished period selector and hover interactions.
+The redirect URI must exactly match the authorized redirect URI configured in Google Cloud Console.
 
-**Key files:** [`HomePage.jsx`](../my-app/src/features/dashboard/HomePage.jsx), [`app.css`](../my-app/src/styles/app.css)
+**Key file:** [`.env.example`](.env.example)
 
-### 7. WhatsApp icon
+## Google Access-Blocked Fix
 
-- Replaced the generic chat message icon in the Home connection card.
-- Added a proper green WhatsApp-style SVG mark.
-- Added icon sizing and drop-shadow styling.
+The screenshot shows:
 
-**Key files:** [`HomePage.jsx`](../my-app/src/features/dashboard/HomePage.jsx), [`app.css`](../my-app/src/styles/app.css)
+> Access blocked: vyapar-billing has not completed the Google verification process
 
-### 8. Application-wide tooltips
+This means the OAuth consent screen is in Testing mode or the app has not been published. The browser is rejecting the account before the callback reaches the application.
 
-- Added a global React tooltip provider.
-- Tooltips read `title`, `aria-label`, or `data-tooltip`.
-- Added mouse and keyboard focus support.
-- Added a hover delay, viewport-safe positioning, Escape handling, and dark polished styling.
-- Prevented duplicate native browser tooltips for elements with `title`.
+### Recommended fix for development
 
-**Key files:** [`GlobalTooltip.jsx`](../my-app/src/shared/components/GlobalTooltip.jsx), [`main.jsx`](../my-app/src/main.jsx), [`app.css`](../my-app/src/styles/app.css)
+1. Open Google Cloud Console.
+2. Select the project that owns the `vyapar-billing` OAuth client.
+3. Open **APIs & Services > OAuth consent screen**.
+4. Open **Audience** or **Test users**.
+5. Add `atlaknotssolutions@gmail.com` as a test user.
+6. Save the changes.
+7. Retry Google sign-in.
+
+The test user must match the account shown in the access-blocked screen.
+
+### Production fix
+
+For public users, publish the OAuth consent screen and complete Google verification where required.
+
+Google verification can require:
+
+- Verified domain ownership
+- Privacy Policy URL
+- Terms of Service URL
+- App homepage
+- App logo
+- Security and scope review
+
+Do not switch to production merely for local testing. Add the account as a test user first.
 
 ## Verification
 
-- **Frontend production builds:** Passed on all completed implementation stages.
-- **Backend tests:** 24 passed; 0 failed.
-- **Final Redux/frontend build:** Passed.
-- **Build advisory:** Vite reported a non-blocking large JavaScript bundle warning above 500 KB.
+| Check | Result |
+|:--|:--|
+| Frontend ESLint | Passed |
+| Frontend production build | Passed |
+| Workspace service tests | 4 passed, 0 failed |
+| Full backend suite | 26 passed, 0 failed |
+| `git diff --check` | Passed |
 
-### Passed checks
+The frontend build produced only the existing non-blocking Vite large-chunk advisory.
 
-```mermaid
-xychart-beta
-    title "Automated validation results"
-    x-axis ["Backend tests", "Frontend production builds"]
-    y-axis "Passed checks" 0 --> 25
-    bar [24, 24]
-```
+## Current Limitations
 
-## Next Steps and Current Limitations
+| Area | Status |
+|:--|:--|
+| Google OAuth credentials | Configured in the local backend `.env` |
+| Google test user | Must be added in Google Cloud Console |
+| Consent-screen publication | Required for public production users |
+| Google Business Profile API | OAuth scope is requested; live business account creation still depends on Google account/API permissions |
+| Browser callback | Frontend handles `code` and `state` after Google redirects |
 
-| Area | Current status | Recommended next step |
-|:--|:--|:--|
-| Live report calculations | Available for sales, purchases, expenses, payment and stock summaries | Add opening-stock and comparative-period data from accounting records |
-| Profit and Loss | Hierarchy and live totals are rendered | Separate credit notes, debit notes, direct and indirect expense accounts |
-| Trial Balance | Account structure and available totals are rendered | Add full chart-of-accounts debit/credit ledger posting |
-| Balance Sheet | Assets and liabilities are balanced from available summaries | Integrate fixed assets, reserves, retained earnings, and detailed liabilities |
-| Item field UI | Frontend and backend persistence are implemented | Complete item edit modal population for existing item values |
-| WhatsApp integration | Brand icon and integration card are complete | Connect the live WhatsApp Business API |
-| Tooltips | Global provider is mounted across the app | Add explicit tooltip text to unlabeled icon-only controls |
-| Browser verification | Production builds passed | Perform visual and authenticated workflow testing in the running app |
+## Next Steps
 
-## Engineering Notes
-
-- The frontend build is passing but remains bundle-size sensitive; route and chart code may benefit from further lazy loading.
-- The report service aggregates data owned by order, payment, and catalog services.
-- Item custom field keys are index-based (`customField_0` through `customField_5`) to match settings, item forms, and document lines.
-- Date and period filters are passed consistently through the report and dashboard APIs.
+1. Add the signed-in Google account as an OAuth test user.
+2. Confirm the redirect URI is registered exactly in Google Cloud Console.
+3. Retry sign-in from `/google-profile-manager`.
+4. Confirm the callback stores the Google connection in the workspace.
+5. For public release, publish and verify the OAuth consent screen.
