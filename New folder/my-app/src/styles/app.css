@@ -1407,7 +1407,7 @@ button {
   min-height: 0;
   flex: 1;
   flex-direction: column;
-  background: #dce7ef;
+  background: #eef3f8;
 }
 
 .items-tabs {
@@ -1415,7 +1415,7 @@ button {
   height: 43px;
   flex: 0 0 43px;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  border-bottom: 1px solid #d5dce3;
+  border-bottom: 1px solid #dce3ea;
   background: #fff;
 }
 
@@ -1447,9 +1447,9 @@ button {
   display: grid;
   min-height: 0;
   flex: 1;
-  grid-template-columns: minmax(270px, 25.5%) minmax(0, 1fr);
-  gap: 8px;
-  padding: 8px 8px 4px;
+  grid-template-columns: minmax(285px, 26%) minmax(0, 1fr);
+  gap: 12px;
+  padding: 12px;
 }
 
 .item-list-panel,
@@ -1457,7 +1457,7 @@ button {
 .item-auxiliary-page {
   min-width: 0;
   min-height: 0;
-  border-radius: 2px;
+  border-radius: 8px;
   background: #fff;
   box-shadow: 0 2px 5px rgb(34 54 74 / 15%);
 }
@@ -1470,10 +1470,10 @@ button {
 
 .item-list-toolbar {
   display: flex;
-  min-height: 69px;
+  min-height: 64px;
   align-items: center;
   gap: 8px;
-  padding: 0 9px;
+  padding: 0 12px;
 }
 
 .item-search {
@@ -1485,7 +1485,7 @@ button {
   justify-content: center;
   overflow: hidden;
   border-radius: 50%;
-  background: #f0f1f3;
+  background: #f3f6f9;
   color: #495566;
 }
 
@@ -1522,7 +1522,7 @@ button {
   gap: 6px;
   border: 0;
   border-radius: 8px;
-  background: #e9992c;
+  background: #0876e8;
   padding: 0 11px;
   color: #fff;
   font-size: 13px;
@@ -1531,7 +1531,7 @@ button {
 }
 
 .add-item-button:hover {
-  background: #d8841a;
+  background: #0568cd;
 }
 
 .item-list-more {
@@ -1552,7 +1552,7 @@ button {
   align-items: center;
   border-top: 1px solid #f0f2f4;
   border-bottom: 1px solid #e8ebee;
-  background: #fafafa;
+  background: #f7f9fc;
   padding: 0 10px;
   color: #697789;
   font-size: 11px;
@@ -1574,20 +1574,21 @@ button {
 .item-list-row {
   display: grid;
   width: 100%;
-  min-height: 40px;
+  min-height: 46px;
   grid-template-columns: minmax(0, 1fr) 36px 20px;
   align-items: center;
   gap: 5px;
   border: 0;
   background: #fff;
-  padding: 0 10px;
+  padding: 0 12px;
   color: #26384b;
   font-size: 12px;
   text-align: left;
 }
 
 .item-list-row.selected {
-  background: #d6edf9;
+  background: #e5f3ff;
+  box-shadow: inset 3px 0 #0876e8;
   font-weight: 600;
 }
 
@@ -1667,9 +1668,9 @@ button {
 .item-details-panel {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 12px;
   overflow: auto;
-  background: #dce7ef;
+  background: transparent;
   box-shadow: none;
 }
 
@@ -1677,12 +1678,14 @@ button {
 .item-transactions-panel {
   flex: 0 0 auto;
   background: #fff;
-  box-shadow: 0 2px 5px rgb(34 54 74 / 15%);
+  border: 1px solid #e2e7ed;
+  border-radius: 8px;
+  box-shadow: 0 2px 8px rgb(34 54 74 / 8%);
 }
 
 .item-summary-panel {
-  min-height: 142px;
-  padding: 10px 12px 12px;
+  min-height: 150px;
+  padding: 16px 18px;
 }
 
 .item-summary-title {
@@ -1694,7 +1697,7 @@ button {
 .item-summary-title h1 {
   margin: 0;
   color: #29364d;
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 600;
   text-transform: uppercase;
 }
@@ -1716,7 +1719,7 @@ button {
   align-items: flex-start;
   justify-content: space-between;
   gap: 16px;
-  margin-top: 10px;
+  margin-top: 14px;
 }
 
 .item-prices p,
@@ -1738,7 +1741,7 @@ button {
 
 .item-stock-details {
   display: flex;
-  min-width: 210px;
+  min-width: 230px;
   flex-direction: column;
   align-items: flex-end;
 }
@@ -1770,14 +1773,15 @@ button {
 .item-transactions-panel {
   min-height: 0;
   flex: 1;
+  overflow: hidden;
 }
 
 .transactions-heading {
   display: flex;
-  min-height: 79px;
+  min-height: 68px;
   align-items: center;
   gap: 14px;
-  padding: 0 12px;
+  padding: 0 16px;
 }
 
 .transactions-heading h2 {
@@ -1795,7 +1799,7 @@ button {
   align-items: center;
   gap: 7px;
   border: 1px solid #dfe4e9;
-  border-radius: 2px;
+  border-radius: 6px;
   padding: 0 7px;
   color: #9aa5b2;
 }
@@ -1824,7 +1828,7 @@ button {
 .item-transactions-table th {
   height: 41px;
   border: 1px solid #e0e3e7;
-  background: #fafafa;
+  background: #f7f9fc;
   padding: 0 9px;
   color: #697789;
   font-size: 10px;
@@ -1845,7 +1849,7 @@ button {
 .item-transactions-table td {
   height: 40px;
   border: 1px solid #e2e4e8;
-  background: #e7e8eb;
+  background: #fff;
   padding: 0 9px;
 }
 
@@ -1932,11 +1936,12 @@ button {
 
 .item-modal {
   display: flex;
-  width: 100%;
-  max-height: 100%;
+  width: calc(100% - 32px);
+  max-width: 1180px;
+  max-height: calc(100vh - 72px);
   flex-direction: column;
   overflow: hidden;
-  border-radius: 2px;
+  border-radius: 8px;
   background: #fff;
   box-shadow: 0 4px 18px rgb(23 39 57 / 18%);
 }
@@ -2023,10 +2028,10 @@ button {
 
 .item-form-fields {
   display: grid;
-  grid-template-columns: minmax(170px, 234px) minmax(170px, 235px) minmax(125px, 130px) minmax(130px, 1fr);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   align-items: center;
   gap: 26px 24px;
-  padding-bottom: 36px;
+  padding-bottom: 26px;
 }
 
 .item-form-fields input,
@@ -2191,9 +2196,9 @@ button {
 
 .item-pricing-panels {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 16px;
-  padding-top: 46px;
+  padding-top: 24px;
 }
 
 .pricing-panel {
@@ -2214,7 +2219,6 @@ button {
 .sale-pricing-panel {
   display: flex;
   min-height: 180px;
-  grid-column: 1 / -1;
   flex-direction: column;
   align-items: flex-start;
 }
@@ -2651,8 +2655,8 @@ button {
 }
 
 .item-modal-footer .save-item-button {
-  border-color: #b6b9c9;
-  background: #b6b9c9;
+  border-color: #0876e8;
+  background: #0876e8;
   color: #fff;
 }
 
@@ -2705,6 +2709,12 @@ button {
 
   .item-modal-backdrop {
     padding: 0;
+  }
+
+  .item-modal {
+    width: 100%;
+    max-height: 100%;
+    border-radius: 0;
   }
 
   .item-modal-header {
@@ -28890,4 +28900,126 @@ button {
 @keyframes app-confirm-enter {
   from { opacity: 0; transform: translateY(7px) scale(.98); }
   to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+html,
+body,
+#root {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: hidden;
+}
+
+.credit-note-table-scroll,
+.sale-entry-table-scroll,
+.delivery-challan-table-wrap,
+.delivery-challan-return-table-wrap,
+.item-category-table-wrap,
+.transaction-table-wrap,
+.expense-table-scroll,
+.bulk-table-scroll,
+.party-transactions-table-wrap,
+.sales-invoice-table-wrap,
+.reports-table-scroll,
+.purchase-table-scroll,
+.pos-item-table-scroll,
+.purchase-bills-table-scroll,
+.purchase-order-table-scroll,
+.multi-currency-table {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-color: #aab8c8 #f0f3f6;
+  scrollbar-width: thin;
+  -webkit-overflow-scrolling: touch;
+}
+
+.credit-note-table-scroll::-webkit-scrollbar,
+.sale-entry-table-scroll::-webkit-scrollbar,
+.delivery-challan-table-wrap::-webkit-scrollbar,
+.delivery-challan-return-table-wrap::-webkit-scrollbar,
+.item-category-table-wrap::-webkit-scrollbar,
+.transaction-table-wrap::-webkit-scrollbar,
+.expense-table-scroll::-webkit-scrollbar,
+.bulk-table-scroll::-webkit-scrollbar,
+.party-transactions-table-wrap::-webkit-scrollbar,
+.sales-invoice-table-wrap::-webkit-scrollbar,
+.reports-table-scroll::-webkit-scrollbar,
+.purchase-table-scroll::-webkit-scrollbar,
+.pos-item-table-scroll::-webkit-scrollbar,
+.purchase-bills-table-scroll::-webkit-scrollbar,
+.purchase-order-table-scroll::-webkit-scrollbar,
+.multi-currency-table::-webkit-scrollbar {
+  width: 9px;
+  height: 9px;
+}
+
+.credit-note-table-scroll::-webkit-scrollbar-thumb,
+.sale-entry-table-scroll::-webkit-scrollbar-thumb,
+.delivery-challan-table-wrap::-webkit-scrollbar-thumb,
+.delivery-challan-return-table-wrap::-webkit-scrollbar-thumb,
+.item-category-table-wrap::-webkit-scrollbar-thumb,
+.transaction-table-wrap::-webkit-scrollbar-thumb,
+.expense-table-scroll::-webkit-scrollbar-thumb,
+.bulk-table-scroll::-webkit-scrollbar-thumb,
+.party-transactions-table-wrap::-webkit-scrollbar-thumb,
+.sales-invoice-table-wrap::-webkit-scrollbar-thumb,
+.reports-table-scroll::-webkit-scrollbar-thumb,
+.purchase-table-scroll::-webkit-scrollbar-thumb,
+.pos-item-table-scroll::-webkit-scrollbar-thumb,
+.purchase-bills-table-scroll::-webkit-scrollbar-thumb,
+.purchase-order-table-scroll::-webkit-scrollbar-thumb,
+.multi-currency-table::-webkit-scrollbar-thumb {
+  border: 2px solid #f0f3f6;
+  border-radius: 8px;
+  background: #aab8c8;
+}
+
+@media (max-width: 900px) {
+  .dashboard {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: hidden;
+  }
+
+  .dashboard > :not(.topbar):not(.setup-mobile-topbar) {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  .topbar,
+  .setup-mobile-topbar {
+    width: 100%;
+    max-width: 100%;
+  }
+}
+
+@media (max-width: 600px) {
+  .dashboard {
+    min-width: 0;
+  }
+
+  .topbar {
+    min-width: 0;
+  }
+
+  .dashboard > :not(.topbar):not(.setup-mobile-topbar) {
+    overflow-x: hidden;
+  }
+
+  .app-confirm-dialog {
+    padding: 22px 16px;
+  }
+
+  .app-confirm-dialog footer {
+    flex-wrap: wrap;
+  }
+
+  .app-confirm-dialog footer button {
+    min-width: 0;
+    flex: 1 1 120px;
+  }
 }
