@@ -15138,6 +15138,10 @@ button {
   width: min(320px, 38%);
 }
 
+.sale-order-details .sale-entry-customer {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+
 .sale-order-summary {
   grid-template-columns: minmax(220px, 1fr) minmax(260px, 410px) minmax(350px, auto);
 }
@@ -15234,6 +15238,14 @@ button {
   margin: 0;
   color: #b42335;
   font-size: 11px;
+}
+
+.sale-order-terms-modal {
+  width: min(100%, 620px);
+}
+
+.sale-order-terms-modal .sale-terms-applications {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 
 .sale-order-description {

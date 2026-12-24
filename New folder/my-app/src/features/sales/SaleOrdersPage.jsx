@@ -2,10 +2,14 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import SystemCalculatorButton from "@/shared/components/SystemCalculatorButton";
 import { BankNameSelect } from "@/shared/components/BankNameSelect";
+import { PartyModal } from "@/features/parties/PartiesPage";
+import { createParty, listParties } from "@/features/parties/partiesApi";
 import { createFinanceRecord, listFinanceRecords } from "@/features/finance/financeApi";
 import { useItemCategories } from "@/features/items/useItemCategories";
 import { useConfirmDialog } from "@/shared/components/useConfirmDialog";
 import { LoadingIndicator } from "@/shared/components/LoadingIndicator";
+import { notify } from "@/shared/notifications/toastQueue";
+import { shareViaEmail, shareViaWhatsApp } from "@/shared/utils/sharing";
 import {
   CalendarDays,
   ChevronDown,
@@ -21,6 +25,16 @@ import {
 } from "lucide-react";
 
 export const SALE_ORDERS_STORAGE_KEY = "vyapar-sale-orders";
+const SALE_ORDER_TERMS_STORAGE_KEY = "vyapar-sale-order-terms";
+const saleOrderTermsApplicationOptions = [
+  ["sale-invoice", "Sale Invoice"],
+  ["sales-order", "Sale Order"],
+  ["delivery-challan", "Delivery Challan"],
+  ["estimate-quotation", "Estimation/Quotation"],
+  ["purchase-bill", "Purchase Bill"],
+  ["purchase-order", "Purchase Order"],
+  ["proforma-invoice", "Proforma Invoice"],
+];
 
 function readOrders() {
   try {
@@ -49,6 +63,17 @@ function displayAmount(amount) {
     minimumFractionDigits: 0,
     maximumFractionDigits: 2,
   }).format(Number(amount) || 0);
+}
+
+function readSaleOrderTerms() {
+  try {
+    const stored = window.localStorage.getItem(SALE_ORDER_TERMS_STORAGE_KEY);
+    if (!stored) return [];
+    const terms = JSON.parse(stored);
+    return Array.isArray(terms) ? terms : [];
+  } catch {
+    return [];
+  }
 }
 
 export default function SaleOrdersPage() {
@@ -132,15 +157,21 @@ export default function SaleOrdersPage() {
 
 function createRows() {
   return [
-    { category: "ALL", item: "", hsn: "", expiry: "", qty: "", unit: "NONE", price: "", tax: "0" },
-    { category: "ALL", item: "", hsn: "", expiry: "", qty: "", unit: "NONE", price: "", tax: "0" },
+    { category: "ALL", code: "", item: "", hsn: "", description: "", expiry: "", discount: "", qty: "", unit: "NONE", price: "", tax: "0" },
+    { category: "ALL", code: "", item: "", hsn: "", description: "", expiry: "", discount: "", qty: "", unit: "NONE", price: "", tax: "0" },
   ];
 }
 
 export function SaleOrderForm() {
   const navigate = useNavigate();
   const [party, setParty] = useState("");
+  const [partyId, setPartyId] = useState("");
   const [phone, setPhone] = useState("");
+  const [parties, setParties] = useState([]);
+  const [partyMenuOpen, setPartyMenuOpen] = useState(false);
+  const [partyError, setPartyError] = useState("");
+  const [partyModalOpen, setPartyModalOpen] = useState(false);
+  const [partyModalError, setPartyModalError] = useState("");
   const [orderDate, setOrderDate] = useState(dateInputValue(new Date()));
   const [dueDate, setDueDate] = useState(dateInputValue(new Date()));
   const [stateOfSupply, setStateOfSupply] = useState("");
@@ -166,11 +197,27 @@ export function SaleOrderForm() {
     printBankDetails: false,
   }));
   const [rows, setRows] = useState(createRows);
+  const [columnSettings, setColumnSettings] = useState({
+    category: false,
+    code: false,
+    hsn: false,
+    description: false,
+    discount: false,
+  });
+  const [tableSettingsOpen, setTableSettingsOpen] = useState(false);
   const [roundOff, setRoundOff] = useState(true);
   const [roundOffValue, setRoundOffValue] = useState("");
   const [description, setDescription] = useState("");
-  const [terms, setTerms] = useState("");
-  const [termsOpen, setTermsOpen] = useState(false);
+  const [terms, setTerms] = useState("Thanks for doing business with us!");
+  const [termsTitle, setTermsTitle] = useState("Sale Order");
+  const [termsOpen, setTermsOpen] = useState(true);
+  const [termsMenuOpen, setTermsMenuOpen] = useState(false);
+  const [customTerms, setCustomTerms] = useState(readSaleOrderTerms);
+  const [termsModalOpen, setTermsModalOpen] = useState(false);
+  const [termsDraft, setTermsDraft] = useState({ title: "", content: "" });
+  const [termsApplyTo, setTermsApplyTo] = useState(["sales-order"]);
+  const [termsModalError, setTermsModalError] = useState("");
+  const [shareOpen, setShareOpen] = useState(false);
   const [error, setError] = useState("");
   const { confirm, dialog } = useConfirmDialog();
   const requestClose = async () => {
@@ -199,13 +246,20 @@ export function SaleOrderForm() {
     0,
   ) + 1;
   const rowAmounts = rows.map((row) => {
-    const subtotal = (Number(row.qty) || 0) * (Number(row.price) || 0);
+    const subtotal = (Number(row.qty) || 0) * (Number(row.price) || 0)
+      * (1 - Math.min(100, Math.max(0, Number(row.discount) || 0)) / 100);
     return subtotal + subtotal * ((Number(row.tax) || 0) / 100);
   });
   const subtotal = rowAmounts.reduce((total, amount) => total + amount, 0);
   const total = roundOff ? Math.round(subtotal + (Number(roundOffValue) || 0)) : subtotal;
   const paymentTotal = paymentRows.reduce((sum, payment) => sum + (Number(payment.amount) || 0), 0);
   const showPaymentOptions = rows.some((row) => row.item.trim());
+  const visiblePartyOptions = parties.filter((entry) =>
+    `${entry.name || ""} ${entry.phone || ""}`.toLowerCase().includes(party.trim().toLowerCase()),
+  );
+  const visibleOptionalColumns = Object.entries(columnSettings).filter(([, enabled]) => enabled);
+  const shareTitle = "Sale Order";
+  const shareMessage = `${shareTitle} #${orderNumber}\nParty: ${party.trim() || "Not selected"}\nTotal: ${displayAmount(total)}`;
 
   useEffect(() => {
     const controller = new AbortController();
@@ -216,6 +270,19 @@ export function SaleOrderForm() {
       })
       .catch((loadError) => {
         if (loadError.name !== "AbortError") setBankAccountsError(loadError.message);
+      });
+    return () => controller.abort();
+  }, []);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    listParties({}, controller.signal)
+      .then((result) => {
+        setParties(result.data);
+        setPartyError("");
+      })
+      .catch((loadError) => {
+        if (loadError.name !== "AbortError") setPartyError(loadError.message);
       });
     return () => controller.abort();
   }, []);
@@ -271,6 +338,94 @@ export function SaleOrderForm() {
     }
   };
 
+  const saveNewParty = async (partyForm, keepOpen) => {
+    try {
+      const savedParty = await createParty({
+        ...partyForm,
+        additionalFields: partyForm.additionalFields
+          .filter((field) => field.enabled && field.name.trim())
+          .map(({ name }) => ({ name: name.trim(), value: "" })),
+      });
+      setParties((current) => [...current, savedParty]);
+      setParty(savedParty.name);
+      setPartyId(savedParty.id);
+      setPhone(savedParty.phone || "");
+      setPartyModalError("");
+      if (!keepOpen) setPartyModalOpen(false);
+      return true;
+    } catch (saveError) {
+      setPartyModalError(saveError.message || "The party could not be saved.");
+      return false;
+    }
+  };
+
+  const chooseTerms = (title) => {
+    setTermsTitle(title);
+    if (title === "None") {
+      setTerms("");
+    } else {
+      const savedTerm = customTerms.find((entry) => entry.title === title);
+      if (savedTerm) setTerms(savedTerm.content || "");
+      else if (title === "Sale Order") setTerms("Thanks for doing business with us!");
+    }
+    setTermsMenuOpen(false);
+  };
+
+  const openTermsModal = () => {
+    setTermsDraft({ title: "", content: "" });
+    setTermsApplyTo(["sales-order"]);
+    setTermsModalError("");
+    setTermsMenuOpen(false);
+    setTermsModalOpen(true);
+  };
+
+  const closeTermsModal = async () => {
+    if (await confirm({
+      title: "Close Terms Editor?",
+      message: "Your unsaved terms changes will be lost.",
+      confirmLabel: "Discard changes",
+      destructive: true,
+    })) setTermsModalOpen(false);
+  };
+
+  const saveCustomTerms = (event) => {
+    event.preventDefault();
+    const title = termsDraft.title.trim();
+    const content = termsDraft.content.trim();
+    if (!title || !content) {
+      setTermsModalError("Enter a title and terms before saving.");
+      return;
+    }
+    if (!termsApplyTo.length) {
+      setTermsModalError("Select at least one document type.");
+      return;
+    }
+    const nextTerms = [...customTerms, { title, content, appliesTo: termsApplyTo }];
+    try {
+      window.localStorage.setItem(SALE_ORDER_TERMS_STORAGE_KEY, JSON.stringify(nextTerms));
+      setCustomTerms(nextTerms);
+      setTermsTitle(title);
+      setTerms(content);
+      setTermsModalOpen(false);
+      setTermsModalError("");
+    } catch {
+      setTermsModalError("The terms could not be saved to this browser.");
+    }
+  };
+
+  const shareOrder = async () => {
+    setShareOpen(false);
+    if (!navigator.share) {
+      notify("Sharing is not supported", "Use WhatsApp or email to share this sale order.");
+      return;
+    }
+    try {
+      await navigator.share({ title: `${shareTitle} #${orderNumber}`, text: shareMessage });
+    } catch (error) {
+      if (error.name !== "AbortError") notify("Could not share sale order", error.message);
+    }
+  };
+
   const saveOrder = () => {
     if (stored.error) {
       setError(stored.error);
@@ -302,6 +457,7 @@ export function SaleOrderForm() {
       id: `sale-order-${orderNumber}`,
       number: orderNumber,
       party: party.trim(),
+      partyId,
       phone: phone.trim(),
       orderDate,
       dueDate,
@@ -346,11 +502,61 @@ export function SaleOrderForm() {
 
       <div className="sale-entry-details sale-order-details">
         <div className="sale-entry-customer">
-          <label className="sale-customer-name">
-            <span className="visually-hidden">Party</span>
-            <input value={party} onChange={(event) => setParty(event.target.value)} placeholder="Party *" aria-label="Party" />
-            <ChevronDown size={17} />
-          </label>
+          <div className="sale-party-picker">
+            <label className="sale-customer-name">
+              <span className="visually-hidden">Party</span>
+              <input
+                value={party}
+                onFocus={() => setPartyMenuOpen(true)}
+                onChange={(event) => {
+                  setParty(event.target.value);
+                  setPartyId("");
+                  setPartyMenuOpen(true);
+                }}
+                placeholder="Search by Name/Phone *"
+                aria-label="Party"
+                aria-expanded={partyMenuOpen}
+              />
+              <ChevronDown size={17} />
+            </label>
+            {partyMenuOpen && (
+              <div className="sale-party-dropdown">
+                <div className="sale-party-dropdown-heading">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPartyModalError("");
+                      setPartyModalOpen(true);
+                      setPartyMenuOpen(false);
+                    }}
+                  >
+                    <Plus size={15} /> Add Party
+                  </button>
+                  <span>Party Balance</span>
+                </div>
+                {partyError && <p className="sale-party-storage-error" role="alert">{partyError}</p>}
+                {visiblePartyOptions.map((entry) => (
+                  <button
+                    type="button"
+                    role="option"
+                    aria-selected={partyId === entry.id}
+                    className="sale-party-option"
+                    key={entry.id}
+                    onClick={() => {
+                      setParty(entry.name);
+                      setPartyId(entry.id);
+                      setPhone(entry.phone || "");
+                      setPartyMenuOpen(false);
+                    }}
+                  >
+                    <span>{entry.name}</span>
+                    <span>{Number(entry.balance || 0).toFixed(2)}</span>
+                  </button>
+                ))}
+                {visiblePartyOptions.length === 0 && <p className="sale-party-empty">No parties found.</p>}
+              </div>
+            )}
+          </div>
           <input type="tel" value={phone} onChange={(event) => setPhone(event.target.value)} placeholder="Phone No." aria-label="Phone number" />
         </div>
         <div className="sale-entry-bill-fields">
@@ -384,19 +590,46 @@ export function SaleOrderForm() {
           <thead>
             <tr>
               <th className="sale-row-number">#</th>
-              <th>Category</th>
+              {columnSettings.category && <th>Category</th>}
+              {columnSettings.code && <th>Item Code</th>}
               <th className="sale-item-heading">Item</th>
-              <th>HSN Code</th>
-              <th>Exp. Date</th>
+              {columnSettings.hsn && <th>HSN/SAC Code</th>}
+              {columnSettings.description && <th>Description</th>}
+              {columnSettings.discount && <th>Discount</th>}
               <th>Qty</th>
               <th>Unit</th>
               <th>Price/Unit<small>Without Tax</small></th>
               <th>Tax<small>%</small></th>
               <th>Amount</th>
               <th className="sale-row-actions">
-                <button type="button" aria-label="Add item row" onClick={() => setRows((current) => [...current, createRows()[0]])}>
-                  <Plus size={19} />
-                </button>
+                <div className="sale-table-settings">
+                  <button type="button" aria-label="More item settings" aria-expanded={tableSettingsOpen} onClick={() => setTableSettingsOpen((open) => !open)}>
+                    <Settings size={17} />
+                  </button>
+                  <button type="button" aria-label="Add item row" onClick={() => setRows((current) => [...current, createRows()[0]])}>
+                    <Plus size={19} />
+                  </button>
+                  {tableSettingsOpen && (
+                    <div className="sale-table-settings-menu" role="group" aria-label="Sale order item columns">
+                      {[
+                        ["category", "Item Category"],
+                        ["code", "Item Code"],
+                        ["hsn", "HSN/SAC Code"],
+                        ["description", "Description"],
+                        ["discount", "Discount"],
+                      ].map(([key, label]) => (
+                        <label key={key}>
+                          <input
+                            type="checkbox"
+                            checked={columnSettings[key]}
+                            onChange={(event) => setColumnSettings((current) => ({ ...current, [key]: event.target.checked }))}
+                          />
+                          {label}
+                        </label>
+                      ))}
+                    </div>
+                  )}
+                </div>
               </th>
             </tr>
           </thead>
@@ -404,15 +637,17 @@ export function SaleOrderForm() {
             {rows.map((row, index) => (
               <tr key={index}>
                 <td>{index + 1}</td>
-                <td>
+                {columnSettings.category && <td>
                   <select value={row.category} onChange={(event) => updateRow(index, "category", event.target.value)} aria-label={`Category for row ${index + 1}`}>
                     <option value="ALL">ALL</option>
                     {itemCategoryNames.map((category) => <option key={category} value={category}>{category}</option>)}
                   </select>
-                </td>
+                </td>}
+                {columnSettings.code && <td><input value={row.code} onChange={(event) => updateRow(index, "code", event.target.value)} aria-label={`Item code for row ${index + 1}`} /></td>}
                 <td><input value={row.item} onChange={(event) => updateRow(index, "item", event.target.value)} aria-label={`Item for row ${index + 1}`} /></td>
-                <td><input value={row.hsn} onChange={(event) => updateRow(index, "hsn", event.target.value)} aria-label={`HSN code for row ${index + 1}`} /></td>
-                <td><input type="date" value={row.expiry} onChange={(event) => updateRow(index, "expiry", event.target.value)} aria-label={`Expiry date for row ${index + 1}`} /></td>
+                {columnSettings.hsn && <td><input value={row.hsn} onChange={(event) => updateRow(index, "hsn", event.target.value)} aria-label={`HSN code for row ${index + 1}`} /></td>}
+                {columnSettings.description && <td><input value={row.description} onChange={(event) => updateRow(index, "description", event.target.value)} aria-label={`Description for row ${index + 1}`} /></td>}
+                {columnSettings.discount && <td><input type="number" min="0" max="100" step="0.01" value={row.discount} onChange={(event) => updateRow(index, "discount", event.target.value)} aria-label={`Discount for row ${index + 1}`} /></td>}
                 <td><input type="number" min="0" value={row.qty} onChange={(event) => updateRow(index, "qty", event.target.value)} aria-label={`Quantity for row ${index + 1}`} /></td>
                 <td>
                   <select value={row.unit} onChange={(event) => updateRow(index, "unit", event.target.value)} aria-label={`Unit for row ${index + 1}`}>
@@ -436,7 +671,7 @@ export function SaleOrderForm() {
               </tr>
             ))}
             <tr className="sale-entry-total-row">
-              <td colSpan="5"><button type="button" onClick={() => setRows((current) => [...current, createRows()[0]])}>ADD ROW</button></td>
+              <td colSpan={2 + visibleOptionalColumns.length}><button type="button" onClick={() => setRows((current) => [...current, createRows()[0]])}>ADD ROW</button></td>
               <td>{rows.reduce((count, row) => count + (Number(row.qty) || 0), 0)}</td>
               <td colSpan="3">TOTAL</td>
               <td>{displayAmount(subtotal)}</td>
@@ -451,7 +686,48 @@ export function SaleOrderForm() {
           <button type="button" className="sale-extra-button" onClick={() => setTermsOpen((open) => !open)}>
             <FileText size={17} /> {termsOpen ? "HIDE TERMS & CONDITIONS" : "ADD TERMS & CONDITIONS"}
           </button>
-          {termsOpen && <textarea value={terms} onChange={(event) => setTerms(event.target.value)} placeholder="Enter terms and conditions" aria-label="Terms and conditions" />}
+          {termsOpen && (
+            <div className="sale-terms-editor sale-proforma-terms-editor">
+              <h3>Terms &amp; Conditions</h3>
+              <label>
+                <span>Title</span>
+                <div className="sale-terms-picker">
+                  <button
+                    type="button"
+                    className="sale-terms-picker-trigger"
+                    aria-label="Terms title"
+                    aria-expanded={termsMenuOpen}
+                    onClick={() => setTermsMenuOpen((open) => !open)}
+                  >
+                    <span>{termsTitle}</span><ChevronDown size={16} />
+                  </button>
+                  {termsMenuOpen && (
+                    <div className="sale-terms-picker-menu" role="listbox" aria-label="Terms options">
+                      <button type="button" role="option" onClick={openTermsModal}>
+                        <Plus size={15} /> Add Terms &amp; Condition
+                      </button>
+                      <button type="button" role="option" aria-selected={termsTitle === "Sale Order"} onClick={() => chooseTerms("Sale Order")}>
+                        Sale Order
+                      </button>
+                      {customTerms
+                        .filter((entry) => !Array.isArray(entry.appliesTo) || entry.appliesTo.includes("sales-order"))
+                        .map((entry) => (
+                        <button type="button" role="option" aria-selected={termsTitle === entry.title} key={entry.title} onClick={() => chooseTerms(entry.title)}>
+                          {entry.title}
+                        </button>
+                        ))}
+                      <button type="button" role="option" aria-selected={termsTitle === "None"} onClick={() => chooseTerms("None")}>
+                        None
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </label>
+              {termsTitle !== "None" && (
+                <textarea value={terms} onChange={(event) => setTerms(event.target.value)} placeholder="Enter terms and conditions" aria-label="Terms and conditions" />
+              )}
+            </div>
+          )}
         </div>
         <div className="sale-entry-attachments sale-order-payment">
           {showPaymentOptions && (
@@ -540,6 +816,68 @@ export function SaleOrderForm() {
         </div>
       </div>
 
+      {partyModalOpen && (
+        <PartyModal
+          onClose={() => setPartyModalOpen(false)}
+          onSave={saveNewParty}
+          error={partyModalError}
+        />
+      )}
+      {termsModalOpen && (
+        <div className="sale-terms-modal-backdrop" onMouseDown={(event) => {
+          if (event.target === event.currentTarget) closeTermsModal();
+        }}>
+          <form className="sale-terms-modal sale-order-terms-modal" onSubmit={saveCustomTerms} role="dialog" aria-modal="true" aria-labelledby="sale-order-terms-modal-title">
+            <header>
+              <h2 id="sale-order-terms-modal-title">Add Terms &amp; Conditions</h2>
+              <button type="button" aria-label="Close dialog" onClick={closeTermsModal}><X size={20} /></button>
+            </header>
+            <label>
+              <span>Title</span>
+              <input
+                autoFocus
+                maxLength={80}
+                value={termsDraft.title}
+                onChange={(event) => setTermsDraft((current) => ({ ...current, title: event.target.value }))}
+                placeholder="Enter title"
+              />
+            </label>
+            <label>
+              <span>Terms &amp; Conditions</span>
+              <textarea
+                rows={4}
+                value={termsDraft.content}
+                onChange={(event) => setTermsDraft((current) => ({ ...current, content: event.target.value }))}
+                placeholder="Enter terms and conditions"
+              />
+            </label>
+            <fieldset>
+              <legend>Applicable for</legend>
+              <div className="sale-terms-applications">
+                {saleOrderTermsApplicationOptions.map(([value, label]) => (
+                  <label key={value}>
+                    <input
+                      type="checkbox"
+                      checked={termsApplyTo.includes(value)}
+                      onChange={(event) => setTermsApplyTo((current) => (
+                        event.target.checked
+                          ? [...current, value]
+                          : current.filter((entry) => entry !== value)
+                      ))}
+                    />
+                    <span>{label}</span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+            {termsModalError && <p className="sale-terms-modal-error" role="alert">{termsModalError}</p>}
+            <footer>
+              <button type="button" onClick={closeTermsModal}>Cancel</button>
+              <button type="submit">Save Changes</button>
+            </footer>
+          </form>
+        </div>
+      )}
       {bankModalOpen && (
         <div className="purchase-bank-modal-backdrop" onMouseDown={(event) => {
           if (event.target === event.currentTarget && !bankSaving) requestBankClose();
@@ -609,7 +947,18 @@ export function SaleOrderForm() {
       <footer className="sale-entry-footer">
         <span />
         <div className="sale-entry-footer-actions">
-          <button type="button" className="sale-share-button">Share <ChevronDown size={15} /></button>
+          <div className="sale-share-wrap">
+            <button type="button" className="sale-share-button" aria-expanded={shareOpen} onClick={() => setShareOpen((open) => !open)}>
+              Share <ChevronDown size={15} />
+            </button>
+            {shareOpen && (
+              <div className="sale-share-menu">
+                <button type="button" onClick={shareOrder}>Share via device</button>
+                <button type="button" onClick={() => { shareViaWhatsApp(shareMessage); setShareOpen(false); }}>Share by WhatsApp</button>
+                <button type="button" onClick={() => { shareViaEmail(`${shareTitle} #${orderNumber}`, shareMessage); setShareOpen(false); }}>Share by email</button>
+              </div>
+            )}
+          </div>
           <button type="button" className="sale-save-button" onClick={saveOrder}>Save</button>
         </div>
       </footer>
