@@ -16,6 +16,7 @@ import SystemCalculatorButton from "@/shared/components/SystemCalculatorButton";
 import { listParties } from "@/features/parties/partiesApi";
 import { createFinanceRecord, listFinanceRecords } from "@/features/finance/financeApi";
 import { notify } from "@/shared/notifications/toastQueue";
+import { shareViaDevice, shareViaEmail, shareViaWhatsApp } from "@/shared/utils/sharing";
 import { LoadingIndicator } from "@/shared/components/LoadingIndicator";
 import { useConfirmDialog } from "@/shared/components/useConfirmDialog";
 
@@ -176,11 +177,14 @@ export function ExpenseForm() {
   const [error, setError] = useState("");
   const [showCloseConfirmation, setShowCloseConfirmation] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
   const [categorySaving, setCategorySaving] = useState(false);
   const expenseNumber = nextExpenseNumber(expenses);
   const subtotal = rows.reduce((sum, row) => sum + calculateExpenseItem(row, gstEnabled).subtotal, 0);
   const taxTotal = rows.reduce((sum, row) => sum + calculateExpenseItem(row, gstEnabled).tax, 0);
   const total = Math.max(0, subtotal + taxTotal + (roundOffEnabled ? Number(roundOff) || 0 : 0));
+  const shareTitle = `Expense #${expenseNumber}`;
+  const shareMessage = `${shareTitle}\nParty: ${party.trim() || "Not selected"}\nDate: ${date}\nTotal: ${formatDisplayAmount(total)}`;
 
   useEffect(() => {
     const controller = new AbortController();
@@ -318,6 +322,15 @@ export function ExpenseForm() {
       setError(saveError.message);
     } finally {
       setSaving(false);
+    }
+  };
+
+  const shareExpense = async () => {
+    setShareOpen(false);
+    try {
+      await shareViaDevice(shareTitle, shareMessage);
+    } catch (error) {
+      if (error.name !== "AbortError") notify("Could not share expense", error.message);
     }
   };
 
@@ -608,7 +621,18 @@ export function ExpenseForm() {
       <footer className="expense-form-footer">
         <div />
         <div>
-          <button type="button" className="expense-share-button">Share <ChevronDown size={15} /></button>
+          <div className="expense-share-wrap">
+            <button type="button" className="expense-share-button" aria-expanded={shareOpen} onClick={() => setShareOpen((open) => !open)}>
+              Share <ChevronDown size={15} />
+            </button>
+            {shareOpen && (
+              <div className="expense-share-menu">
+                <button type="button" onClick={shareExpense}>Share via device</button>
+                <button type="button" onClick={() => { shareViaWhatsApp(shareMessage); setShareOpen(false); }}>Share by WhatsApp</button>
+                <button type="button" onClick={() => { shareViaEmail(shareTitle, shareMessage); setShareOpen(false); }}>Share by email</button>
+              </div>
+            )}
+          </div>
           <button type="button" className="expense-save-button" onClick={save} disabled={saving}>
             {saving && <LoadingIndicator label="Saving expense" />} {saving ? "Saving..." : "Save"}
           </button>

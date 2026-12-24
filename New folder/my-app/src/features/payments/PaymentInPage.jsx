@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
 import SystemCalculatorButton from "@/shared/components/SystemCalculatorButton";
-import { shareViaEmail, shareViaWhatsApp } from "@/shared/utils/sharing";
+import { shareViaDevice, shareViaEmail, shareViaWhatsApp } from "@/shared/utils/sharing";
 import { createFinanceRecord, listFinanceRecords } from "@/features/finance/financeApi";
 import { listParties } from "@/features/parties/partiesApi";
 import { LoadingIndicator } from "@/shared/components/LoadingIndicator";
+import { notify } from "@/shared/notifications/toastQueue";
 import { useConfirmDialog } from "@/shared/components/useConfirmDialog";
 import {
   CalendarDays,
@@ -305,6 +306,14 @@ function PaymentForm({ onClose, onSaved, nextNumber }) {
   const receiptNumber = nextNumber;
   const shareTitle = `Payment-In Receipt #${receiptNumber}`;
   const shareMessage = `${shareTitle}\nParty: ${party.trim() || "Not selected"}\nDate: ${receiptDate}\nAmount: ${formatAmount(amount)}`;
+  const shareReceipt = async () => {
+    setShareOpen(false);
+    try {
+      await shareViaDevice(shareTitle, shareMessage);
+    } catch (error) {
+      if (error.name !== "AbortError") notify("Could not share payment", error.message);
+    }
+  };
 
   useEffect(() => {
     const controller = new AbortController();
@@ -505,6 +514,7 @@ function PaymentForm({ onClose, onSaved, nextNumber }) {
               </button>
               {shareOpen && (
                 <div className="payment-share-menu">
+                  <button type="button" onClick={shareReceipt}>Share via device</button>
                   <button type="button" onClick={() => { shareViaWhatsApp(shareMessage); setShareOpen(false); }}>Share by WhatsApp</button>
                   <button type="button" onClick={() => { shareViaEmail(shareTitle, shareMessage); setShareOpen(false); }}>Share by email</button>
                 </div>

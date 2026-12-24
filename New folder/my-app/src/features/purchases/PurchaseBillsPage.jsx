@@ -19,6 +19,7 @@ import SystemCalculatorButton from "@/shared/components/SystemCalculatorButton";
 import { notify } from "@/shared/notifications/toastQueue";
 import { useConfirmDialog } from "@/shared/components/useConfirmDialog";
 import { LoadingIndicator } from "@/shared/components/LoadingIndicator";
+import { shareViaDevice, shareViaEmail, shareViaWhatsApp } from "@/shared/utils/sharing";
 import { createFinanceRecord, listFinanceRecords } from "@/features/finance/financeApi";
 import { createPurchaseDocument, deletePurchaseDocument, listPurchaseDocuments } from "./purchasesApi";
 
@@ -98,6 +99,16 @@ function PaymentOutModal({ bill, onClose, onSave }) {
     0,
   ) + 1;
   const remainingBalance = Math.max(0, (Number(bill.balance) || 0) - (Number(amount) || 0));
+  const shareTitle = `Payment-Out for Purchase Bill #${bill.number}`;
+  const shareMessage = `${shareTitle}\nParty: ${bill.partyName || bill.party || "Not selected"}\nDate: ${date}\nAmount: ${formatCurrency(amount)}`;
+  const sharePayment = async () => {
+    setShareOpen(false);
+    try {
+      await shareViaDevice(shareTitle, shareMessage);
+    } catch (error) {
+      if (error.name !== "AbortError") notify("Could not share payment", error.message);
+    }
+  };
 
   useEffect(() => {
     const controller = new AbortController();
@@ -264,8 +275,9 @@ function PaymentOutModal({ bill, onClose, onSave }) {
               </button>
               {shareOpen && (
                 <div className="purchase-payment-share-menu">
-                  <button type="button" onClick={() => setShareOpen(false)}>Share by WhatsApp</button>
-                  <button type="button" onClick={() => setShareOpen(false)}>Share by email</button>
+                  <button type="button" onClick={sharePayment}>Share via device</button>
+                  <button type="button" onClick={() => { shareViaWhatsApp(shareMessage); setShareOpen(false); }}>Share by WhatsApp</button>
+                  <button type="button" onClick={() => { shareViaEmail(shareTitle, shareMessage); setShareOpen(false); }}>Share by email</button>
                 </div>
               )}
             </div>

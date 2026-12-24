@@ -10,6 +10,7 @@ import {
   X,
 } from "lucide-react";
 import { notify } from "@/shared/notifications/toastQueue";
+import { shareViaDevice, shareViaEmail, shareViaWhatsApp } from "@/shared/utils/sharing";
 import { PartyModal } from "@/features/parties/PartiesPage";
 import { createParty, listParties } from "@/features/parties/partiesApi";
 import { listItems } from "@/features/items/itemsApi";
@@ -127,6 +128,7 @@ export default function PurchasePage() {
   const [partyMenuOpen, setPartyMenuOpen] = useState(false);
   const [partyModalOpen, setPartyModalOpen] = useState(false);
   const [partyModalError, setPartyModalError] = useState("");
+  const [shareOpen, setShareOpen] = useState(false);
   const billFileInput = useRef(null);
   const [billAttachment, setBillAttachment] = useState(() => bill?.attachment || null);
   const imageFileInput = useRef(null);
@@ -215,6 +217,8 @@ export default function PurchasePage() {
   const taxTotal = items.reduce((sum, item) => sum + itemTax(item), 0);
   const quantityTotal = items.reduce((sum, item) => sum + (Number(item.qty) || 0), 0);
   const paymentTotal = paymentRows.reduce((sum, row) => sum + (Number(row.amount) || 0), 0);
+  const shareTitle = `Purchase Bill #${number || "Draft"}`;
+  const shareMessage = `${shareTitle}\nParty: ${party.trim() || "Not selected"}\nTotal: ${displayAmount(total)}`;
   const leadingColumnCount = 1
     + Number(itemSettings.category !== false)
     + Number(columns.code)
@@ -227,6 +231,15 @@ export default function PurchasePage() {
 
   const toggleColumn = (key) => {
     setColumns((previous) => ({ ...previous, [key]: !previous[key] }));
+  };
+
+  const sharePurchase = async () => {
+    setShareOpen(false);
+    try {
+      await shareViaDevice(shareTitle, shareMessage);
+    } catch (error) {
+      if (error.name !== "AbortError") notify("Could not share purchase", error.message);
+    }
   };
 
   const openItemSettings = () => {
@@ -800,7 +813,18 @@ export default function PurchasePage() {
           <FileUp size={16} /> {billAttachment?.name || "Upload Bill"}
         </button>
         <div>
-          <button type="button" className="purchase-share">Share <ChevronDown size={15} /></button>
+          <div className="purchase-share-wrap">
+            <button type="button" className="purchase-share" aria-expanded={shareOpen} onClick={() => setShareOpen((open) => !open)}>
+              Share <ChevronDown size={15} />
+            </button>
+            {shareOpen && (
+              <div className="purchase-share-menu">
+                <button type="button" onClick={sharePurchase}>Share via device</button>
+                <button type="button" onClick={() => { shareViaWhatsApp(shareMessage); setShareOpen(false); }}>Share by WhatsApp</button>
+                <button type="button" onClick={() => { shareViaEmail(shareTitle, shareMessage); setShareOpen(false); }}>Share by email</button>
+              </div>
+            )}
+          </div>
           <button type="button" className="purchase-save" onClick={save} disabled={saving}>
             {saving && <LoadingIndicator label="Saving purchase" />} {saving ? "Saving..." : "Save"}
           </button>

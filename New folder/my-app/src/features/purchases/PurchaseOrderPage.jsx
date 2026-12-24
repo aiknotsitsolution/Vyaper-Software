@@ -18,6 +18,7 @@ import { BankNameSelect } from "@/shared/components/BankNameSelect";
 import { PartyModal } from "@/features/parties/PartiesPage";
 import { initialParties, loadParties, saveParty as savePartyRecord } from "@/features/parties/partyStorage";
 import { notify } from "@/shared/notifications/toastQueue";
+import { shareViaDevice, shareViaEmail, shareViaWhatsApp } from "@/shared/utils/sharing";
 import { useItemCategories } from "@/features/items/useItemCategories";
 import { useConfirmDialog } from "@/shared/components/useConfirmDialog";
 
@@ -158,6 +159,7 @@ export function PurchaseOrderForm() {
   const [roundOffEnabled, setRoundOffEnabled] = useState(true);
   const [roundOffValue, setRoundOffValue] = useState("");
   const [error, setError] = useState("");
+  const [shareOpen, setShareOpen] = useState(false);
   const { confirm, dialog } = useConfirmDialog();
   const requestClose = async () => {
     if (await confirm({
@@ -187,11 +189,22 @@ export function PurchaseOrderForm() {
   const subtotal = rowTotals.reduce((sum, row) => sum + row.total, 0);
   const quantityTotal = rows.reduce((sum, row) => sum + (Number(row.qty) || 0), 0);
   const total = Math.max(0, subtotal + (roundOffEnabled ? Number(roundOffValue) || 0 : 0));
+  const shareTitle = `Purchase Order #${orderNumber}`;
+  const shareMessage = `${shareTitle}\nParty: ${party.trim() || "Not selected"}\nTotal: ${displayAmount(total)}`;
 
   const updateRow = (index, key, value) => {
     setRows((current) => current.map((row, rowIndex) => (
       rowIndex === index ? { ...row, [key]: value } : row
     )));
+  };
+
+  const shareOrder = async () => {
+    setShareOpen(false);
+    try {
+      await shareViaDevice(shareTitle, shareMessage);
+    } catch (error) {
+      if (error.name !== "AbortError") notify("Could not share purchase order", error.message);
+    }
   };
 
   const updateBankForm = (key, value) => {
@@ -514,7 +527,16 @@ export function PurchaseOrderForm() {
       </div>
       {error && <p className="purchase-order-form-error" role="alert">{error}</p>}
       <footer className="purchase-order-entry-footer">
-        <button type="button" className="purchase-order-share-button" onClick={() => notify("Purchase Order", "Save the order before sharing it.")}>Share <ChevronDown size={15} /></button>
+        <div className="purchase-order-share-wrap">
+          <button type="button" className="purchase-order-share-button" aria-expanded={shareOpen} onClick={() => setShareOpen((open) => !open)}>Share <ChevronDown size={15} /></button>
+          {shareOpen && (
+            <div className="purchase-order-share-menu">
+              <button type="button" onClick={shareOrder}>Share via device</button>
+              <button type="button" onClick={() => { shareViaWhatsApp(shareMessage); setShareOpen(false); }}>Share by WhatsApp</button>
+              <button type="button" onClick={() => { shareViaEmail(shareTitle, shareMessage); setShareOpen(false); }}>Share by email</button>
+            </div>
+          )}
+        </div>
         <button type="button" className="purchase-order-save-button" onClick={saveOrder}>Save</button>
       </footer>
 

@@ -15,7 +15,7 @@ import { PartyModal } from "@/features/parties/PartiesPage";
 import { createParty, listParties } from "@/features/parties/partiesApi";
 import { createFinanceRecord, listFinanceRecords } from "@/features/finance/financeApi";
 import { notify } from "@/shared/notifications/toastQueue";
-import { shareViaEmail, shareViaWhatsApp } from "@/shared/utils/sharing";
+import { shareViaDevice, shareViaEmail, shareViaWhatsApp } from "@/shared/utils/sharing";
 import { LoadingIndicator } from "@/shared/components/LoadingIndicator";
 import { useConfirmDialog } from "@/shared/components/useConfirmDialog";
 
@@ -315,6 +315,14 @@ function PaymentOutForm({ onClose, onSaved, nextNumber }) {
   const receiptNumber = nextNumber;
   const shareTitle = `Payment-Out Receipt #${receiptNumber}`;
   const shareMessage = `${shareTitle}\nParty: ${party.trim() || "Not selected"}\nDate: ${receiptDate}\nAmount: ${formatAmount(amount)}`;
+  const shareReceipt = async () => {
+    setShareOpen(false);
+    try {
+      await shareViaDevice(shareTitle, shareMessage);
+    } catch (error) {
+      if (error.name !== "AbortError") notify("Could not share payment", error.message);
+    }
+  };
   useEffect(() => {
     const controller = new AbortController();
     Promise.all([
@@ -576,6 +584,7 @@ function PaymentOutForm({ onClose, onSaved, nextNumber }) {
                 </button>
                 {shareOpen && (
                   <div className="payment-share-menu">
+                    <button type="button" onClick={shareReceipt}>Share via device</button>
                     <button type="button" onClick={() => { shareViaWhatsApp(shareMessage); setShareOpen(false); }}>Share by WhatsApp</button>
                     <button type="button" onClick={() => { shareViaEmail(shareTitle, shareMessage); setShareOpen(false); }}>Share by email</button>
                   </div>

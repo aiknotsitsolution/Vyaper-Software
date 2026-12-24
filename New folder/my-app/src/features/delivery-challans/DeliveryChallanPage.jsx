@@ -11,8 +11,9 @@ import { createUnit, listUnits } from "@/features/items/itemsApi";
 import { useItemCategories } from "@/features/items/useItemCategories";
 import { useConfirmDialog } from "@/shared/components/useConfirmDialog";
 import { LoadingIndicator } from "@/shared/components/LoadingIndicator";
+import { notify } from "@/shared/notifications/toastQueue";
 import { InvoicePreviewModal } from "@/features/sales/SalesPage";
-import { shareViaEmail, shareViaWhatsApp } from "@/shared/utils/sharing";
+import { shareViaDevice, shareViaEmail, shareViaWhatsApp } from "@/shared/utils/sharing";
 import {
   BadgeCheck,
   CalendarDays,
@@ -710,6 +711,14 @@ export function DeliveryChallanForm() {
   );
   const shareTitle = `Delivery Challan #${challanNumber}`;
   const shareMessage = `${shareTitle}\nParty: ${party.trim() || "Not selected"}\nTotal: ${formatAmount(total)}`;
+  const shareChallan = async () => {
+    setShareOpen(false);
+    try {
+      await shareViaDevice(shareTitle, shareMessage);
+    } catch (error) {
+      if (error.name !== "AbortError") notify("Could not share delivery challan", error.message);
+    }
+  };
   const selectedParty = parties.find((entry) => entry.id === partyId)
     || parties.find((entry) => entry.name === party)
     || null;
@@ -1240,6 +1249,7 @@ export function DeliveryChallanForm() {
             </button>
             {shareOpen && (
               <div className="sale-share-menu">
+                <button type="button" onClick={shareChallan}>Share via device</button>
                 <button type="button" onClick={() => { shareViaWhatsApp(shareMessage); setShareOpen(false); }}>Share by WhatsApp</button>
                 <button type="button" onClick={() => { shareViaEmail(shareTitle, shareMessage); setShareOpen(false); }}>Share by email</button>
               </div>

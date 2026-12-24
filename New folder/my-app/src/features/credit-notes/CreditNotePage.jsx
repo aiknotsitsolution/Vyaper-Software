@@ -18,7 +18,8 @@ import { PartyModal } from "@/features/parties/PartiesPage";
 import { loadParties, saveParty } from "@/features/parties/partyStorage";
 import { useItemCategories } from "@/features/items/useItemCategories";
 import { useConfirmDialog } from "@/shared/components/useConfirmDialog";
-import { shareViaEmail, shareViaWhatsApp } from "@/shared/utils/sharing";
+import { notify } from "@/shared/notifications/toastQueue";
+import { shareViaDevice, shareViaEmail, shareViaWhatsApp } from "@/shared/utils/sharing";
 
 const STORAGE_KEY = "vyapar-credit-notes";
 const DEBIT_NOTE_STORAGE_KEY = "vyapar-debit-notes";
@@ -359,6 +360,14 @@ export function CreditNoteForm({ kind = "credit" }) {
   const paymentTotal = debitPayments.reduce((sum, payment) => sum + (Number(payment.amount) || 0), 0);
   const shareTitle = `${noteType} #${returnNumber}`;
   const shareMessage = `${shareTitle}\nParty: ${party.trim() || "Not selected"}\nTotal: ${formatCurrency(total)}`;
+  const shareNote = async () => {
+    setShareOpen(false);
+    try {
+      await shareViaDevice(shareTitle, shareMessage);
+    } catch (error) {
+      if (error.name !== "AbortError") notify("Could not share", error.message);
+    }
+  };
 
   const updateRow = (rowIndex, field, value) => {
     setRows((current) => current.map((row, index) =>
@@ -770,6 +779,7 @@ export function CreditNoteForm({ kind = "credit" }) {
             </button>
             {shareOpen && (
               <div className="sale-share-menu">
+                <button type="button" onClick={shareNote}>Share via device</button>
                 <button type="button" onClick={() => { shareViaWhatsApp(shareMessage); setShareOpen(false); }}>Share by WhatsApp</button>
                 <button type="button" onClick={() => { shareViaEmail(shareTitle, shareMessage); setShareOpen(false); }}>Share by email</button>
               </div>

@@ -20,7 +20,7 @@ import {
 } from "./salesApi";
 import { SALE_ORDERS_STORAGE_KEY } from "./SaleOrdersPage";
 import { notify } from "@/shared/notifications/toastQueue";
-import { shareViaEmail, shareViaWhatsApp } from "@/shared/utils/sharing";
+import { shareViaDevice, shareViaEmail, shareViaWhatsApp } from "@/shared/utils/sharing";
 import {
   CalendarDays,
   Check,
@@ -1296,6 +1296,14 @@ export default function SalesPage({ kind = "sale" }) {
   );
   const remainingPaymentBalance = Math.max(0, paymentBalanceDue - (Number(paymentAmount) || 0));
   const paymentShareMessage = `Payment-In for Sale Invoice #${receivePaymentInvoice?.number}\nParty: ${receivePaymentInvoice?.partyName || "Customer"}\nDate: ${paymentDate}\nReceived: ${formatCurrency(paymentAmount)}`;
+  const sharePayment = async () => {
+    setPaymentShareOpen(false);
+    try {
+      await shareViaDevice(`Payment-In for Invoice #${receivePaymentInvoice?.number}`, paymentShareMessage);
+    } catch (error) {
+      if (error.name !== "AbortError") notify("Could not share payment", error.message);
+    }
+  };
 
   return (
     <section className={`sales-list-page${printingInvoiceList ? " printing-invoices" : ""}`}>
@@ -1803,6 +1811,7 @@ export default function SalesPage({ kind = "sale" }) {
                   </button>
                   {paymentShareOpen && (
                     <div className="sales-payment-share-menu">
+                      <button type="button" onClick={sharePayment}>Share via device</button>
                       <button type="button" onClick={() => { shareViaWhatsApp(paymentShareMessage); setPaymentShareOpen(false); }}>Share by WhatsApp</button>
                       <button type="button" onClick={() => { shareViaEmail(`Payment-In for Invoice #${receivePaymentInvoice.number}`, paymentShareMessage); setPaymentShareOpen(false); }}>Share by email</button>
                     </div>
