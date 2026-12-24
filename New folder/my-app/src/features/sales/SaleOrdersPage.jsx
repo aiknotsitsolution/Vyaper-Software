@@ -65,6 +65,16 @@ function displayAmount(amount) {
   }).format(Number(amount) || 0);
 }
 
+function calculateSizeExpression(value) {
+  const factors = String(value || "").split("*").map((factor) => factor.trim());
+  if (factors.length < 2 || factors.some((factor) => !/^(?:\d+(?:\.\d+)?|\.\d+)$/.test(factor))) return "";
+
+  const result = factors.reduce((product, factor) => product * Number(factor), 1);
+  if (!Number.isFinite(result)) return "";
+
+  return new Intl.NumberFormat("en-IN", { maximumFractionDigits: 4 }).format(result);
+}
+
 function readSaleOrderTerms() {
   try {
     const stored = window.localStorage.getItem(SALE_ORDER_TERMS_STORAGE_KEY);
@@ -157,8 +167,8 @@ export default function SaleOrdersPage() {
 
 function createRows() {
   return [
-    { category: "ALL", code: "", item: "", hsn: "", description: "", expiry: "", discount: "", qty: "", unit: "NONE", price: "", tax: "0" },
-    { category: "ALL", code: "", item: "", hsn: "", description: "", expiry: "", discount: "", qty: "", unit: "NONE", price: "", tax: "0" },
+    { category: "ALL", code: "", item: "", hsn: "", description: "", expiry: "", discount: "", size: "", qty: "", unit: "NONE", price: "", tax: "0" },
+    { category: "ALL", code: "", item: "", hsn: "", description: "", expiry: "", discount: "", size: "", qty: "", unit: "NONE", price: "", tax: "0" },
   ];
 }
 
@@ -203,6 +213,7 @@ export function SaleOrderForm() {
     hsn: false,
     description: false,
     discount: false,
+    size: false,
   });
   const [tableSettingsOpen, setTableSettingsOpen] = useState(false);
   const [roundOff, setRoundOff] = useState(true);
@@ -596,6 +607,7 @@ export function SaleOrderForm() {
               {columnSettings.hsn && <th>HSN/SAC Code</th>}
               {columnSettings.description && <th>Description</th>}
               {columnSettings.discount && <th>Discount</th>}
+              {columnSettings.size && <th className="sale-size-heading">Size</th>}
               <th>Qty</th>
               <th>Unit</th>
               <th>Price/Unit<small>Without Tax</small></th>
@@ -617,6 +629,7 @@ export function SaleOrderForm() {
                         ["hsn", "HSN/SAC Code"],
                         ["description", "Description"],
                         ["discount", "Discount"],
+                        ["size", "Size"],
                       ].map(([key, label]) => (
                         <label key={key}>
                           <input
@@ -648,6 +661,20 @@ export function SaleOrderForm() {
                 {columnSettings.hsn && <td><input value={row.hsn} onChange={(event) => updateRow(index, "hsn", event.target.value)} aria-label={`HSN code for row ${index + 1}`} /></td>}
                 {columnSettings.description && <td><input value={row.description} onChange={(event) => updateRow(index, "description", event.target.value)} aria-label={`Description for row ${index + 1}`} /></td>}
                 {columnSettings.discount && <td><input type="number" min="0" max="100" step="0.01" value={row.discount} onChange={(event) => updateRow(index, "discount", event.target.value)} aria-label={`Discount for row ${index + 1}`} /></td>}
+                {columnSettings.size && (
+                  <td className="sale-size-cell">
+                    <input
+                      type="text"
+                      value={row.size}
+                      onChange={(event) => updateRow(index, "size", event.target.value)}
+                      placeholder="e.g. 16*16"
+                      aria-label={`Size for row ${index + 1}`}
+                    />
+                    <output className="sale-order-size-result">
+                      {calculateSizeExpression(row.size) || "—"}
+                    </output>
+                  </td>
+                )}
                 <td><input type="number" min="0" value={row.qty} onChange={(event) => updateRow(index, "qty", event.target.value)} aria-label={`Quantity for row ${index + 1}`} /></td>
                 <td>
                   <select value={row.unit} onChange={(event) => updateRow(index, "unit", event.target.value)} aria-label={`Unit for row ${index + 1}`}>

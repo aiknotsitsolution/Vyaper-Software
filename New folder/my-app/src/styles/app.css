@@ -15240,6 +15240,15 @@ button {
   font-size: 11px;
 }
 
+.sale-order-size-result {
+  display: block;
+  margin-top: 4px;
+  color: #176e55;
+  font-size: 12px;
+  font-weight: 600;
+  text-align: center;
+}
+
 .sale-order-terms-modal {
   width: min(100%, 620px);
 }
