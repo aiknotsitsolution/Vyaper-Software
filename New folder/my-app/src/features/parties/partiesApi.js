@@ -1,6 +1,6 @@
 import { apiRequest } from "@/shared/api/apiClient";
 
-export function listParties({ q, page = 1, limit = 200 } = {}, signal) {
+export function listParties({ q, page = 1, limit = "all" } = {}, signal) {
   const params = new URLSearchParams({ page: String(page), limit: String(limit) });
   if (q) params.set("q", q);
   return apiRequest(`parties?${params}`, { signal });

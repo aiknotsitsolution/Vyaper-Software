@@ -1,133 +1,160 @@
 # Daily Engineering Report
 
-**Date:** 23 December 2026
+**Date:** 24 December 2026
 
-**Project:** VyaparApp - Google Profile Manager Integration
+**Project:** VyaparApp / AK Billing - Frontend UX, Finance Logic, SEO
 
 ---
 
 ## Delivery Snapshot
 
 | Area | Outcome |
-| Frontend setup flow | 10-step Google Business Profile workflow completed |
-| Backend setup API | Dedicated workspace endpoints added |
-| Google OAuth | Secure authorization URL and callback flow implemented |
-| Data persistence | Setup and connection details saved to the active business |
-| Validation | Frontend build/lint passed; backend full suite passed |
+| Sales workflow | Recent-first invoice list, 10-row pagination, exact print/preview columns |
+| Sale Order workflow | Party dropdown, table settings, terms library, size calculation, share menu |
+| Size calculation | Size option available across sales, sale order, delivery challan, and purchase pages |
+| Sharing | Device share, WhatsApp, and Email enabled across all relevant entry pages |
+| Party balances | Amount and pending balance calculated from all sale/purchase documents |
+| SEO and branding | AK Billing logo, metadata, robots.txt, sitemap.xml added |
+| Validation | Frontend build and targeted lint passed; backend suite passed |
 
 ## Executive Summary
 
-Today’s work completed the Google Profile Manager integration from the sign-in button through the full business setup flow.
+Today's work focused on completing the business-entry workflows and improving the finance calculations shown to users.
 
-The frontend now loads the active business, restores saved setup data, and lets the user complete the business name, category, business type, address, existing-profile match, map pin, contact details, consent, and verification method steps.
+The Sales page now displays the newest invoices first, uses a 10-record pagination limit, and keeps print/preview columns aligned with the visible entry table. Size expressions such as `16*16` now calculate and populate the quantity or calculated-size result where applicable.
 
-The backend now exposes dedicated Google Profile setup and OAuth endpoints inside the workspace service. Setup data is validated and stored in the active business settings. OAuth state is signed with an expiry, and the callback exchanges the authorization code for Google account details.
+The Sale Order and Estimate/Quotation forms received the supplied polished UI behavior: saved terms selection, add-term modal, party search/add party dropdown, table column settings, and functional share options.
 
-The Google access-blocked screen shown by the user is a Google OAuth consent-screen configuration issue. The OAuth app is currently in Testing mode and the signed-in account is not an approved test user. This is not a frontend or backend API failure.
+Party Amount and Pending Balance now derive from the full transaction history instead of only the party's opening balance. The calculation fetches every backend page so totals are not limited to the first 200 documents.
+
+The application branding and SEO files were also added for AK Billing, including the supplied logo, page metadata, structured data, robots.txt, and sitemap.xml.
 
 ## Work Completed
 
-### 1. Google Profile Manager frontend
+### 1. Sales page improvements
 
-- Sign-in button now starts the backend OAuth flow.
-- Added loading and error states for OAuth connection.
-- Added a 10-step setup flow matching the supplied screens.
-- Active business details load from the backend.
-- Saved setup values restore after refresh.
-- OAuth callback code and state are processed automatically.
-- Successful connection transitions to the setup flow.
+- Invoice list is sorted newest first.
+- Pagination added with 10 invoices per page.
+- Previous/Next and page-number controls added.
+- Print list hides pagination controls.
+- Preview and print item tables match the visible sale-entry columns.
+- Enabled item fields and custom fields are reflected in preview/print.
+- Category item counts update automatically when products are added or moved.
 
-**Key file:** [`GoogleProfileManagerPage.jsx`](../my-app/src/features/integrations/GoogleProfileManagerPage.jsx)
+**Key file:** [`SalesPage.jsx`](../my-app/src/features/sales/SalesPage.jsx)
 
-### 2. Dedicated frontend API
+### 2. Size calculation and column option
 
-- Added setup load/save API calls.
-- Added OAuth start API call.
-- Added OAuth callback API call.
-- Uses the existing authenticated API client and active business header.
+- Added `Size` to the item-column settings menu.
+- Valid expressions such as `16*16` calculate to `256`.
+- Invalid or empty expressions show `—`.
+- Added Size behavior to:
+  - Sales
+  - Sale Orders
+  - Delivery Challans
+  - Purchase Bills
 
-**Key file:** [`googleProfileApi.js`](../my-app/src/features/integrations/googleProfileApi.js)
+The Size column can be enabled or removed from the table settings menu without changing unrelated columns.
 
-### 3. Workspace backend endpoints
+**Key files:**
 
-Added authenticated workspace endpoints:
+- [`SalesPage.jsx`](../my-app/src/features/sales/SalesPage.jsx)
+- [`SaleOrdersPage.jsx`](../my-app/src/features/sales/SaleOrdersPage.jsx)
+- [`DeliveryChallanPage.jsx`](../my-app/src/features/delivery-challans/DeliveryChallanPage.jsx)
+- [`PurchasePage.jsx`](../my-app/src/features/purchases/PurchasePage.jsx)
 
-- `GET /businesses/:id/google-profile`
-- `PATCH /businesses/:id/google-profile`
-- `POST /businesses/:id/google-profile/oauth/start`
-- `POST /businesses/:id/google-profile/oauth/callback`
+### 3. Sale Order UI and behavior
 
-The setup endpoint validates all fields, updates the active workspace profile fields, and stores the complete setup object in business settings.
+- Party search dropdown added.
+- Party balance shown in the dropdown.
+- Add Party modal connected.
+- Table settings menu added.
+- Optional columns added:
+  - Item Category
+  - Item Code
+  - HSN/SAC Code
+  - Description
+  - Discount
+  - Size
+- Terms & Conditions title picker added.
+- Add Terms & Condition modal added.
+- Saved terms are persisted in browser storage.
+- Share menu connected to device share, WhatsApp, and Email.
 
-**Key file:** [`workspaceController.js`](services/workspace-service/controller/workspaceController.js)
+**Key file:** [`SaleOrdersPage.jsx`](../my-app/src/features/sales/SaleOrdersPage.jsx)
 
-### 4. OAuth security
+### 4. Estimate/Quotation terms UI
 
-- OAuth state contains business ID and expiry.
-- State is HMAC-signed using a backend secret.
-- State signature is verified with constant-time comparison.
-- Callback verifies business ID and expiry.
-- Authorization code is exchanged on the backend.
-- Google profile details are loaded using the access token.
-- Access tokens and refresh tokens are not exposed to the frontend.
+- Estimate/Quotation now uses the terms library.
+- `Estimate Quotation` default title added.
+- Saved terms options appear in the title picker.
+- Add Terms & Condition modal uses the polished four-column applicability layout.
 
-### 5. Environment configuration
+**Key file:** [`SalesPage.jsx`](../my-app/src/features/sales/SalesPage.jsx)
 
-The backend supports:
+### 5. Share options
 
-- `GOOGLE_CLIENT_ID`
-- `GOOGLE_CLIENT_SECRET`
-- `GOOGLE_OAUTH_REDIRECT_URI`
-- `GOOGLE_OAUTH_STATE_SECRET`
+Functional share options were added across the relevant entry workflows:
 
-The redirect URI must exactly match the authorized redirect URI configured in Google Cloud Console.
+- Share via device
+- Share by WhatsApp
+- Share by email
 
-**Key file:** [`.env.example`](.env.example)
+Covered areas include:
 
-## Google Access-Blocked Fix
+- Sales and Sale Orders
+- Delivery Challans
+- Credit and Debit Notes
+- Payment-In and Payment-Out
+- Purchase Bills, Purchase Orders, and Purchases
+- Expenses
 
-The screenshot shows:
+The shared utility now exposes a native device-share helper. Unsupported browser APIs and share cancellation are handled without showing a false failure.
 
-> Access blocked: vyapar-billing has not completed the Google verification process
+**Key file:** [`sharing.js`](../my-app/src/shared/utils/sharing.js)
 
-This means the OAuth consent screen is in Testing mode or the app has not been published. The browser is rejecting the account before the callback reaches the application.
+### 6. Party Amount and Pending Balance
 
-### Recommended fix for development
+Party list values now use transaction-based calculations:
 
-1. Open Google Cloud Console.
-2. Select the project that owns the `vyapar-billing` OAuth client.
-3. Open **APIs & Services > OAuth consent screen**.
-4. Open **Audience** or **Test users**.
-5. Add `atlaknotssolutions@gmail.com` as a test user.
-6. Save the changes.
-7. Retry Google sign-in.
+- **Amount:** sum of all Sale Invoice totals and Purchase Bill totals for the party.
+- **Pending Balance:** opening balance + sale pending - purchase pending.
+- Positive pending balance is shown as a collection balance.
+- Negative pending balance is shown as a payment-to-pay balance.
+- Balance filters use Pending Balance.
+- All backend pagination pages are fetched so totals include every document.
 
-The test user must match the account shown in the access-blocked screen.
+**Key file:** [`PartiesPage.jsx`](../my-app/src/features/parties/PartiesPage.jsx)
 
-### Production fix
+### 7. AK Billing branding and SEO
 
-For public users, publish the OAuth consent screen and complete Google verification where required.
+- Supplied AK Billing logo copied into the public assets.
+- Favicon and Apple touch icon updated.
+- SEO title and description added.
+- Keywords and author metadata added.
+- Open Graph metadata added.
+- Twitter card metadata added.
+- Theme color and robots metadata added.
+- SoftwareApplication structured data added.
+- `robots.txt` added with sitemap reference.
+- `sitemap.xml` added for the `https://akbilling.com` domain.
 
-Google verification can require:
+**Key files:**
 
-- Verified domain ownership
-- Privacy Policy URL
-- Terms of Service URL
-- App homepage
-- App logo
-- Security and scope review
-
-Do not switch to production merely for local testing. Add the account as a test user first.
+- [`index.html`](../my-app/index.html)
+- [`ak-billing-logo.png`](../my-app/public/ak-billing-logo.png)
+- [`robots.txt`](../my-app/public/robots.txt)
+- [`sitemap.xml`](../my-app/public/sitemap.xml)
 
 ## Verification
 
 | Check | Result |
 |:--|:--|
-| Frontend ESLint | Passed |
 | Frontend production build | Passed |
-| Workspace service tests | 4 passed, 0 failed |
-| Full backend suite | 26 passed, 0 failed |
+| Targeted frontend ESLint | Passed |
+| Sitemap XML validation | Passed |
 | `git diff --check` | Passed |
+| Backend full suite | 26 passed, 0 failed |
 
 The frontend build produced only the existing non-blocking Vite large-chunk advisory.
 
@@ -135,16 +162,15 @@ The frontend build produced only the existing non-blocking Vite large-chunk advi
 
 | Area | Status |
 |:--|:--|
-| Google OAuth credentials | Configured in the local backend `.env` |
-| Google test user | Must be added in Google Cloud Console |
-| Consent-screen publication | Required for public production users |
-| Google Business Profile API | OAuth scope is requested; live business account creation still depends on Google account/API permissions |
-| Browser callback | Frontend handles `code` and `state` after Google redirects |
+| Native device sharing | Requires browser support and a secure context, typically HTTPS |
+| Sitemap domain | Uses `https://akbilling.com` |
+| Custom terms storage | Sale Order terms currently use browser-local storage |
+| SEO canonical URL | Not added because a root `href="/"` was treated as an asset by Vite |
 
 ## Next Steps
 
-1. Add the signed-in Google account as an OAuth test user.
-2. Confirm the redirect URI is registered exactly in Google Cloud Console.
-3. Retry sign-in from `/google-profile-manager`.
-4. Confirm the callback stores the Google connection in the workspace.
-5. For public release, publish and verify the OAuth consent screen.
+1. Verify the final UI on desktop and mobile widths.
+2. Confirm native share behavior on HTTPS/mobile browsers.
+3. Confirm the sitemap routes against the live deployment.
+4. Move Sale Order terms to backend storage if cross-device persistence is required.
+5. Add a production canonical URL after the final deployment domain is confirmed.

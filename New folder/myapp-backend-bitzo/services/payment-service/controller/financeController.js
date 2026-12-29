@@ -177,9 +177,9 @@ export const listFinanceRecords = asyncHandler(async (req, res) => {
   res.json({ data: records.map(serialize), pagination: { page, limit, total, pages: Math.ceil(total / limit) } });
 });
 
-export const createFinanceRecord = asyncHandler(async (req, res) => {
-  const resource = resourceOf(req);
-  const data = safeData(recordSchema.parse(req.body));
+export async function createFinanceRecordData(req, resourceName, body) {
+  const resource = resourceName || resourceOf(req);
+  const data = safeData(recordSchema.parse(body));
   if (["expense-categories", "payment-types"].includes(resource) && !data.name) {
     throw badRequest("Name is required.");
   }
@@ -241,7 +241,12 @@ export const createFinanceRecord = asyncHandler(async (req, res) => {
     }
     throw error;
   }
-  res.status(201).json(serialize(record));
+  return serialize(record);
+}
+
+export const createFinanceRecord = asyncHandler(async (req, res) => {
+  const record = await createFinanceRecordData(req, req.params.resource, req.body);
+  res.status(201).json(record);
 });
 
 export const updateFinanceRecord = asyncHandler(async (req, res) => {

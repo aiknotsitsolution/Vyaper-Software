@@ -11,9 +11,12 @@ export function asString(value, name) {
 }
 
 export function paging(query) {
+  if (query.limit === "all") {
+    return { page: 1, limit: null, skip: 0, all: true };
+  }
   const page = Math.max(1, parseInt(query.page, 10) || 1);
   const limit = Math.min(200, Math.max(1, parseInt(query.limit, 10) || 50));
-  return { page, limit, skip: (page - 1) * limit };
+  return { page, limit, skip: (page - 1) * limit, all: false };
 }
 
 export function parseSort(sort, fallback, Model) {
@@ -60,7 +63,7 @@ export function crudRouter({
   const decorate = async (req, docs) => (hooks.decorate ? hooks.decorate(req, docs) : docs.map((d) => d.toJSON()));
 
   router.get("/", asyncHandler(async (req, res) => {
-    const { page, limit, skip } = paging(req.query);
+    const { page, limit, skip, all } = paging(req.query);
     const filter = { workspaceId: req.workspaceId, ...fixed };
     for (const field of filterFields) {
       if (req.query[field] !== undefined) filter[field] = asString(req.query[field], field);
@@ -73,11 +76,21 @@ export function crudRouter({
     const sort = parseSort(req.query.sort, defaultSort, Model);
     const listQuery = Model.find(filter);
     if (select) listQuery.select(select);
+    const pagedQuery = listQuery.sort(sort).skip(skip);
+    if (!all) pagedQuery.limit(limit);
     const [docs, total] = await Promise.all([
-      listQuery.sort(sort).skip(skip).limit(limit),
+      pagedQuery,
       Model.countDocuments(filter),
     ]);
-    res.json({ data: await decorate(req, docs), pagination: { page, limit, total, pages: Math.ceil(total / limit) } });
+    res.json({
+      data: await decorate(req, docs),
+      pagination: {
+        page,
+        limit: all ? total : limit,
+        total,
+        pages: all ? 1 : Math.ceil(total / limit),
+      },
+    });
   }));
 
   router.get("/:id", asyncHandler(async (req, res) => {

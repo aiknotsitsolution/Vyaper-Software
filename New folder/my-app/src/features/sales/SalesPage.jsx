@@ -11,6 +11,7 @@ import { useItemCategories } from "@/features/items/useItemCategories";
 import { LoadingIndicator } from "@/shared/components/LoadingIndicator";
 import { useConfirmDialog } from "@/shared/components/useConfirmDialog";
 import { createFinanceRecord, listFinanceRecords } from "@/features/finance/financeApi";
+import { createRazorpayOrder, payWithRazorpay, verifyRazorpayPayment } from "@/features/payments/razorpayApi";
 import { getBusinesses } from "@/features/businesses/businessApi";
 import { getActiveBusinessId } from "@/features/businesses/businessStorage";
 import SettingsPage from "@/features/settings/SettingsPage";
@@ -406,7 +407,6 @@ function readPreviewPreference() {
     return false;
   }
 }
-
 function readInvoiceTheme() {
   try {
     const savedTheme = window.localStorage.getItem(invoiceThemeKey);
@@ -2701,7 +2701,7 @@ function SaleEntryForm({
       if (!isQuotation && !editDocument) {
         for (const [index, payment] of paymentRows.entries()) {
           const amount = paymentAmounts[index];
-          if (amount <= 0) continue;
+          if (amount <= 0 || payment.type === "Razorpay") continue;
           try {
             await createFinanceRecord("payment-in", {
               partyId,
@@ -2722,6 +2722,30 @@ function SaleEntryForm({
             ? "Invoice saved; some payments not recorded"
             : "Invoice saved; payment not recorded";
           notify(title, paymentErrors.join("; "));
+        }
+      }
+      const razorpayPayments = !isQuotation && !editDocument
+        ? paymentRows.map((payment, index) => ({ payment, amount: paymentAmounts[index] }))
+          .filter(({ payment, amount }) => payment.type === "Razorpay" && amount > 0)
+        : [];
+      for (const { amount } of razorpayPayments) {
+        try {
+          const order = await createRazorpayOrder({
+            amount,
+            partyId,
+            partyName: customer.trim(),
+            docId: savedDocument.id,
+            date: invoiceDate,
+          });
+          await payWithRazorpay({
+            order,
+            amount,
+            partyName: customer.trim(),
+            invoiceNumber: savedDocument.number || invoiceNumber,
+            onSuccess: (payment) => verifyRazorpayPayment(payment),
+          });
+        } catch (paymentError) {
+          notify("Invoice saved; Razorpay payment not completed", paymentError.message);
         }
       }
       if (showPreviewAfterSave && !skipPreview) {
@@ -3371,7 +3395,7 @@ function SaleEntryForm({
                         >
                           <Plus size={14} /> Add Bank A/C
                         </button>
-                        {["Cash", "Cheque", "UPI", "Bank Transfer", "Other"].map((type) => (
+                        {["Cash", "Cheque", "UPI", "Bank Transfer", "Razorpay", "Other"].map((type) => (
                             <button
                               type="button"
                               role="option"

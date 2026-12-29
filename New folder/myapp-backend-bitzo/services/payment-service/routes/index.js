@@ -4,6 +4,7 @@ import { requireAuth } from "../middlewares/isAuthenticated.js";
 import { requireInternal } from "../middlewares/requireInternal.js";
 import { requireWorkspace, requireWrite } from "../middlewares/requireWorkspace.js";
 import { paymentCrudConfig, summary } from "../controller/paymentController.js";
+import { createRazorpayOrder, verifyRazorpayPayment } from "../controller/razorpayController.js";
 import {
   adjustBankAccount, adjustCash, createFinanceRecord, deleteFinanceRecord, listFinanceRecords,
   financeSummary, transferFunds, updateFinanceRecord,
@@ -19,6 +20,8 @@ export function paymentRoutes() {
   internal.get("/finance/summary", financeSummary);
 
   router.use(requireAuth, requireWorkspace);
+  router.post("/razorpay/order", requireWrite, createRazorpayOrder);
+  router.post("/razorpay/verify", requireWrite, verifyRazorpayPayment);
   router.post("/bank-accounts/transfer", requireWrite, transferFunds);
   router.post("/bank-accounts/:id/adjust", requireWrite, adjustBankAccount);
   router.post("/cash/adjust", requireWrite, adjustCash);
