@@ -43,6 +43,7 @@ services:
     environment:
       <<: *env
       PORT: "5001"
+      DB_NAME: ${AUTH_DB_NAME:-myapp_auth}
       OTP_EMAIL_HOST: ${OTP_EMAIL_HOST:-smtp.gmail.com}
       OTP_EMAIL_PORT: ${OTP_EMAIL_PORT:-465}
       OTP_EMAIL_SECURE: ${OTP_EMAIL_SECURE:-true}
@@ -54,31 +55,32 @@ services:
   workspace-service:
     <<: *service
     build: { context: ., dockerfile: services/workspace-service/Dockerfile }
-    environment: { <<: *env, PORT: "5002" }
+    environment: { <<: *env, PORT: "5002", DB_NAME: "${WORKSPACE_DB_NAME:-myapp_workspace}" }
   contact-service:
     <<: *service
     build: { context: ., dockerfile: services/contact-service/Dockerfile }
-    environment: { <<: *env, PORT: "5003" }
+    environment: { <<: *env, PORT: "5003", DB_NAME: "${CONTACT_DB_NAME:-myapp_contact}" }
   catalog-service:
     <<: *service
     build: { context: ., dockerfile: services/catalog-service/Dockerfile }
-    environment: { <<: *env, PORT: "5004" }
+    environment: { <<: *env, PORT: "5004", DB_NAME: "${CATALOG_DB_NAME:-myapp_catalog}" }
   order-service:
     <<: *service
     build: { context: ., dockerfile: services/order-service/Dockerfile }
-    environment: { <<: *env, PORT: "5005" }
+    environment: { <<: *env, PORT: "5005", DB_NAME: "${ORDER_DB_NAME:-myapp_order}" }
   payment-service:
     <<: *service
     build: { context: ., dockerfile: services/payment-service/Dockerfile }
     environment:
       <<: *env
       PORT: "5006"
+      DB_NAME: ${PAYMENT_DB_NAME:-myapp_payment}
       RAZORPAY_KEY_ID: ${RAZORPAY_KEY_ID:-}
       RAZORPAY_KEY_SECRET: ${RAZORPAY_KEY_SECRET:-}
   report-service:
     <<: *service
     build: { context: ., dockerfile: services/report-service/Dockerfile }
-    environment: { <<: *env, PORT: "5007" }
+    environment: { <<: *env, PORT: "5007", DB_NAME: "${REPORT_DB_NAME:-myapp_report}" }
 
 volumes:
   mongo-data:
