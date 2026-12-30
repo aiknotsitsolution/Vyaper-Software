@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { useSelector } from "react-redux";
 import { useNavigate } from "react-router-dom";
 import {
   CalendarDays,
@@ -22,6 +23,7 @@ import { LoadingIndicator } from "@/shared/components/LoadingIndicator";
 import { shareViaDevice, shareViaEmail, shareViaWhatsApp } from "@/shared/utils/sharing";
 import { createFinanceRecord, listFinanceRecords } from "@/features/finance/financeApi";
 import { createPurchaseDocument, deletePurchaseDocument, listPurchaseDocuments } from "./purchasesApi";
+import { getActiveBusinessId } from "@/features/businesses/businessStorage";
 
 function localDateValue(date = new Date()) {
   return new Date(date.getTime() - date.getTimezoneOffset() * 60000)
@@ -291,7 +293,7 @@ function PaymentOutModal({ bill, onClose, onSave }) {
   );
 }
 
-function PurchasePreview({ bill, onClose }) {
+function PurchasePreview({ bill, business, onClose }) {
   const subtotal = (bill.items || []).reduce(
     (sum, item) => sum + (Number(item.qty) || 0) * (Number(item.price) || 0),
     0,
@@ -314,10 +316,12 @@ function PurchasePreview({ bill, onClose }) {
           <h3>Bill</h3>
           <article className="purchase-preview-paper">
             <div className="purchase-preview-company">
-              <strong>Aditya Events</strong>
-              <span>11 Rose Villa Arera Hills Bhopal</span>
-              <span>Phone: 9630836070</span>
-              <span>Email: adityaevents6070@gmail.com</span>
+              <strong>{business?.name || "Your Business"}</strong>
+              {business?.address && (
+                <span>{[business.address.line1, business.address.line2, business.address.city, business.address.state, business.address.pincode].filter(Boolean).join(", ")}</span>
+              )}
+              {business?.phone && <span>Phone: {business.phone}</span>}
+              {business?.email && <span>Email: {business.email}</span>}
             </div>
             <div className="purchase-preview-info">
               <div><strong>Bill From:</strong><span>{bill.party}</span><span>Contact No: {bill.phone || "—"}</span></div>
@@ -382,6 +386,12 @@ function PurchaseHistory({ bill, onClose }) {
 }
 
 export default function PurchaseBillsPage() {
+  const activeBusiness = useSelector((state) => {
+    const activeId = getActiveBusinessId();
+    return (state.businesses || []).find((entry) => entry.id === activeId)
+      || (state.businesses || [])[0]
+      || null;
+  });
   const { confirm, dialog } = useConfirmDialog();
   const navigate = useNavigate();
   const [billState, setBillState] = useState({ bills: [], error: "" });
@@ -673,7 +683,7 @@ export default function PurchaseBillsPage() {
       )}
 
       {paymentBill && <PaymentOutModal bill={paymentBill} onClose={() => setPaymentBill(null)} onSave={savePayment} />}
-      {previewBill && <PurchasePreview bill={previewBill} onClose={() => setPreviewBill(null)} />}
+      {previewBill && <PurchasePreview bill={previewBill} business={activeBusiness} onClose={() => setPreviewBill(null)} />}
       {historyBill && <PurchaseHistory bill={historyBill} onClose={() => setHistoryBill(null)} />}
     </section>
   );

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { useSelector } from "react-redux";
 import SystemCalculatorButton from "@/shared/components/SystemCalculatorButton";
 import { shareViaDevice, shareViaEmail, shareViaWhatsApp } from "@/shared/utils/sharing";
 import { createFinanceRecord, listFinanceRecords } from "@/features/finance/financeApi";
@@ -6,6 +7,11 @@ import { listParties } from "@/features/parties/partiesApi";
 import { LoadingIndicator } from "@/shared/components/LoadingIndicator";
 import { notify } from "@/shared/notifications/toastQueue";
 import { useConfirmDialog } from "@/shared/components/useConfirmDialog";
+import {
+  getActiveBusinessId,
+  getBusinessDefaultVersion,
+  saveActiveBusinessOverride,
+} from "@/features/businesses/businessStorage";
 import {
   CalendarDays,
   Check,
@@ -278,6 +284,9 @@ export default function PaymentInPage() {
 
 function PaymentForm({ onClose, onSaved, nextNumber }) {
   const { confirm, dialog } = useConfirmDialog();
+  const businesses = useSelector((state) => state.businesses || []);
+  const activeBusinessId = getActiveBusinessId();
+  const activeBusiness = businesses.find((entry) => entry.id === activeBusinessId) || businesses[0];
   const [party, setParty] = useState("");
   const [partyId, setPartyId] = useState("");
   const [parties, setParties] = useState([]);
@@ -305,7 +314,7 @@ function PaymentForm({ onClose, onSaved, nextNumber }) {
   };
   const receiptNumber = nextNumber;
   const shareTitle = `Payment-In Receipt #${receiptNumber}`;
-  const shareMessage = `${shareTitle}\nParty: ${party.trim() || "Not selected"}\nDate: ${receiptDate}\nAmount: ${formatAmount(amount)}`;
+  const shareMessage = `${shareTitle}\nCompany: ${activeBusiness?.name || "Not selected"}\nParty: ${party.trim() || "Not selected"}\nDate: ${receiptDate}\nAmount: ${formatAmount(amount)}`;
   const shareReceipt = async () => {
     setShareOpen(false);
     try {
@@ -386,6 +395,24 @@ function PaymentForm({ onClose, onSaved, nextNumber }) {
       <section className="payment-modal" role="dialog" aria-modal="true" aria-labelledby="payment-modal-title">
         <header className="payment-modal-heading">
           <h2 id="payment-modal-title">Payment-In</h2>
+          <label className="payment-company-picker">
+            <span>Company</span>
+            <select
+              value={activeBusinessId || ""}
+              onChange={(event) => {
+                const businessId = event.target.value;
+                if (!businessId || businessId === activeBusinessId) return;
+                try {
+                  saveActiveBusinessOverride(businessId, getBusinessDefaultVersion(businesses));
+                  window.location.reload();
+                } catch (switchError) {
+                  setError(switchError.message);
+                }
+              }}
+            >
+              {businesses.map((entry) => <option key={entry.id} value={entry.id}>{entry.name}</option>)}
+            </select>
+          </label>
           <div className="payment-modal-tools">
             <SystemCalculatorButton label="Open calculator" />
             <button type="button" aria-label="Payment settings" title="Payment settings"><Settings size={19} /></button>

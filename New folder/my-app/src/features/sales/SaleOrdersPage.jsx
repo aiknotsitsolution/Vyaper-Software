@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useSelector } from "react-redux";
 import { useNavigate } from "react-router-dom";
 import SystemCalculatorButton from "@/shared/components/SystemCalculatorButton";
 import { BankNameSelect } from "@/shared/components/BankNameSelect";
@@ -10,6 +11,11 @@ import { useConfirmDialog } from "@/shared/components/useConfirmDialog";
 import { LoadingIndicator } from "@/shared/components/LoadingIndicator";
 import { notify } from "@/shared/notifications/toastQueue";
 import { shareViaEmail, shareViaWhatsApp } from "@/shared/utils/sharing";
+import {
+  getActiveBusinessId,
+  getBusinessDefaultVersion,
+  saveActiveBusinessOverride,
+} from "@/features/businesses/businessStorage";
 import {
   CalendarDays,
   ChevronDown,
@@ -174,6 +180,9 @@ function createRows() {
 
 export function SaleOrderForm() {
   const navigate = useNavigate();
+  const businesses = useSelector((state) => state.businesses || []);
+  const activeBusinessId = getActiveBusinessId();
+  const activeBusiness = businesses.find((entry) => entry.id === activeBusinessId) || businesses[0];
   const [party, setParty] = useState("");
   const [partyId, setPartyId] = useState("");
   const [phone, setPhone] = useState("");
@@ -270,7 +279,7 @@ export function SaleOrderForm() {
   );
   const visibleOptionalColumns = Object.entries(columnSettings).filter(([, enabled]) => enabled);
   const shareTitle = "Sale Order";
-  const shareMessage = `${shareTitle} #${orderNumber}\nParty: ${party.trim() || "Not selected"}\nTotal: ${displayAmount(total)}`;
+  const shareMessage = `${shareTitle} #${orderNumber}\nCompany: ${activeBusiness?.name || "Not selected"}\nParty: ${party.trim() || "Not selected"}\nTotal: ${displayAmount(total)}`;
 
   useEffect(() => {
     const controller = new AbortController();
@@ -467,6 +476,7 @@ export function SaleOrderForm() {
     const order = {
       id: `sale-order-${orderNumber}`,
       number: orderNumber,
+      businessId: activeBusiness?.id || activeBusinessId || "",
       party: party.trim(),
       partyId,
       phone: phone.trim(),
@@ -509,6 +519,24 @@ export function SaleOrderForm() {
 
       <header className="sale-entry-heading">
         <h1>Sale Order</h1>
+        <label className="sale-order-company-picker">
+          <span>Company</span>
+          <select
+            value={activeBusinessId || ""}
+            onChange={(event) => {
+              const businessId = event.target.value;
+              if (!businessId || businessId === activeBusinessId) return;
+              try {
+                saveActiveBusinessOverride(businessId, getBusinessDefaultVersion(businesses));
+                window.location.reload();
+              } catch (switchError) {
+                setError(switchError.message);
+              }
+            }}
+          >
+            {businesses.map((entry) => <option key={entry.id} value={entry.id}>{entry.name}</option>)}
+          </select>
+        </label>
       </header>
 
       <div className="sale-entry-details sale-order-details">

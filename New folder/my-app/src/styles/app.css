@@ -8505,6 +8505,27 @@ button {
   font-weight: 700;
 }
 
+.purchase-company-picker {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+  color: #667085;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.purchase-company-picker select {
+  width: 180px;
+  min-height: 34px;
+  border: 1px solid #d0d5dd;
+  border-radius: 6px;
+  background: #fff;
+  padding: 0 8px;
+  color: #344054;
+  font-size: 12px;
+}
+
 .purchase-details {
   display: flex;
   min-height: 188px;
@@ -10250,6 +10271,27 @@ button {
   margin: 0;
   color: #33445b;
   font-size: 17px;
+}
+
+.sale-order-company-picker {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+  color: #667085;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.sale-order-company-picker select {
+  width: 180px;
+  min-height: 34px;
+  border: 1px solid #d0d5dd;
+  border-radius: 6px;
+  background: #fff;
+  padding: 0 8px;
+  color: #344054;
+  font-size: 12px;
 }
 
 .sale-payment-toggle {
@@ -14222,6 +14264,12 @@ button {
   }
 }
 
+@media (max-width: 1100px) {
+  .delivery-challan-details {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 @media (max-width: 800px) {
   .sale-entry-page {
     height: auto;
@@ -14608,6 +14656,27 @@ button {
   align-items: center;
   justify-content: space-between;
   padding: 0 24px;
+}
+
+.payment-company-picker {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+  color: #667085;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.payment-company-picker select {
+  width: 180px;
+  min-height: 34px;
+  border: 1px solid #d0d5dd;
+  border-radius: 6px;
+  background: #fff;
+  padding: 0 8px;
+  color: #344054;
+  font-size: 12px;
 }
 
 .payment-modal-heading h2 {
@@ -15243,7 +15312,37 @@ button {
 }
 
 .sale-order-details .sale-entry-bill-fields {
-  width: min(320px, 38%);
+  width: 100%;
+  max-width: 440px;
+}
+
+.sale-order-details {
+  grid-template-columns: minmax(0, 1fr) minmax(440px, 440px);
+}
+
+.sale-order-details .sale-entry-bill-fields input,
+.sale-order-details .sale-entry-bill-fields select {
+  height: 32px;
+  border: 1px solid #cfd6de;
+  border-radius: 4px;
+  background: #fff;
+  padding: 0 8px;
+  color: #344054;
+  font-size: 12px;
+}
+
+.sale-order-details .sale-entry-bill-fields input[readonly] {
+  background: #f7f9fb;
+  color: #667085;
+}
+
+.sale-order-details .sale-entry-bill-fields input[type="date"]::-webkit-calendar-picker-indicator {
+  opacity: 0;
+}
+
+.sale-order-details .sale-entry-bill-fields select {
+  appearance: none;
+  -webkit-appearance: none;
 }
 
 .sale-order-details .sale-entry-customer {
@@ -16853,6 +16952,7 @@ button {
 .delivery-challan-details {
   min-height: 228px;
   flex-basis: 228px;
+  grid-template-columns: minmax(0, 1fr) minmax(440px, 440px);
 }
 
 .delivery-challan-party {
@@ -16897,7 +16997,49 @@ button {
 }
 
 .delivery-challan-details .sale-entry-bill-fields {
-  width: min(320px, 38%);
+  width: 100%;
+  max-width: 440px;
+}
+
+.delivery-challan-details .sale-entry-bill-fields input,
+.delivery-challan-details .sale-entry-bill-fields select {
+  height: 32px;
+  border: 1px solid #cfd6de;
+  border-radius: 4px;
+  background: #fff;
+  padding: 0 8px;
+  color: #344054;
+  font-size: 12px;
+}
+
+.delivery-challan-details .sale-entry-bill-fields input[type="date"]::-webkit-calendar-picker-indicator {
+  opacity: 0;
+}
+
+.delivery-challan-details .sale-entry-bill-fields select {
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+.delivery-challan-company-picker {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+  color: #667085;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.delivery-challan-company-picker select {
+  width: 180px;
+  min-height: 34px;
+  border: 1px solid #d0d5dd;
+  border-radius: 6px;
+  background: #fff;
+  padding: 0 8px;
+  color: #344054;
+  font-size: 12px;
 }
 
 .delivery-challan-summary {
@@ -16922,6 +17064,12 @@ button {
   background: transparent;
   opacity: 0;
   cursor: text;
+}
+
+@media (max-width: 1100px) {
+  .delivery-challan-details {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 @media (max-width: 800px) {
@@ -17057,6 +17205,19 @@ button {
 
 .credit-date-range > span:last-child {
   padding: 0 10px;
+}
+
+.credit-date-calendar-button {
+  display: grid;
+  width: 32px;
+  height: 32px;
+  flex: 0 0 32px;
+  place-items: center;
+  border: 0;
+  border-left: 1px solid #d5d9de;
+  background: #fff;
+  color: #1687f5;
+  cursor: pointer;
 }
 
 .credit-date-range input {

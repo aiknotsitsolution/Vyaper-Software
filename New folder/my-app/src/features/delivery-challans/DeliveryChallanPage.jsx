@@ -5,7 +5,11 @@ import { useLocation, useNavigate } from "react-router-dom";
 import SystemCalculatorButton from "@/shared/components/SystemCalculatorButton";
 import { PartyModal } from "@/features/parties/PartiesPage";
 import { createParty, listParties } from "@/features/parties/partiesApi";
-import { getActiveBusinessId } from "@/features/businesses/businessStorage";
+import {
+  getActiveBusinessId,
+  getBusinessDefaultVersion,
+  saveActiveBusinessOverride,
+} from "@/features/businesses/businessStorage";
 import SettingsPage from "@/features/settings/SettingsPage";
 import { createUnit, listUnits } from "@/features/items/itemsApi";
 import { useItemCategories } from "@/features/items/useItemCategories";
@@ -563,6 +567,8 @@ export function DeliveryChallanForm() {
   const duplicateChallan = state?.duplicateChallan || null;
   const sourceInvoice = state?.sourceInvoice || null;
   const sourceDocument = sourceInvoice || editingChallan || duplicateChallan;
+  const businesses = useSelector((store) => store.businesses || []);
+  const activeBusinessId = getActiveBusinessId();
   const settingsBusiness = useSelector((store) => {
     const activeId = getActiveBusinessId();
     return (store.businesses || []).find((entry) => entry.id === activeId)
@@ -611,6 +617,14 @@ export function DeliveryChallanForm() {
     ? String(sourceDocument.dueDate).slice(0, 10)
     : dateInputValue(new Date()));
   const [stateOfSupply, setStateOfSupply] = useState(sourceDocument?.stateOfSupply || "");
+  const stored = readChallans();
+  const nextChallanNumber = stored.challans.reduce(
+    (largest, challan) => Math.max(largest, Number(challan.number) || 0),
+    0,
+  ) + 1;
+  const [challanNumber, setChallanNumber] = useState(
+    () => editingChallan?.number || nextChallanNumber,
+  );
   const [rows, setRows] = useState(() => {
     if (!sourceDocument?.items?.length) return createRows();
     return [
@@ -671,12 +685,6 @@ export function DeliveryChallanForm() {
     }
   };
   const itemCategoryNames = useItemCategories(rows, setError);
-  const stored = readChallans();
-  const nextChallanNumber = stored.challans.reduce(
-    (largest, challan) => Math.max(largest, Number(challan.number) || 0),
-    0,
-  ) + 1;
-  const challanNumber = editingChallan?.number || nextChallanNumber;
   const rowAmounts = rows.map((row) => {
     const subtotal = (Number(row.qty) || 0) * (Number(row.price) || 0);
     return subtotal + subtotal * ((Number(row.tax) || 0) / 100);
@@ -931,6 +939,19 @@ export function DeliveryChallanForm() {
       setError("Enter a customer name before saving the delivery challan.");
       return;
     }
+    const normalizedChallanNumber = String(challanNumber).trim();
+    if (!normalizedChallanNumber) {
+      setError("Enter a challan number.");
+      return;
+    }
+    const numberExists = stored.challans.some((entry) =>
+      entry.id !== editingChallan?.id
+      && String(entry.number).trim().toLowerCase() === normalizedChallanNumber.toLowerCase(),
+    );
+    if (numberExists) {
+      setError("Challan number must be unique. Enter a different number.");
+      return;
+    }
     const items = rows.filter((row) => row.item.trim() && Number(row.qty) > 0);
     if (items.length === 0) {
       setError("Add at least one item with a quantity greater than zero.");
@@ -938,8 +959,8 @@ export function DeliveryChallanForm() {
     }
 
     const challan = {
-      id: editingChallan?.id || `delivery-challan-${challanNumber}`,
-      number: challanNumber,
+      id: editingChallan?.id || `delivery-challan-${normalizedChallanNumber}`,
+      number: normalizedChallanNumber,
       party: party.trim(),
       partyId,
       invoiceDate,
@@ -981,6 +1002,24 @@ export function DeliveryChallanForm() {
 
       <header className="sale-entry-heading">
         <h1>Delivery Challan</h1>
+        <label className="delivery-challan-company-picker">
+          <span>Company</span>
+          <select
+            value={activeBusinessId || ""}
+            onChange={(event) => {
+              const businessId = event.target.value;
+              if (!businessId || businessId === activeBusinessId) return;
+              try {
+                saveActiveBusinessOverride(businessId, getBusinessDefaultVersion(businesses));
+                window.location.reload();
+              } catch (switchError) {
+                setError(switchError.message);
+              }
+            }}
+          >
+            {businesses.map((entry) => <option key={entry.id} value={entry.id}>{entry.name}</option>)}
+          </select>
+        </label>
       </header>
 
       <div className="sale-entry-details delivery-challan-details">
@@ -1054,7 +1093,11 @@ export function DeliveryChallanForm() {
         <div className="sale-entry-bill-fields">
           <label>
             <span>Challan No.</span>
-            <input value={challanNumber} aria-label="Challan number" readOnly />
+            <input
+              value={challanNumber}
+              onChange={(event) => setChallanNumber(event.target.value)}
+              aria-label="Challan number"
+            />
           </label>
           <label>
             <span>Invoice Date</span>

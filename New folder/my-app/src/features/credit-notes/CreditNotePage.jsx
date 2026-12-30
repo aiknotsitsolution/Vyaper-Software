@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { useSelector } from "react-redux";
 import { useNavigate } from "react-router-dom";
 import {
   CalendarDays,
@@ -20,6 +21,7 @@ import { useItemCategories } from "@/features/items/useItemCategories";
 import { useConfirmDialog } from "@/shared/components/useConfirmDialog";
 import { notify } from "@/shared/notifications/toastQueue";
 import { shareViaDevice, shareViaEmail, shareViaWhatsApp } from "@/shared/utils/sharing";
+import { getActiveBusinessId } from "@/features/businesses/businessStorage";
 
 const STORAGE_KEY = "vyapar-credit-notes";
 const DEBIT_NOTE_STORAGE_KEY = "vyapar-debit-notes";
@@ -117,6 +119,7 @@ export default function CreditNotePage({ kind = "credit" }) {
   const listRoute = isDebitNote ? "/purchase-return-dr-note" : "/credit-note";
   const formRoute = `${listRoute}/add`;
   const navigate = useNavigate();
+  const businesses = useSelector((state) => state.businesses || []);
   const [stored] = useState(() => readCreditNotes(storageKey, noteType));
   const [period, setPeriod] = useState("This Month");
   const [firm, setFirm] = useState("ALL FIRMS");
@@ -124,10 +127,24 @@ export default function CreditNotePage({ kind = "credit" }) {
   const [search, setSearch] = useState("");
   const [customStart, setCustomStart] = useState(dateInputValue(getDateRange("This Month").start));
   const [customEnd, setCustomEnd] = useState(dateInputValue(getDateRange("This Month").end));
-  const firms = useMemo(
-    () => [...new Set(["ALL FIRMS", ...stored.notes.map((note) => note.firm).filter(Boolean)])],
-    [stored.notes],
-  );
+  const firms = useMemo(() => {
+    const companyOptions = businesses.map((business) => ({
+      value: business.id,
+      label: business.name,
+    }));
+    const legacyOptions = stored.notes
+      .map((note) => note.firm)
+      .filter(Boolean)
+      .filter((name) => !businesses.some((business) => business.name === name))
+      .map((name) => ({ value: name, label: name }));
+    return [
+      { value: "ALL FIRMS", label: "ALL FIRMS" },
+      ...companyOptions,
+      ...legacyOptions.filter((option, index, options) =>
+        options.findIndex((entry) => entry.value === option.value) === index,
+      ),
+    ];
+  }, [businesses, stored.notes]);
   const filteredNotes = useMemo(() => {
     let start;
     let end;
@@ -144,14 +161,17 @@ export default function CreditNotePage({ kind = "credit" }) {
         .toLowerCase()
         .includes(search.trim().toLowerCase());
       return (
-        (firm === "ALL FIRMS" || note.firm === firm) &&
+        (firm === "ALL FIRMS"
+          || (businesses.find((business) => business.id === firm)?.name === note.firm)
+          || note.businessId === firm
+          || note.firm === firm) &&
         (type === noteType || type === "All Transaction") &&
         (!start || (date && date >= start)) &&
         (!end || (date && date <= end)) &&
         matchesSearch
       );
     });
-  }, [customEnd, customStart, firm, noteType, period, search, stored.notes, type]);
+  }, [businesses, customEnd, customStart, firm, noteType, period, search, stored.notes, type]);
   const totalAmount = filteredNotes.reduce((sum, note) => sum + (Number(note.total) || 0), 0);
   const balance = filteredNotes.reduce((sum, note) => sum + (Number(note.balance) || 0), 0);
   const openNewNote = () => navigate(formRoute);
@@ -212,13 +232,21 @@ export default function CreditNotePage({ kind = "credit" }) {
               <>
                 <span className="credit-between-label">Between</span>
                 <span>{periodRangeText()}</span>
+                <button
+                  type="button"
+                  className="credit-date-calendar-button"
+                  aria-label="Choose custom date range"
+                  onClick={() => setPeriod("Custom")}
+                >
+                  <CalendarDays size={15} />
+                </button>
               </>
             )}
           </div>
           <label className="credit-firm-select">
             <span className="visually-hidden">Firm</span>
             <select value={firm} onChange={(event) => setFirm(event.target.value)}>
-              {firms.map((name) => <option key={name}>{name}</option>)}
+              {firms.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
             </select>
             <ChevronDown size={15} />
           </label>
@@ -297,6 +325,9 @@ export function CreditNoteForm({ kind = "credit" }) {
   const storageKey = isDebitNote ? DEBIT_NOTE_STORAGE_KEY : STORAGE_KEY;
   const listRoute = isDebitNote ? "/purchase-return-dr-note" : "/credit-note";
   const navigate = useNavigate();
+  const businesses = useSelector((state) => state.businesses || []);
+  const activeBusinessId = getActiveBusinessId();
+  const activeBusiness = businesses.find((entry) => entry.id === activeBusinessId) || businesses[0];
   const [party, setParty] = useState("");
   const [phone, setPhone] = useState("");
   const [partyData, setPartyData] = useState(() => {
@@ -454,7 +485,8 @@ export function CreditNoteForm({ kind = "credit" }) {
       balance: Math.max(0, total - (isDebitNote ? paymentTotal : 0)),
       category: items[0].category,
       items: items.map((row) => ({ ...row })),
-      firm: "My Firm",
+      businessId: activeBusiness?.id || activeBusinessId || "",
+      firm: activeBusiness?.name || "My Firm",
     };
     try {
       window.localStorage.setItem(storageKey, JSON.stringify([note, ...stored.notes]));
@@ -548,12 +580,46 @@ export function CreditNoteForm({ kind = "credit" }) {
           <label>
             <span>{isDebitNote ? "Bill Date" : "Invoice Date"}</span>
             <input type="date" value={invoiceDate} onChange={(event) => setInvoiceDate(event.target.value)} aria-label={isDebitNote ? "Bill date" : "Invoice date"} />
-            <CalendarDays size={15} />
+            <CalendarDays
+              size={15}
+              role="button"
+              tabIndex={0}
+              aria-label="Open invoice date calendar"
+              onClick={(event) => {
+                const input = event.currentTarget.previousElementSibling;
+                input?.focus();
+                input?.showPicker?.();
+              }}
+              onKeyDown={(event) => {
+                if (event.key !== "Enter" && event.key !== " ") return;
+                event.preventDefault();
+                const input = event.currentTarget.previousElementSibling;
+                input?.focus();
+                input?.showPicker?.();
+              }}
+            />
           </label>
           <label>
             <span>Date</span>
             <input type="date" value={date} onChange={(event) => setDate(event.target.value)} aria-label={`${noteType} date`} />
-            <CalendarDays size={15} />
+            <CalendarDays
+              size={15}
+              role="button"
+              tabIndex={0}
+              aria-label={`Open ${noteType.toLowerCase()} date calendar`}
+              onClick={(event) => {
+                const input = event.currentTarget.previousElementSibling;
+                input?.focus();
+                input?.showPicker?.();
+              }}
+              onKeyDown={(event) => {
+                if (event.key !== "Enter" && event.key !== " ") return;
+                event.preventDefault();
+                const input = event.currentTarget.previousElementSibling;
+                input?.focus();
+                input?.showPicker?.();
+              }}
+            />
           </label>
           <label>
             <span>State of supply</span>

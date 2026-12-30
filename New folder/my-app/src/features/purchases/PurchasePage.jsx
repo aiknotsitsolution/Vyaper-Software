@@ -18,7 +18,11 @@ import { useItemCategories } from "@/features/items/useItemCategories";
 import { LoadingIndicator } from "@/shared/components/LoadingIndicator";
 import { createFinanceRecord, listFinanceRecords } from "@/features/finance/financeApi";
 import { createPurchaseDocument, listPurchaseDocuments, updatePurchaseDocument } from "./purchasesApi";
-import { getActiveBusinessId } from "@/features/businesses/businessStorage";
+import {
+  getActiveBusinessId,
+  getBusinessDefaultVersion,
+  saveActiveBusinessOverride,
+} from "@/features/businesses/businessStorage";
 
 const columnOptions = [
   { key: "category", label: "Item Category", checked: true },
@@ -86,6 +90,8 @@ function calculateSizeExpression(value) {
 export default function PurchasePage() {
   const navigate = useNavigate();
   const location = useLocation();
+  const businesses = useSelector((state) => state.businesses || []);
+  const activeBusinessId = getActiveBusinessId();
   const settingsBusiness = useSelector((state) => {
     const activeId = getActiveBusinessId();
     return (state.businesses || []).find((entry) => entry.id === activeId)
@@ -470,6 +476,24 @@ export default function PurchasePage() {
       {loadingData && <LoadingIndicator label="Loading purchase form..." overlay />}
       <header className="purchase-heading">
         <h1>Purchase</h1>
+        <label className="purchase-company-picker">
+          <span>Company</span>
+          <select
+            value={activeBusinessId || ""}
+            onChange={(event) => {
+              const businessId = event.target.value;
+              if (!businessId || businessId === activeBusinessId) return;
+              try {
+                saveActiveBusinessOverride(businessId, getBusinessDefaultVersion(businesses));
+                window.location.reload();
+              } catch (switchError) {
+                setError(switchError.message);
+              }
+            }}
+          >
+            {businesses.map((entry) => <option key={entry.id} value={entry.id}>{entry.name}</option>)}
+          </select>
+        </label>
       </header>
 
       <div className="purchase-details">
