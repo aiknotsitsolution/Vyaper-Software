@@ -13,7 +13,9 @@ import { useConfirmDialog } from "@/shared/components/useConfirmDialog";
 import { createFinanceRecord, listFinanceRecords } from "@/features/finance/financeApi";
 import { createRazorpayOrder, payWithRazorpay, verifyRazorpayPayment } from "@/features/payments/razorpayApi";
 import { getBusinesses } from "@/features/businesses/businessApi";
-import { getActiveBusinessId } from "@/features/businesses/businessStorage";
+import {
+  getActiveBusinessId, getBusinessDefaultVersion, saveActiveBusinessOverride,
+} from "@/features/businesses/businessStorage";
 import SettingsPage from "@/features/settings/SettingsPage";
 import { fetchBusinessTerms, saveBusinessTerm } from "./businessTermsSlice";
 import {
@@ -343,6 +345,25 @@ function asDateInputValue(date) {
   return localDate.toISOString().slice(0, 10);
 }
 
+function formatDateDisplay(value) {
+  const date = String(value || "").slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return "";
+  const [year, month, day] = date.split("-");
+  return `${day}/${month}/${year}`;
+}
+
+function parseDateDisplay(value) {
+  const match = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(String(value || "").trim());
+  if (!match) return null;
+  const [, dayText, monthText, yearText] = match;
+  const day = Number(dayText);
+  const month = Number(monthText);
+  const year = Number(yearText);
+  const date = new Date(year, month - 1, day);
+  if (date.getFullYear() !== year || date.getMonth() !== month - 1 || date.getDate() !== day) return null;
+  return `${yearText}-${monthText}-${dayText}`;
+}
+
 function getRange(period, now = new Date()) {
   const year = now.getFullYear();
   const month = now.getMonth();
@@ -647,6 +668,18 @@ export function InvoicePreviewModal({
               </section>
             </div>
             {invoice.terms && <section className="invoice-preview-terms"><strong>{invoice.termsTitle || "Terms & Conditions"}:</strong><p>{invoice.terms}</p></section>}
+            {invoice.bankDetails && (
+              <section className="invoice-preview-bank-details">
+                <strong>Payment Bank Details:</strong>
+                <div>
+                  {invoice.bankDetails.accountHolderName && <span>Account Holder: {invoice.bankDetails.accountHolderName}</span>}
+                  {invoice.bankDetails.bankName && <span>Bank: {invoice.bankDetails.bankName}</span>}
+                  {invoice.bankDetails.accountNumber && <span>Account No.: {invoice.bankDetails.accountNumber}</span>}
+                  {invoice.bankDetails.ifscCode && <span>IFSC: {invoice.bankDetails.ifscCode}</span>}
+                  {invoice.bankDetails.upiId && <span>UPI ID: {invoice.bankDetails.upiId}</span>}
+                </div>
+              </section>
+            )}
             <footer className="invoice-preview-signature">
               <strong>For {business?.name || "Your Business Name"}:</strong>
               {business?.signatureUrl && <img src={business.signatureUrl} alt="Authorized signature" />}
@@ -1989,8 +2022,10 @@ function SaleEntryForm({
   const navigate = useNavigate();
   const location = useLocation();
   const business = useBusinessProfile();
+  const businesses = useSelector((state) => state.businesses || []);
+  const activeBusinessId = getActiveBusinessId();
   const settingsBusiness = useSelector((state) => {
-    const activeId = getActiveBusinessId();
+    const activeId = activeBusinessId;
     return (state.businesses || []).find((entry) => entry.id === activeId)
       || (state.businesses || [])[0]
       || null;
@@ -2058,6 +2093,9 @@ function SaleEntryForm({
   const unitPickerRefs = useRef(new Map());
   const unitMenuRef = useRef(null);
   const [invoiceDate, setInvoiceDate] = useState(sourceDocument?.date ? String(sourceDocument.date).slice(0, 10) : asDateInputValue(new Date()));
+  const initialInvoiceDate = sourceDocument?.date ? String(sourceDocument.date).slice(0, 10) : asDateInputValue(new Date());
+  const [invoiceDateDraft, setInvoiceDateDraft] = useState(formatDateDisplay(initialInvoiceDate));
+  const [invoiceNumberDraft, setInvoiceNumberDraft] = useState(editDocument?.number ? String(editDocument.number) : "");
   const [stateOfSupply, setStateOfSupply] = useState(sourceDocument?.stateOfSupply || "");
   const [stateMenuOpen, setStateMenuOpen] = useState(false);
   const [rows, setRows] = useState(() => invoiceRowsFromDocument(sourceDocument));
@@ -2066,6 +2104,7 @@ function SaleEntryForm({
   const [paymentRows, setPaymentRows] = useState([{ type: "Cash", amount: "", bankAccountId: "" }]);
   const [paymentTypeMenuIndex, setPaymentTypeMenuIndex] = useState(null);
   const [bankAccounts, setBankAccounts] = useState([]);
+  const [displayBankAccountId, setDisplayBankAccountId] = useState("");
   const [bankAccountsError, setBankAccountsError] = useState("");
   const [bankModalOpen, setBankModalOpen] = useState(false);
   const [showBankFields, setShowBankFields] = useState(false);
@@ -2174,18 +2213,19 @@ function SaleEntryForm({
   }, [documentType, isActive]);
 
   useEffect(() => {
-    if (!isActive || isQuotation) return undefined;
+    if (!isActive || isProforma) return undefined;
     const controller = new AbortController();
     listFinanceRecords("bank-accounts", { limit: 200 }, controller.signal)
       .then((result) => {
         setBankAccounts(result.data);
+        setDisplayBankAccountId((current) => current || result.data[0]?.id || "");
         setBankAccountsError("");
       })
       .catch((loadError) => {
         if (loadError.name !== "AbortError") setBankAccountsError(loadError.message);
       });
     return () => controller.abort();
-  }, [isActive, isQuotation]);
+  }, [isActive, isProforma]);
 
   useEffect(() => {
     if (!isActive) return undefined;
@@ -2265,7 +2305,8 @@ function SaleEntryForm({
     (largest, document) => Math.max(largest, Number(document.number) || 0),
     0,
   ) + 1;
-  const invoiceNumber = editDocument?.number || nextNumber + (isTabbedEntry && !isEstimate ? invoiceNumberOffset : 0);
+  const computedInvoiceNumber = editDocument?.number || nextNumber + (isTabbedEntry && !isEstimate ? invoiceNumberOffset : 0);
+  const invoiceNumber = invoiceNumberDraft.trim() || String(computedInvoiceNumber);
   useEffect(() => {
     if (isTabbedEntry && !isEstimate && onLabelChange) {
       onLabelChange(tabId, `Sale #${invoiceNumber}`);
@@ -2279,6 +2320,7 @@ function SaleEntryForm({
   const paymentTotal = paymentAmounts.reduce((sum, amount) => sum + amount, 0);
   const received = isQuotation ? 0 : paymentTotal;
   const balance = calculateBalance(roundedTotal, received);
+  const selectedDisplayBankAccount = bankAccounts.find((entry) => entry.id === displayBankAccountId) || bankAccounts[0] || null;
   const shareTitle = isProforma ? "Proforma Invoice" : isEstimate ? "Estimate" : "Sale Invoice";
   const shareMessage = `${shareTitle} #${invoiceNumber}\nParty: ${customer.trim() || "Not selected"}\nTotal: ${formatCurrency(roundedTotal)}`;
   const shareInvoice = async () => {
@@ -2423,11 +2465,14 @@ function SaleEntryForm({
         name: bankForm.name.trim(),
       });
       setBankAccounts((current) => [...current, savedAccount]);
-      setPaymentRows((current) => current.map((payment, index) => (
-        index === bankTargetIndex
-          ? { ...payment, type: savedAccount.name, bankAccountId: savedAccount.id }
-          : payment
-      )));
+      setDisplayBankAccountId(savedAccount.id);
+      if (bankTargetIndex >= 0) {
+        setPaymentRows((current) => current.map((payment, index) => (
+          index === bankTargetIndex
+            ? { ...payment, type: savedAccount.name, bankAccountId: savedAccount.id }
+            : payment
+        )));
+      }
       setBankModalOpen(false);
       setShowBankFields(false);
       setBankForm(createBankAccountDraft());
@@ -2653,16 +2698,29 @@ function SaleEntryForm({
       setError("Received amount cannot be greater than the invoice total.");
       return;
     }
+    const dateForSave = parseDateDisplay(invoiceDateDraft);
+    if (!dateForSave) {
+      setError("Enter Invoice Date in DD/MM/YYYY format.");
+      return;
+    }
 
     setSavingInvoice(true);
     try {
       const payload = {
+        number: invoiceNumber,
+        bankDetails: selectedDisplayBankAccount ? {
+          accountHolderName: selectedDisplayBankAccount.accountHolderName || "",
+          bankName: selectedDisplayBankAccount.bankName || "",
+          accountNumber: selectedDisplayBankAccount.accountNumber || "",
+          ifscCode: selectedDisplayBankAccount.ifscCode || "",
+          upiId: selectedDisplayBankAccount.upiId || "",
+        } : undefined,
         partyId,
         partyName: customer.trim(),
         billingName: billingName.trim(),
         billingAddress: billingAddress.trim(),
         phone: phone.trim(),
-        date: invoiceDate,
+        date: dateForSave,
         stateOfSupply,
         paymentMode: isQuotation ? "" : paymentMode,
         roundOff,
@@ -2707,9 +2765,10 @@ function SaleEntryForm({
               partyId,
               partyName: customer.trim(),
               amount,
-              date: invoiceDate,
+              date: dateForSave,
               paymentType: payment.type,
-              bankAccountId: payment.bankAccountId || undefined,
+              bankAccountId: payment.bankAccountId
+                || (["UPI", "Bank Transfer"].includes(payment.type) ? selectedDisplayBankAccount?.id : undefined),
               allocations: [{ slug: documentType, docId: savedDocument.id, amount }],
             });
             paymentRecordedAmount += amount;
@@ -2735,7 +2794,7 @@ function SaleEntryForm({
             partyId,
             partyName: customer.trim(),
             docId: savedDocument.id,
-            date: invoiceDate,
+            date: dateForSave,
           });
           await payWithRazorpay({
             order,
@@ -2770,6 +2829,7 @@ function SaleEntryForm({
           ),
           terms: savedDocument.terms ?? terms,
           termsTitle: savedDocument.termsTitle ?? termsTitle,
+          bankDetails: selectedDisplayBankAccount,
         });
       } else {
         finishAfterSave();
@@ -2813,7 +2873,7 @@ function SaleEntryForm({
       billingName: billingName.trim(),
       billingAddress: billingAddress.trim(),
       phone,
-      date: invoiceDate,
+      date: parseDateDisplay(invoiceDateDraft) || invoiceDate,
       stateOfSupply,
       items: previewItems,
       subTotal,
@@ -2824,6 +2884,7 @@ function SaleEntryForm({
       balance,
       terms,
       termsTitle,
+      bankDetails: selectedDisplayBankAccount,
     });
   };
 
@@ -2966,6 +3027,26 @@ function SaleEntryForm({
 
       <div className="sale-entry-details">
         <div className={`sale-entry-customer${isProforma ? " proforma-customer" : ""}`}>
+          {!isProforma && (
+            <label className="sale-company-picker">
+              <span>Company</span>
+              <select
+                value={activeBusinessId || ""}
+                onChange={(event) => {
+                  const businessId = event.target.value;
+                  if (!businessId || businessId === activeBusinessId) return;
+                  try {
+                    saveActiveBusinessOverride(businessId, getBusinessDefaultVersion(businesses));
+                    window.location.reload();
+                  } catch (switchError) {
+                    setError(switchError.message);
+                  }
+                }}
+              >
+                {businesses.map((entry) => <option key={entry.id} value={entry.id}>{entry.name}</option>)}
+              </select>
+            </label>
+          )}
           <div className="sale-party-picker" ref={partyPickerRef}>
             <label className="sale-customer-name">
               <span className="visually-hidden">{isQuotation ? "Party" : "Search by name or phone"}</span>
@@ -3028,7 +3109,7 @@ function SaleEntryForm({
               </div>
             )}
           </div>
-          {!isQuotation && (
+          {!isProforma && (
             <>
               <input
                 className="sale-billing-name"
@@ -3053,6 +3134,42 @@ function SaleEntryForm({
               />
             </>
           )}
+          {!isProforma && (
+            <div className="sale-bank-details-card">
+              <label htmlFor="sale-display-bank-account">Payment Bank Details</label>
+              <select
+                id="sale-display-bank-account"
+                value={displayBankAccountId}
+                onChange={(event) => setDisplayBankAccountId(event.target.value)}
+              >
+                {bankAccounts.map((account) => <option key={account.id} value={account.id}>{account.name}</option>)}
+              </select>
+              <button
+                type="button"
+                className="sale-add-bank-details-button"
+                onClick={() => {
+                  setBankTargetIndex(-1);
+                  setBankError("");
+                  setBankModalOpen(true);
+                }}
+              >
+                <Plus size={14} /> Add Bank Account
+              </button>
+              {(() => {
+                const account = bankAccounts.find((entry) => entry.id === displayBankAccountId) || bankAccounts[0];
+                if (!account) return <small>Add a bank account to show payment details.</small>;
+                return (
+                  <div>
+                    <strong>{account.accountHolderName || account.name}</strong>
+                    {account.bankName && <span>{account.bankName}</span>}
+                    {account.accountNumber && <span>A/C: {account.accountNumber}</span>}
+                    {account.ifscCode && <span>IFSC: {account.ifscCode}</span>}
+                    {account.upiId && <span>UPI: {account.upiId}</span>}
+                  </div>
+                );
+              })()}
+            </div>
+          )}
         </div>
         <div className="sale-entry-bill-fields">
           <label>
@@ -3060,15 +3177,24 @@ function SaleEntryForm({
             <input
               value={invoiceNumber}
               aria-label={isProforma || isEstimate ? "Reference number" : "Invoice number"}
-              readOnly
+              onChange={(event) => setInvoiceNumberDraft(event.target.value)}
             />
           </label>
           <label>
             <span>Invoice Date</span>
             <input
-              type="date"
-              value={invoiceDate}
-              onChange={(event) => setInvoiceDate(event.target.value)}
+              type="text"
+              value={invoiceDateDraft}
+              onChange={(event) => {
+                const value = event.target.value;
+                setInvoiceDateDraft(value);
+                const parsed = parseDateDisplay(value);
+                if (parsed) setInvoiceDate(parsed);
+              }}
+              onBlur={() => {
+                if (!parseDateDisplay(invoiceDateDraft)) setError("Enter Invoice Date in DD/MM/YYYY format.");
+              }}
+              placeholder="DD/MM/YYYY"
               aria-label="Invoice date"
             />
             <CalendarDays size={15} />

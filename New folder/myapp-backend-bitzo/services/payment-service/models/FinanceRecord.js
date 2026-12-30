@@ -10,6 +10,10 @@ const financeRecordSchema = new Schema({
 financeRecordSchema.index({ workspaceId: 1, resource: 1, createdAt: -1 });
 financeRecordSchema.index({ workspaceId: 1, resource: 1, "data.name": 1 });
 financeRecordSchema.index(
+  { workspaceId: 1, resource: 1, "data.number": 1 },
+  { unique: true, partialFilterExpression: { resource: "expenses", "data.number": { $type: "string" } } },
+);
+financeRecordSchema.index(
   { workspaceId: 1 },
   { unique: true, partialFilterExpression: { resource: "cash" } },
 );

@@ -193,6 +193,12 @@ export async function createFinanceRecordData(req, resourceName, body) {
     });
     if (duplicate) throw conflict("This name already exists.");
   }
+  if (resource === "expenses" && data.number) {
+    const duplicateNumber = await FinanceRecord.exists({
+      workspaceId: req.workspaceId, resource: "expenses", "data.number": String(data.number),
+    });
+    if (duplicateNumber) throw conflict("Expense number already exists. Enter a unique number.");
+  }
   if (resource === "expenses") {
     const calculated = (data.items || []).reduce((total, item) => {
       const base = Number(item.qty || 0) * Number(item.price || 0);

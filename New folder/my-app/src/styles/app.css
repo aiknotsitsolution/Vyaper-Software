@@ -10317,6 +10317,57 @@ button {
   gap: 12px;
 }
 
+.sale-company-picker,
+.sale-bank-details-card {
+  display: grid;
+  gap: 5px;
+  padding: 8px 10px;
+  border: 1px solid #dfe5ea;
+  border-radius: 8px;
+  background: #fafbfd;
+}
+
+.sale-company-picker span,
+.sale-bank-details-card label {
+  color: #667085;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.sale-company-picker select,
+.sale-bank-details-card select {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: #1d2939;
+  font-size: 13px;
+}
+
+.sale-bank-details-card > div {
+  display: grid;
+  gap: 2px;
+  color: #475467;
+  font-size: 12px;
+}
+
+.sale-bank-details-card strong {
+  color: #1d2939;
+}
+
+.sale-add-bank-details-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  border: 1px solid #d0d5dd;
+  border-radius: 6px;
+  background: #fff;
+  padding: 6px 8px;
+  color: #344054;
+  font-size: 12px;
+  font-weight: 600;
+}
+
 .sale-party-picker {
   position: relative;
   z-index: 4;
@@ -12360,6 +12411,21 @@ button {
 .invoice-preview-terms p {
   margin: 0;
   padding: 6px;
+}
+
+.invoice-preview-bank-details {
+  display: grid;
+  gap: 5px;
+  margin-top: 8px;
+  border: 1px solid #aeb5bf;
+  padding: 7px;
+  font-size: 10px;
+}
+
+.invoice-preview-bank-details > div {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 3px 12px;
 }
 
 .invoice-preview-signature {
@@ -20611,6 +20677,152 @@ button {
   flex-direction: column;
   align-items: flex-start;
   gap: 17px;
+}
+
+.expense-company-picker,
+.expense-bank-details-card {
+  display: grid;
+  width: 100%;
+  max-width: 390px;
+  gap: 5px;
+  padding: 8px 10px;
+  border: 1px solid #dfe5ea;
+  border-radius: 8px;
+  background: #fafbfd;
+}
+
+.expense-company-picker span,
+.expense-bank-details-card label {
+  color: #667085;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.expense-heading-company-picker {
+  display: flex;
+  min-width: 210px;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+  color: #667085;
+  font-size: 12px;
+}
+
+.expense-heading-company-picker > span:not(.expense-company-avatar) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+
+.expense-heading-company-picker select {
+  width: 155px;
+  min-height: 34px;
+  border: 1px solid #d0d5dd;
+  border-radius: 6px;
+  background: #fff;
+  padding: 0 8px;
+  color: #344054;
+  font-size: 12px;
+}
+
+.expense-company-avatar {
+  display: grid;
+  width: 30px;
+  height: 30px;
+  flex: 0 0 30px;
+  place-items: center;
+  border-radius: 50%;
+  background: #1687f5;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.expense-company-picker select,
+.expense-bank-details-card select {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: #1d2939;
+  font-size: 13px;
+}
+
+.expense-bank-details-card > div {
+  display: grid;
+  gap: 2px;
+  color: #475467;
+  font-size: 12px;
+}
+
+.expense-bank-details-card strong {
+  color: #1d2939;
+}
+
+.expense-add-bank-details-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  border: 1px solid #d0d5dd;
+  border-radius: 6px;
+  background: #fff;
+  padding: 6px 8px;
+  color: #344054;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.expense-bank-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  background: rgba(18, 24, 33, .45);
+}
+
+.expense-bank-dialog {
+  display: grid;
+  gap: 10px;
+  width: min(430px, calc(100vw - 32px));
+  border-radius: 10px;
+  background: #fff;
+  padding: 18px;
+}
+
+.expense-bank-dialog header,
+.expense-bank-dialog footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.expense-bank-dialog label {
+  display: grid;
+  gap: 4px;
+  color: #475467;
+  font-size: 12px;
+}
+
+.expense-bank-dialog input {
+  border: 1px solid #d0d5dd;
+  border-radius: 6px;
+  padding: 8px;
+}
+
+.expense-form-page,
+.expense-table-scroll {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.expense-form-page::-webkit-scrollbar,
+.expense-table-scroll::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
 }
 
 .expense-category-wrap {

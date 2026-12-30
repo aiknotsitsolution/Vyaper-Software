@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useSelector } from "react-redux";
 import { useNavigate } from "react-router-dom";
 import {
   CalendarDays,
@@ -19,6 +20,9 @@ import { notify } from "@/shared/notifications/toastQueue";
 import { shareViaDevice, shareViaEmail, shareViaWhatsApp } from "@/shared/utils/sharing";
 import { LoadingIndicator } from "@/shared/components/LoadingIndicator";
 import { useConfirmDialog } from "@/shared/components/useConfirmDialog";
+import {
+  getActiveBusinessId, getBusinessDefaultVersion, saveActiveBusinessOverride,
+} from "@/features/businesses/businessStorage";
 
 const defaultCategories = ["Petrol", "Rent", "Salary", "Tea", "Transport"];
 const expenseTaxOptions = [
@@ -46,6 +50,32 @@ function localDateValue(date = new Date()) {
   return new Date(date.getTime() - date.getTimezoneOffset() * 60000)
     .toISOString()
     .slice(0, 10);
+}
+
+function formatDateDisplay(value) {
+  const date = String(value || "").slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return "";
+  const [year, month, day] = date.split("-");
+  return `${day}/${month}/${year}`;
+}
+
+function parseDateDisplay(value) {
+  const match = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(String(value || "").trim());
+  if (!match) return null;
+  const [, dayText, monthText, yearText] = match;
+  const day = Number(dayText);
+  const month = Number(monthText);
+  const year = Number(yearText);
+  const date = new Date(year, month - 1, day);
+  if (date.getFullYear() !== year || date.getMonth() !== month - 1 || date.getDate() !== day) return null;
+  return `${yearText}-${monthText}-${dayText}`;
+}
+
+function emptyBankAccountDraft() {
+  return {
+    name: "", openingBalance: "", accountNumber: "", ifscCode: "", upiId: "",
+    bankName: "", accountHolderName: "",
+  };
 }
 
 function formatAmount(value) {
@@ -144,6 +174,8 @@ export default function ExpensesPage() {
 export function ExpenseForm() {
   const { confirm, dialog } = useConfirmDialog();
   const navigate = useNavigate();
+  const businesses = useSelector((state) => state.businesses || []);
+  const activeBusinessId = getActiveBusinessId();
   const [expenses, setExpenses] = useState([]);
   const [gstEnabled, setGstEnabled] = useState(false);
   const [category, setCategory] = useState("");
@@ -163,11 +195,17 @@ export function ExpenseForm() {
   const parties = partyState.parties;
   const [stateOfSupply, setStateOfSupply] = useState("");
   const [date, setDate] = useState(localDateValue());
+  const [dateDraft, setDateDraft] = useState(formatDateDisplay(localDateValue()));
   const [rows, setRows] = useState([makeExpenseRow(), makeExpenseRow()]);
   const [paymentType, setPaymentType] = useState("Cash");
   const [paymentTypes, setPaymentTypes] = useState(["Cash", "Bank Transfer", "UPI", "Cheque"]);
   const [bankAccounts, setBankAccounts] = useState([]);
   const [bankAccountId, setBankAccountId] = useState("");
+  const [displayBankAccountId, setDisplayBankAccountId] = useState("");
+  const [bankModalOpen, setBankModalOpen] = useState(false);
+  const [bankForm, setBankForm] = useState(emptyBankAccountDraft);
+  const [bankSaving, setBankSaving] = useState(false);
+  const [bankError, setBankError] = useState("");
   const [newPaymentType, setNewPaymentType] = useState("");
   const [addPaymentTypeOpen, setAddPaymentTypeOpen] = useState(false);
   const [description, setDescription] = useState("");
@@ -179,7 +217,12 @@ export function ExpenseForm() {
   const [saving, setSaving] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
   const [categorySaving, setCategorySaving] = useState(false);
-  const expenseNumber = nextExpenseNumber(expenses);
+  const [expenseNumberDraft, setExpenseNumberDraft] = useState("");
+  const computedExpenseNumber = nextExpenseNumber(expenses);
+  const expenseNumber = expenseNumberDraft.trim() || computedExpenseNumber;
+  const selectedDisplayBankAccount = bankAccounts.find((entry) => entry.id === displayBankAccountId)
+    || bankAccounts[0]
+    || null;
   const subtotal = rows.reduce((sum, row) => sum + calculateExpenseItem(row, gstEnabled).subtotal, 0);
   const taxTotal = rows.reduce((sum, row) => sum + calculateExpenseItem(row, gstEnabled).tax, 0);
   const total = Math.max(0, subtotal + taxTotal + (roundOffEnabled ? Number(roundOff) || 0 : 0));
@@ -200,6 +243,7 @@ export function ExpenseForm() {
         if (categoryResult.data.length) setCategoryState({ categories: categoryResult.data, error: "" });
         if (paymentTypeResult.data.length) setPaymentTypes(paymentTypeResult.data.map((type) => type.name));
         setBankAccounts(bankResult.data);
+        setDisplayBankAccountId((current) => current || bankResult.data[0]?.id || "");
         setPartyState({ parties: partyResult.data, error: "" });
       })
       .catch((loadError) => {
@@ -294,10 +338,16 @@ export function ExpenseForm() {
       setError("Select a bank account for this payment type.");
       return;
     }
+    const dateForSave = parseDateDisplay(dateDraft);
+    if (!dateForSave) {
+      setError("Enter Date in DD/MM/YYYY format.");
+      return;
+    }
     setSaving(true);
     try {
       const savedExpense = await createFinanceRecord("expenses", {
-        date,
+        number: expenseNumber,
+        date: dateForSave,
         category,
         partyId: gstEnabled ? partyId : undefined,
         partyName: gstEnabled ? party.trim() : undefined,
@@ -312,7 +362,9 @@ export function ExpenseForm() {
           tax: row.tax,
         })),
         paymentType,
-        bankAccountId: paymentType === "Cash" ? undefined : bankAccountId,
+        bankAccountId: paymentType === "Cash"
+          ? undefined
+          : bankAccountId || selectedDisplayBankAccount?.id,
         description: description.trim(),
         roundOff: roundOffEnabled,
       });
@@ -331,6 +383,30 @@ export function ExpenseForm() {
       await shareViaDevice(shareTitle, shareMessage);
     } catch (error) {
       if (error.name !== "AbortError") notify("Could not share expense", error.message);
+    }
+  };
+
+  const saveBankAccount = async () => {
+    if (!bankForm.name.trim()) {
+      setBankError("Enter an account display name.");
+      return;
+    }
+    setBankSaving(true);
+    setBankError("");
+    try {
+      const savedAccount = await createFinanceRecord("bank-accounts", {
+        ...bankForm,
+        name: bankForm.name.trim(),
+      });
+      setBankAccounts((current) => [...current, savedAccount]);
+      setDisplayBankAccountId(savedAccount.id);
+      setBankAccountId(savedAccount.id);
+      setBankModalOpen(false);
+      setBankForm(emptyBankAccountDraft());
+    } catch (saveError) {
+      setBankError(saveError.message || "The bank account could not be saved.");
+    } finally {
+      setBankSaving(false);
     }
   };
 
@@ -376,6 +452,27 @@ export function ExpenseForm() {
             </select>
           </label>
         )}
+        <label className="expense-heading-company-picker">
+          <span className="expense-company-avatar" aria-hidden="true">
+            {(businesses.find((entry) => entry.id === activeBusinessId)?.name || businesses[0]?.name || "C").charAt(0).toUpperCase()}
+          </span>
+          <span>Company</span>
+          <select
+            value={activeBusinessId || ""}
+            onChange={(event) => {
+              const businessId = event.target.value;
+              if (!businessId || businessId === activeBusinessId) return;
+              try {
+                saveActiveBusinessOverride(businessId, getBusinessDefaultVersion(businesses));
+                window.location.reload();
+              } catch (switchError) {
+                setError(switchError.message);
+              }
+            }}
+          >
+            {businesses.map((entry) => <option key={entry.id} value={entry.id}>{entry.name}</option>)}
+          </select>
+        </label>
       </header>
 
       <div className={`expense-form-details${gstEnabled ? " with-gst" : ""}`}>
@@ -401,6 +498,34 @@ export function ExpenseForm() {
               <ChevronDown size={16} aria-hidden="true" />
             </label>
           )}
+          <div className="expense-bank-details-card">
+            <label htmlFor="expense-display-bank-account">Payment Bank Details</label>
+            <select
+              id="expense-display-bank-account"
+              value={displayBankAccountId}
+              onChange={(event) => {
+                setDisplayBankAccountId(event.target.value);
+                setBankAccountId(event.target.value);
+              }}
+            >
+              {bankAccounts.map((account) => <option key={account.id} value={account.id}>{account.name}</option>)}
+            </select>
+            <button type="button" className="expense-add-bank-details-button" onClick={() => {
+              setBankError("");
+              setBankModalOpen(true);
+            }}>
+              <Plus size={14} /> Add Bank Account
+            </button>
+            {selectedDisplayBankAccount ? (
+              <div>
+                <strong>{selectedDisplayBankAccount.accountHolderName || selectedDisplayBankAccount.name}</strong>
+                {selectedDisplayBankAccount.bankName && <span>{selectedDisplayBankAccount.bankName}</span>}
+                {selectedDisplayBankAccount.accountNumber && <span>A/C: {selectedDisplayBankAccount.accountNumber}</span>}
+                {selectedDisplayBankAccount.ifscCode && <span>IFSC: {selectedDisplayBankAccount.ifscCode}</span>}
+                {selectedDisplayBankAccount.upiId && <span>UPI: {selectedDisplayBankAccount.upiId}</span>}
+              </div>
+            ) : <small>Add a bank account to show payment details.</small>}
+          </div>
           {gstEnabled && partyState.error && <p className="expense-party-error" role="alert">{partyState.error}</p>}
           <div className="expense-category-wrap">
             <label className="expense-category-label">
@@ -488,11 +613,25 @@ export function ExpenseForm() {
         <div className="expense-form-bill-fields">
           <label>
             <span>Expense No</span>
-            <input value={expenseNumber} aria-label="Expense number" readOnly />
+            <input value={expenseNumber} aria-label="Expense number" onChange={(event) => setExpenseNumberDraft(event.target.value)} />
           </label>
           <label>
             <span>{gstEnabled ? "Bill Date" : "Date"}</span>
-            <input type="date" value={date} onChange={(event) => setDate(event.target.value)} aria-label="Expense date" />
+            <input
+              type="text"
+              value={dateDraft}
+              onChange={(event) => {
+                const value = event.target.value;
+                setDateDraft(value);
+                const parsed = parseDateDisplay(value);
+                if (parsed) setDate(parsed);
+              }}
+              onBlur={() => {
+                if (!parseDateDisplay(dateDraft)) setError("Enter Date in DD/MM/YYYY format.");
+              }}
+              placeholder="DD/MM/YYYY"
+              aria-label="Expense date"
+            />
             <CalendarDays size={15} />
           </label>
           {gstEnabled && (
@@ -657,6 +796,27 @@ export function ExpenseForm() {
             <footer>
               <button type="button" onClick={() => setShowCloseConfirmation(false)}>Cancel</button>
               <button type="button" className="expense-close-confirm" onClick={() => navigate("/expenses")}>Discard Changes</button>
+            </footer>
+          </section>
+        </div>
+      )}
+      {bankModalOpen && (
+        <div className="expense-bank-modal-backdrop">
+          <section className="expense-bank-dialog" role="dialog" aria-modal="true" aria-labelledby="expense-bank-title">
+            <header>
+              <h2 id="expense-bank-title">Add Bank Account</h2>
+              <button type="button" aria-label="Close bank account dialog" onClick={() => setBankModalOpen(false)}><X size={18} /></button>
+            </header>
+            <label>Account display name<input value={bankForm.name} onChange={(event) => setBankForm((current) => ({ ...current, name: event.target.value }))} /></label>
+            <label>Bank name<input value={bankForm.bankName} onChange={(event) => setBankForm((current) => ({ ...current, bankName: event.target.value }))} /></label>
+            <label>Account number<input value={bankForm.accountNumber} onChange={(event) => setBankForm((current) => ({ ...current, accountNumber: event.target.value }))} /></label>
+            <label>IFSC<input value={bankForm.ifscCode} onChange={(event) => setBankForm((current) => ({ ...current, ifscCode: event.target.value }))} /></label>
+            <label>UPI ID<input value={bankForm.upiId} onChange={(event) => setBankForm((current) => ({ ...current, upiId: event.target.value }))} /></label>
+            <label>Account holder<input value={bankForm.accountHolderName} onChange={(event) => setBankForm((current) => ({ ...current, accountHolderName: event.target.value }))} /></label>
+            {bankError && <p role="alert">{bankError}</p>}
+            <footer>
+              <button type="button" onClick={() => setBankModalOpen(false)}>Cancel</button>
+              <button type="button" onClick={saveBankAccount} disabled={bankSaving}>{bankSaving ? "Saving..." : "Save"}</button>
             </footer>
           </section>
         </div>

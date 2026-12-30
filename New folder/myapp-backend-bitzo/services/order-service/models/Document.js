@@ -8,6 +8,7 @@ const documentSchema = new Schema({
   type: { type: String, required: true },
   number: { type: String, required: true },
   date: { type: Date, default: Date.now },
+  bankDetails: Schema.Types.Mixed,
   partyId: Schema.Types.ObjectId,
   partyName: String,
   phone: String,

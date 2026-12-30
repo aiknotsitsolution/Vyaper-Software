@@ -2,7 +2,7 @@ import express from "express";
 import mongoose from "mongoose";
 import { z } from "zod";
 import {
-  asyncHandler, badRequest, config, internalRequest, nextSequence, notFound, paging, requireWrite, round2, text,
+  asyncHandler, badRequest, conflict, config, internalRequest, nextSequence, notFound, paging, requireWrite, round2, text,
 } from "@myapp/shared";
 import { Document } from "../models/index.js";
 
@@ -32,6 +32,10 @@ const lineSchema = z.object({
 });
 const documentSchema = z.object({
   number: text(80), date: z.coerce.date().optional(),
+  bankDetails: z.object({
+    accountHolderName: text(160), bankName: text(160), accountNumber: text(80),
+    ifscCode: text(20), upiId: text(160),
+  }).optional(),
   partyId: z.string().refine(mongoose.isValidObjectId).optional(),
   partyName: text(160), customer: text(160), phone: text(30),
   stateOfSupply: text(100), paymentMode: text(60), description: text(1000),
@@ -176,6 +180,7 @@ export function createDocumentHandlers(direction) {
         });
       } catch (error) {
         await rollbackInventory(req, appliedInventory);
+        if (error?.code === 11000) throw conflict("Invoice number already exists. Enter a unique number.");
         throw error;
       }
       res.status(201).json(responseData(doc));
@@ -200,6 +205,7 @@ export function createDocumentHandlers(direction) {
         await doc.save();
       } catch (error) {
         await rollbackInventory(req, appliedInventory);
+        if (error?.code === 11000) throw conflict("Invoice number already exists. Enter a unique number.");
         throw error;
       }
       res.json(responseData(doc));
