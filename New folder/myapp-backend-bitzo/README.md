@@ -47,6 +47,7 @@ cp .env.example .env     # set JWT_SECRET and INTERNAL_API_KEY (openssl rand -he
 docker compose up --build
 curl http://localhost:5000/health
 ```
+If host port `5000` is already in use, set `GATEWAY_PORT=5050` in `.env` and use `http://localhost:5050/health`.
 
 **Local (Node 20+, MongoDB on :27017)**
 ```bash

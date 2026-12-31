@@ -24,8 +24,10 @@ npm run dev
 ```
 
 In development, Vite proxies `/api/v1` requests to the API gateway at
-`http://localhost:5000`. Set `VITE_API_BASE_URL` when the gateway is hosted at a
-different URL:
+`http://127.0.0.1:5000` by default. Set `VITE_API_PROXY_TARGET` to the gateway's
+host URL if it uses another port (for example, Docker on port `5052`). Keep
+`VITE_API_BASE_URL=/api/v1` to use the proxy. Use `VITE_API_BASE_URL` with an
+absolute URL only when connecting directly to a remote API:
 
 Create an optional `.env.local` file:
 

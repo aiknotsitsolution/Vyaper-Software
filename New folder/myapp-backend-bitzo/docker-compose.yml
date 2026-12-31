@@ -33,7 +33,7 @@ services:
   gateway:
     <<: *service
     build: { context: ., dockerfile: gateway/Dockerfile }
-    ports: ["5000:5000"]
+    ports: ["${GATEWAY_PORT:-5000}:5000"]
     environment: { <<: *env, PORT: "5000" }
     depends_on: [auth-service, workspace-service, contact-service, catalog-service, order-service, payment-service, report-service]
 
